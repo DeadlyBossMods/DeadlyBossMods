@@ -355,15 +355,21 @@ do
 		end)
 		proxy:SetScript("OnHide", function(self)
 			self.bar = nil
+			-- The bar under it ended: hide for real, or the button would come back with the reused bar frame
+			local parent = self:GetParent()
+			if parent and not parent:IsVisible() then
+				self:Hide()
+				updateShareProxy()
+			end
 		end)
 	end
 
 	function updateShareProxy()
-		if hoveredFrame and not hoveredFrame:IsMouseEnabled() then
-			hoveredFrame = nil -- click-through was turned on while hovering
+		if hoveredFrame and not (hoveredFrame:IsVisible() and hoveredFrame:IsMouseEnabled()) then
+			hoveredFrame = nil -- the bar ended, or click-through was turned on while hovering
 		end
 		local frame = hoveredFrame
-		if frame and frame.obj and frame:IsVisible() and IsShiftKeyDown() and not DBT.movable then
+		if frame and frame.obj and IsShiftKeyDown() and not DBT.movable then
 			if not proxy then
 				createProxy()
 			end
