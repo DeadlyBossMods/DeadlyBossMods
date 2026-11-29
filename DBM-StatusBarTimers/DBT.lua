@@ -879,6 +879,7 @@ do
 	local function moveEnd(self)
 		updateClickThrough(self, self.Options.ClickThrough)
 		self.movable = false
+		updateShareProxy()
 		DBM.Options.InfoFrameLocked = oldInfoFrameLocked
 		DBM.InfoFrame:Hide()
 --		DBM.Options.RangeFrameLocked = oldRangeFrameLocked
@@ -901,6 +902,7 @@ do
 		end
 		updateClickThrough(self, false)
 		self.movable = true
+		updateShareProxy()
 		DBM:Unschedule(moveEnd, self)
 		DBM:Schedule(moveDuration, moveEnd, self)
 		oldInfoFrameLocked = DBM.Options.InfoFrameLocked
