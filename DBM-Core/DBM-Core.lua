@@ -1888,7 +1888,7 @@ do
 					local timerStartRed, timerStartGreen, timerStartBlue = DBT:GetColorForType(0)
 					local timerEndRed, timerEndGreen, timerEndBlue = DBT:GetColorForType(0, true)
 					--https://wago.tools/db2/EncounterEvent?page=25
-					for i = 1, 850 do
+					for i = 1, 1282 do
 						DBM:EE_SetEventColor(i, timerStartRed, timerStartGreen, timerStartBlue, timerEndRed, timerEndGreen, timerEndBlue)
 					end
 				end
