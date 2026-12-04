@@ -86,6 +86,9 @@ local lfrStage3SixtyFiveCount = 0--LFR stage 3: Call of the Serpent then Mother'
 local lfrStage3FiftySixCount = 0--LFR stage 3: Circling Prey then Submerge share the exact 56s slot
 local heroicStage1FiftyTwoCount = 0--Heroic: Mephitic Thrash then Caustic Waves share the exact 52s opening slot
 local heroicStage3SixtyCount = 0--Heroic stage 3: Call of the Serpent then Submerge share the exact 60s slot
+local mythicStage1OneCount = 0
+local mythicStage1FiftySevenCount = 0
+local mythicStage1SeventyCount = 0
 local stage2Pending = false--Opening Rage completion arms the boss1 targetability-loss transition into stage 2
 local mephiticThrashScheduledEvents = {}
 local spectralCoilsScheduledEvents = {}
@@ -102,6 +105,7 @@ local resetHeroicStage3Batch
 local resetStage3ScheduledEvents
 local resetMephiticThrashScheduledEvents
 local resetSpectralCoilsScheduledEvents
+local resetMythicScheduledEvents
 local storyStage3BatchTimers = {
 	[5] = true,
 	[20] = true,
@@ -157,6 +161,7 @@ mod.vb.causticWavesCount = 1
 mod.vb.goreRattleCount = 1
 mod.vb.spectralCoilsCount = 1
 mod.vb.callCount = 1
+mod.vb.toxicIncubationCount = 1
 mod.vb.mephiticThrashCount = 1
 mod.vb.virulentSpitCount = 1
 mod.vb.serpentsBiteCount = 1
@@ -166,7 +171,8 @@ mod.vb.submergeCount = 1
 
 ---@param self DBMMod
 ---@param dontSetAlerts boolean? Called when user has disabled DBM bars and is only using timeline, therefore we must still enable SetTimeline calls even in hardcodes
-local function setFallback(self, dontSetAlerts)
+---@param forceTimers boolean?
+local function setFallback(self, dontSetAlerts, forceTimers)
 	--Blizz API fallbacks
 	if not dontSetAlerts then
 		if self:IsTank() then
@@ -185,7 +191,7 @@ local function setFallback(self, dontSetAlerts)
 	end
 	--If user has DBM bars enabled, we only want to register colors to the blizz api so that the blizz bars are also colorized.
 	--If user has bars disabled, or we are in a bad state, onlyColor is false and we register countdowns as well.
-	local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected
+	local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected and not forceTimers
 	timerMothersWrathCD:SetTimeline({699,952}, onlyColor)
 	timerRageoftheShackledCD:SetTimeline(700, onlyColor)
 	timerCausticWavesCD:SetTimeline(719, onlyColor)
@@ -216,7 +222,11 @@ function mod:OnLimitedCombatStart()
 	lfrStage3FiftySixCount = 0
 	heroicStage1FiftyTwoCount = 0
 	heroicStage3SixtyCount = 0
+	mythicStage1OneCount = 0
+	mythicStage1FiftySevenCount = 0
+	mythicStage1SeventyCount = 0
 	stage2Pending = false
+	resetMythicScheduledEvents(self)
 	resetMephiticThrashScheduledEvents(self)
 	resetSpectralCoilsScheduledEvents(self)
 	resetStage3ScheduledEvents(self)
@@ -226,10 +236,11 @@ function mod:OnLimitedCombatStart()
 	self.vb.mothersWrathCount = 1
 	self.vb.rageCount = 1
 	self.vb.causticWavesCount = 1
-	--Heroic registers the 1298559 recast before the 1304527 initial event, so start its recast count at 2.
-	self.vb.goreRattleCount = self:IsHeroic() and 2 or 1
+	--Heroic and Mythic register the recast before the initial event.
+	self.vb.goreRattleCount = (self:IsHeroic() or self:IsMythic()) and 2 or 1
 	self.vb.spectralCoilsCount = 1
 	self.vb.callCount = 1
+	self.vb.toxicIncubationCount = 1
 	self.vb.mephiticThrashCount = 1
 	self.vb.virulentSpitCount = 1
 	self.vb.serpentsBiteCount = 1
@@ -237,13 +248,16 @@ function mod:OnLimitedCombatStart()
 	self.vb.circlingPreyCount = 1
 	self.vb.submergeCount = 1
 	--Hardcode features first
-	if DBM.Options.HardcodedTimer and (self:IsStory() or self:IsLFR() or self:IsNormal() or self:IsHeroic()) and not badStateDetected then
+	if DBM.Options.HardcodedTimer and (self:IsStory() or self:IsLFR() or self:IsNormal() or self:IsHeroic() or self:IsMythic()) and not badStateDetected then
 		self:IgnoreBlizzardAPI()
 		self:RegisterShortTermEvents(
 			"ENCOUNTER_TIMELINE_EVENT_ADDED",
 			"ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED",
 			"UNIT_TARGETABLE_CHANGED"
 		)
+		if self:IsMythic() then
+			self:RegisterShortTermEvents(true, "UNIT_SPELLCAST_CHANNEL_START boss1")
+		end
 		setFallback(self, true)
 	else
 		setFallback(self)
@@ -265,7 +279,11 @@ function mod:OnCombatEnd()
 	lfrStage3FiftySixCount = 0
 	heroicStage1FiftyTwoCount = 0
 	heroicStage3SixtyCount = 0
+	mythicStage1OneCount = 0
+	mythicStage1FiftySevenCount = 0
+	mythicStage1SeventyCount = 0
 	stage2Pending = false
+	resetMythicScheduledEvents(self)
 	resetMephiticThrashScheduledEvents(self)
 	resetSpectralCoilsScheduledEvents(self)
 	resetStage3ScheduledEvents(self)
@@ -273,10 +291,12 @@ function mod:OnCombatEnd()
 	resetLFRStage3Batch(self)
 	resetHeroicStage3Batch(self)
 	self:UnregisterShortTermEvents()
-	badStateDetected = false--TEMP, we want to allow partial hardcode to work each pull til it's finished
 end
 
 do
+	---@type table<number, {timerObj: Timer, count: number?}>
+	local mythicScheduledEvents = {}
+
 	---comment
 	---@param self DBMMod
 	local function finishTimelineEvent(self, eventID)
@@ -311,6 +331,9 @@ do
 		elseif eventType == "call" then
 			specWarnCalloftheSerpent:Show(eventCount)
 			specWarnCalloftheSerpent:Play("mobsoon")
+		elseif eventType == "toxicIncubation" then
+			specWarnToxicIncubation:Show(eventCount)
+			specWarnToxicIncubation:Play("helpsoak")
 		elseif eventType == "mephiticThrash" then
 			specWarnMephiticThrash:Show(eventCount)
 			specWarnMephiticThrash:Play("aesoon")
@@ -345,6 +368,42 @@ do
 		finishTimelineEvent(self, eventID)
 	end
 
+	local function finishMythicScheduledEvent(self, eventID)
+		local entry = mythicScheduledEvents[eventID]
+		if not entry then return end
+		mythicScheduledEvents[eventID] = nil
+		entry.timerObj:Stop(entry.count)
+		entry.timerObj:UnsetBuggedEventID(eventID)
+		if C_EncounterTimeline.GetEventState(eventID) == 2 or C_EncounterTimeline.GetEventState(eventID) == 3 then
+			DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
+		end
+		finishTimelineEvent(self, eventID)
+	end
+
+	resetMythicScheduledEvents = function(self)
+		for eventID, entry in pairs(mythicScheduledEvents) do
+			self:Unschedule(finishMythicScheduledEvent, self, eventID)
+			entry.timerObj:Stop(entry.count)
+			entry.timerObj:UnsetBuggedEventID(eventID)
+			if C_EncounterTimeline.GetEventState(eventID) == 2 or C_EncounterTimeline.GetEventState(eventID) == 3 then
+				DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
+			end
+			mythicScheduledEvents[eventID] = nil
+		end
+		timerToxicIncubationCD.allowdouble = nil
+		timerCalloftheSerpentCD.allowdouble = nil
+	end
+
+	---@param timerObj Timer
+	local function startMythicScheduledEvent(self, timerObj, duration, eventID, eventType, countKey)
+		local count = self:TLCountStart(eventID, eventType, countKey)
+		timerObj:SetBuggedEventID(eventID)
+		timerObj.allowdouble = true--The next Mythic event arrives before its opener expires.
+		timerObj:TLStart(duration, eventID, count)
+		mythicScheduledEvents[eventID] = {timerObj = timerObj, count = count}
+		self:Schedule(duration, finishMythicScheduledEvent, self, eventID)
+	end
+
 	resetStage3ScheduledEvents = function(self)
 		self:Unschedule(finishScheduledStage3Event)
 		stage3ScheduledEvents = {}
@@ -376,6 +435,8 @@ do
 
 	local function hardcodeFailed(self)
 		badStateDetected = true
+		resetMythicScheduledEvents(self)
+		self:Stop()
 		self:TLCountReset()
 		self:TLBatchReset()
 		self:TLActiveEventReset()
@@ -389,6 +450,23 @@ do
 		self:UnregisterShortTermEvents()
 		setFallback(self)
 		DBM:Debug("|cffff0000Failed to match encounter timeline events to expected timers, falling back to Blizzard API|r", nil, true, nil, true)
+	end
+
+	local function mythicStage2Fallback(self, confirmed)
+		stage2Pending = false
+		resetMythicScheduledEvents(self)
+		self:Stop()
+		self:TLCountReset()
+		self:TLBatchReset()
+		self:TLActiveEventReset()
+		resetMephiticThrashScheduledEvents(self)
+		resetSpectralCoilsScheduledEvents(self)
+		if confirmed then
+			self:SetStage(2)
+		end
+		self:UnregisterShortTermEvents()
+		setFallback(self, false, true)
+		self:ResumeBlizzardAPI()
 	end
 
 	local function resolveStoryStage3Collision(timer)
@@ -963,6 +1041,64 @@ do
 		end
 	end
 
+	local function timersMythic(self, timer, timerExact, eventID)
+		if stage2Pending then
+			--No further stage-1 additions were observed after Rage. If the channel
+			--signal is missed, recover the new event without latching a misroute.
+			DBM:Debug("Ula'tek Mythic: post-Rage timeline event before stage transition, falling back to Blizzard API", nil, true, nil, true)
+			mythicStage2Fallback(self, false)
+		elseif timer == 20 then
+			self:TLCountStart(eventID, "goreRattleInitial")
+			timerGoreRattleCD:TLStart(timerExact, eventID, 1)
+		elseif timer == 90 then
+			timerGoreRattleCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "goreRattle", "goreRattleCount"))
+		elseif timer == 22 then
+			timerMothersWrathCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "mothersWrath", "mothersWrathCount"))
+		elseif timer == 33 or timer == 94 then
+			startSpectralCoilsTimer(self, timerExact, eventID)
+		elseif timer == 45 then
+			startMephiticThrashTimer(self, timerExact, eventID)
+		elseif timer == 50 then
+			timerCausticWavesCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "causticWaves", "causticWavesCount"))
+		elseif timer == 77 then
+			timerSubmergeCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "submerge", "submergeCount"))
+		elseif timer == 139 then
+			timerRageoftheShackledCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "rage", "rageCount"))
+		elseif timer == 1 then
+			mythicStage1OneCount = mythicStage1OneCount + 1
+			--The two opening IDs are indistinguishable; reproduce the pair of provisional bars.
+			if mythicStage1OneCount == 1 then
+				startMythicScheduledEvent(self, timerToxicIncubationCD, timerExact + 14, eventID, "toxicIncubation", "toxicIncubationCount")
+			elseif mythicStage1OneCount == 2 then
+				startMythicScheduledEvent(self, timerCalloftheSerpentCD, timerExact + 3, eventID, "call", "callCount")
+			else
+				hardcodeFailed(self)
+			end
+		elseif timer == 69 then
+			startMythicScheduledEvent(self, timerToxicIncubationCD, timerExact + 14, eventID, "toxicIncubation", "toxicIncubationCount")
+		elseif timer == 57 then
+			mythicStage1FiftySevenCount = mythicStage1FiftySevenCount + 1
+			if mythicStage1FiftySevenCount == 1 then
+				startMephiticThrashTimer(self, timerExact, eventID)
+			elseif mythicStage1FiftySevenCount == 2 then
+				timerCausticWavesCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "causticWaves", "causticWavesCount"))
+			else
+				hardcodeFailed(self)
+			end
+		elseif timer == 70 then
+			mythicStage1SeventyCount = mythicStage1SeventyCount + 1
+			if mythicStage1SeventyCount == 1 then
+				startMythicScheduledEvent(self, timerCalloftheSerpentCD, timerExact, eventID, "call", "callCount")
+			elseif mythicStage1SeventyCount == 2 then
+				timerMothersWrathCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "mothersWrath", "mothersWrathCount"))
+			else
+				hardcodeFailed(self)
+			end
+		else
+			hardcodeFailed(self)
+		end
+	end
+
 	--Note, bar state changing and canceling is handled by core
 	function mod:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo)
 		if eventInfo.source ~= 0 then return end
@@ -970,13 +1106,15 @@ do
 		local timerExact = eventInfo.duration
 		local timer = math.floor(timerExact + 0.5)
 		if not badStateDetected then
-			if C_EncounterTimeline.GetEventState(eventID) ~= 0 or not self:TLTrackActiveEvent(eventID) then return end
+			if mythicScheduledEvents[eventID] or C_EncounterTimeline.GetEventState(eventID) ~= 0 or not self:TLTrackActiveEvent(eventID) then return end
 			if self:IsStory() then
 				timersStory(self, timer, timerExact, eventID)
 			elseif self:IsLFR() then
 				timersLFR(self, timer, timerExact, eventID)
 			elseif self:IsHeroic() then
 				timersHeroic(self, timer, timerExact, eventID)
+			elseif self:IsMythic() then
+				timersMythic(self, timer, timerExact, eventID)
 			else
 				timersNormal(self, timer, timerExact, eventID)
 			end
@@ -990,7 +1128,9 @@ do
 			self:TLReleaseActiveEvent(eventID)
 		end
 		local batchTimer = self:TLBatchUntrack(eventID)
-		if stage3ScheduledEvents[eventID] then
+		if mythicScheduledEvents[eventID] then
+			return
+		elseif stage3ScheduledEvents[eventID] then
 			if eventState == 3 and batchTimer then--Superseded duplicate stage-3 event
 				stage3ScheduledEvents[eventID] = nil
 				self:Unschedule(finishScheduledStage3Event, self, eventID)
@@ -1019,9 +1159,15 @@ do
 	end
 
 	function mod:UNIT_TARGETABLE_CHANGED(unit)
-		if stage2Pending and self:GetStage() == 1 and unit == "boss1" and not UnitCanAttack("player", unit) then
+		if not self:IsMythic() and stage2Pending and self:GetStage() == 1 and unit == "boss1" and not UnitCanAttack("player", unit) then
 			stage2Pending = false
 			self:SetStage(2)
+		end
+	end
+
+	function mod:UNIT_SPELLCAST_CHANNEL_START()
+		if stage2Pending and self:GetStage() == 1 then
+			mythicStage2Fallback(self, true)
 		end
 	end
 end
