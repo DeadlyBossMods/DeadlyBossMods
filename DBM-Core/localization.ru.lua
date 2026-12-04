@@ -851,12 +851,12 @@ L.KEYSTONE_NAMES[586] = 'БН' -- Den of Nalorakk
 L.KEYSTONE_NAMES[587] = 'ЗД' -- Murder Row
 L.KEYSTONE_NAMES[588] = 'АК' -- Altar of Fangs
 
---L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
---L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
---L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
---L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
---L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
---L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
+L.KEYSTONE_NAMES[169] = 'ЖД' -- Iron Docks
+L.KEYSTONE_NAMES[251] = 'ПОДГН' -- The Underrot
+L.KEYSTONE_NAMES[316] = 'КН' -- The Stonecore
+L.KEYSTONE_NAMES[382] = 'КК' -- Sanguine Depths
+L.KEYSTONE_NAMES[409] = 'УНТ' -- Uldaman: Legacy of Tyr
+L.KEYSTONE_NAMES[593] = 'ЗТ' -- Thraegar's Stand
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "Вы хотите использовать временную шкалу Blizzard или полосы DBM?"
