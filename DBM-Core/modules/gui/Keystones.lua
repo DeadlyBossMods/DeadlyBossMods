@@ -37,6 +37,7 @@ do
 	LibSpec.RegisterGuild(playerSpecs, UpdateSpec)
 end
 
+-- DB2: [MapChallengeMode.ID] = {MapChallengeMode.MapID, Spell.ID, JournalInstance.ButtonFileDataID}
 -- [ChallengeModeID] = {MapID, TeleportID, bgImage}
 local teleportMap = {
 	[161] = {1209, 159898, 1041999}, -- Skyreach

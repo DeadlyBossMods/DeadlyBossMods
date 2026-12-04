@@ -43,6 +43,7 @@ StaticPopupDialogs["DBM_IMPORT_INSTANCE_FROM_MOD"] = {
 	preferredIndex = 3,
 }
 
+-- DB2: [MapChallengeMode.ID] = MapChallengeMode.MapID, -- MapChallengeMode.Name_lang
 local challengeModeIds = {
 	[2] = 960, -- Temple of the Jade Serpent
 	[56] = 961, -- Stormstout Brewery
