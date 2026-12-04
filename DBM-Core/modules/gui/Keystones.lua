@@ -60,6 +60,11 @@ local teleportMap = {
 	[505] = {2662, 445414, 5912552}, -- The Dawnbreaker
 	[525] = {2773, 1216786, 6422412}, -- Operation Floodgate
 	[542] = {2830, 1237215, 7074042}, -- Eco-Dome Al'dani
+	[169] = {1195, 1325740, 1060548}, -- Iron Docks
+	[251] = {1841, 373190, 2178275}, -- The Underrot
+	[316] = {725, 1325742, 522360}, -- The Stonecore
+	[382] = {1822, 354469, 3759912}, -- Sanguine Depths
+	[409] = {2451, 396127, 4742930}, -- Uldaman: Legacy of Tyr
 	[556] = {658, 1254555, 608210}, -- Pit of Saron
 	[557] = {2805, 1254400, 7464937}, -- Windrunner Spire
 	[558] = {585, 1254572, 608208}, -- Magister's Terrace
@@ -70,6 +75,7 @@ local teleportMap = {
 	[586] = {2825, 1286807, 7478530}, -- Den Of Nalorakk
 	[587] = {2813, 1286809, 7467175}, -- Murder Row
 	[588] = {2993, 1286812, 7956179}, -- Altar of Fangs
+	[593] = {3062, 1325738, 8500169}, -- Thraegar's Stand
 }
 local teleports
 local function updateTeleports()

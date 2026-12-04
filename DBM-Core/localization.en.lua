@@ -872,6 +872,13 @@ L.KEYSTONE_NAMES = {
 	[586] = 'DEN', -- Den of Nalorakk
 	[587] = 'MURDER', -- Murder Row
 	[588] = 'ALTAR', -- Altar of Fangs
+
+	[169] = 'DOCKS', -- Iron Docks
+	[251] = 'ROT', -- The Underrot
+	[316] = 'SC', -- The Stonecore
+	[382] = 'SANG', -- Sanguine Depths
+	[409] = 'ULD', -- Uldaman: Legacy of Tyr
+	[593] = 'TGS', -- Thraegar's Stand
 }
 
 -- Midnight jazz

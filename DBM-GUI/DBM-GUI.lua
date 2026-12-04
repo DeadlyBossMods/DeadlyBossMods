@@ -131,6 +131,8 @@ local challengeModeIds = {
 	[586] = 2825, -- Den of Nalorakk
 	[587] = 2813, -- Murder Row
 	[588] = 2993, -- Altar of Fangs
+	[592] = 644, -- Halls of Origination
+	[593] = 3062, -- Thraegar's Stand
 }
 
 do

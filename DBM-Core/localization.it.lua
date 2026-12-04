@@ -740,6 +740,15 @@ L.SILENTMODE_IS		= "Modalità silente: "
 --L.WORLD_BUFFS.rendHead							= "The false Warchief, Rend Blackhand, has fallen!",
 --L.WORLD_BUFFS.blackfathomBoon						= "boon of Blackfathom"
 
+-- Tests
+
+-- Boss tooltip
+L.TOOLTIP_DBM			= L.DBM .. " info"
+L.TOOLTIP_ENRAGE_TIMER	= "Temporizzatore dell'Enrage"
+L.TOOLTIP_KILLS			= "Uccisioni (%s)"
+L.TOOLTIP_WIPES			= "Disfatte (%s)"
+L.TOOLTIP_FASTEST		= "Uccisione più veloce (%s)"
+
 -- Difficulty info not found in normal globals, used by both GUI and tooltip
 L.FOLLOWER	= "Seguace"--i.e. the new dungeon type in 10.2.5. I haven't found a translated string yet
 L.STORY		= PLAYER_DIFFICULTY_STORY_RAID or "Storia"--i.e. the new dungeon type in 11.0.0. I haven't found a translated string yet
@@ -756,14 +765,12 @@ L.DUOS		= "Duo"
 --L.KEYSTONE_NAMES[525] = 'FLOOD' -- Operation Floodgate
 --L.KEYSTONE_NAMES[542] = 'DOME' -- Eco-Dome Al'dani
 
--- Tests
-
--- Boss tooltip
-L.TOOLTIP_DBM			= L.DBM .. " info"
-L.TOOLTIP_ENRAGE_TIMER	= "Temporizzatore dell'Enrage"
-L.TOOLTIP_KILLS			= "Uccisioni (%s)"
-L.TOOLTIP_WIPES			= "Disfatte (%s)"
-L.TOOLTIP_FASTEST		= "Uccisione più veloce (%s)"
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "Vuoi usare la Timeline di Blizzard o le Barre di DBM?"

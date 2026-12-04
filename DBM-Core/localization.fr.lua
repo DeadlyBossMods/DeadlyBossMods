@@ -797,6 +797,13 @@ L.KEYSTONE_NAMES[559] = 'NEXUS' -- Nexus-Point Xenas
 L.KEYSTONE_NAMES[560] = 'CAVERN' -- Maisara Caverns
 L.KEYSTONE_NAMES[583] = 'SIÈGE' -- Seat of the Triumvirate
 
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
+
 
 -- Midnight
 L.MN_TIMELINE_HEADER   = "Voulez-vous utiliser la ligne temporelle de Blizzard ou les barres de DBM ?"
