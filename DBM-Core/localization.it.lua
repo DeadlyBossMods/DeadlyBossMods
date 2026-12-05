@@ -5,6 +5,14 @@ local L = DBM_CORE_L
 L.DEBUG_LOG_BINARY = "Carattere binario"
 L.DEBUG_LOG_TEXT = "Carattere leggibile"
 L.DEBUG_LOG_FONT_ERROR = "Impossibile caricare il carattere binario di debug. Ripristinato il carattere leggibile."
+L.DEBUG_LOG_AUTO_CAPTURE = "Screenshot automatici"
+L.DEBUG_LOG_CAPTURE_INTERRUPTED = "Screenshot di debug automatici interrotti. Controlla gli screenshot e il registro."
+L.DEBUG_LOG_CAPTURE_FAILED = "Screenshot di debug automatici non riusciti o scaduti. Il registro rimane aperto per la verifica manuale."
+L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Screenshot automatici interrotti: PNG non disponibile o formato modificato. Il registro rimane aperto."
+L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Impossibile ripristinare il formato precedente. Controlla screenshotFormat."
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Impossibile impostare la qualità degli screenshot su 10. La cattura PNG continuerà."
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Impossibile ripristinare la qualità precedente. Controlla screenshotQuality."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Gli screenshot automatici inizieranno tra 3 secondi. Sposta il cursore dal registro di debug."
 L.CONSUMABLES_SHAMAN_IMBUES = {"Furia del Vento", "Lingua di Fuoco", "Terra Benefica"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Rito della Santificazione", "Rito del Giuramento"}
 L.AURA_FONT_RESET	= "Sono state rilevate impostazioni non valide per il carattere del testo delle aure; sono state ripristinate a quelle predefinite."
@@ -740,6 +748,15 @@ L.SILENTMODE_IS		= "Modalità silente: "
 --L.WORLD_BUFFS.rendHead							= "The false Warchief, Rend Blackhand, has fallen!",
 --L.WORLD_BUFFS.blackfathomBoon						= "boon of Blackfathom"
 
+-- Tests
+
+-- Boss tooltip
+L.TOOLTIP_DBM			= L.DBM .. " info"
+L.TOOLTIP_ENRAGE_TIMER	= "Temporizzatore dell'Enrage"
+L.TOOLTIP_KILLS			= "Uccisioni (%s)"
+L.TOOLTIP_WIPES			= "Disfatte (%s)"
+L.TOOLTIP_FASTEST		= "Uccisione più veloce (%s)"
+
 -- Difficulty info not found in normal globals, used by both GUI and tooltip
 L.FOLLOWER	= "Seguace"--i.e. the new dungeon type in 10.2.5. I haven't found a translated string yet
 L.STORY		= PLAYER_DIFFICULTY_STORY_RAID or "Storia"--i.e. the new dungeon type in 11.0.0. I haven't found a translated string yet
@@ -756,14 +773,12 @@ L.DUOS		= "Duo"
 --L.KEYSTONE_NAMES[525] = 'FLOOD' -- Operation Floodgate
 --L.KEYSTONE_NAMES[542] = 'DOME' -- Eco-Dome Al'dani
 
--- Tests
-
--- Boss tooltip
-L.TOOLTIP_DBM			= L.DBM .. " info"
-L.TOOLTIP_ENRAGE_TIMER	= "Temporizzatore dell'Enrage"
-L.TOOLTIP_KILLS			= "Uccisioni (%s)"
-L.TOOLTIP_WIPES			= "Disfatte (%s)"
-L.TOOLTIP_FASTEST		= "Uccisione più veloce (%s)"
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "Vuoi usare la Timeline di Blizzard o le Barre di DBM?"

@@ -3,6 +3,14 @@ local L = {}
 L.DEBUG_LOG_BINARY = "Binary capture font"
 L.DEBUG_LOG_TEXT = "Human-readable font"
 L.DEBUG_LOG_FONT_ERROR = "The binary debug font could not be loaded. Restored the human-readable font."
+L.DEBUG_LOG_AUTO_CAPTURE = "Automatic screenshots"
+L.DEBUG_LOG_CAPTURE_INTERRUPTED = "Automatic debug screenshots interrupted. Check the screenshots and debug log."
+L.DEBUG_LOG_CAPTURE_FAILED = "Automatic debug screenshots failed or timed out. The captured log remains open for manual review."
+L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Automatic debug screenshots stopped: PNG screenshot format is unavailable or changed. The captured log remains open."
+L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Could not restore the previous screenshot format. Check your screenshotFormat setting."
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Could not set screenshot quality to 10. PNG capture will continue."
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Could not restore the previous screenshot quality. Check your screenshotQuality setting."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Automatic screenshots start in 3 seconds. Move your cursor away from the debug log."
 L.AURA_FONT_RESET = "Invalid aura text font settings were detected and reset to defaults."
 
 DBM_CORE_L = L
@@ -872,6 +880,13 @@ L.KEYSTONE_NAMES = {
 	[586] = 'DEN', -- Den of Nalorakk
 	[587] = 'MURDER', -- Murder Row
 	[588] = 'ALTAR', -- Altar of Fangs
+
+	[169] = 'DOCKS', -- Iron Docks
+	[251] = 'ROT', -- The Underrot
+	[316] = 'SC', -- The Stonecore
+	[382] = 'SANG', -- Sanguine Depths
+	[409] = 'ULD', -- Uldaman: Legacy of Tyr
+	[593] = 'TGS', -- Thraegar's Stand
 }
 
 -- Midnight jazz

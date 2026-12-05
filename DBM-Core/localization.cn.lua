@@ -9,6 +9,14 @@ local L = DBM_CORE_L
 L.DEBUG_LOG_BINARY = "二进制截图字体"
 L.DEBUG_LOG_TEXT = "普通可读字体"
 L.DEBUG_LOG_FONT_ERROR = "无法加载二进制调试字体，已恢复普通可读字体。"
+L.DEBUG_LOG_AUTO_CAPTURE = "自动截图"
+L.DEBUG_LOG_CAPTURE_INTERRUPTED = "自动调试截图已中断。请检查截图和日志。"
+L.DEBUG_LOG_CAPTURE_FAILED = "自动调试截图失败或超时。日志保持打开以供手动检查。"
+L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "PNG 格式不可用或截图格式已更改，自动截图已停止。日志保持打开。"
+L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "无法恢复之前的截图格式。请检查 screenshotFormat 设置。"
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "无法将截图质量设为 10。将继续进行 PNG 截图。"
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "无法恢复之前的截图质量。请检查 screenshotQuality 设置。"
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "自动截图将在 3 秒后开始。请将鼠标移出调试日志区域。"
 L.CONSUMABLES_SHAMAN_IMBUES = {"风怒", "火舌", "大地生命"}
 L.CONSUMABLES_PALADIN_IMBUES = {"圣言祭礼", "恳求祭礼"}
 L.AURA_FONT_RESET = "Invalid aura text font settings were detected and reset to defaults."
@@ -793,6 +801,13 @@ L.KEYSTONE_NAMES[585] = '虚空' -- Voidscar Arena
 L.KEYSTONE_NAMES[586] = '纳洛' -- Den of Nalorakk
 L.KEYSTONE_NAMES[587] = '密谋' -- Murder Row
 L.KEYSTONE_NAMES[588] = '毒牙' -- Altar of Fangs
+
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "你想使用游戏自带的计时条还是DBM的计时条？"

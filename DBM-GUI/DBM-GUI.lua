@@ -43,6 +43,7 @@ StaticPopupDialogs["DBM_IMPORT_INSTANCE_FROM_MOD"] = {
 	preferredIndex = 3,
 }
 
+-- DB2: [MapChallengeMode.ID] = MapChallengeMode.MapID, -- MapChallengeMode.Name_lang
 local challengeModeIds = {
 	[2] = 960, -- Temple of the Jade Serpent
 	[56] = 961, -- Stormstout Brewery
@@ -131,6 +132,8 @@ local challengeModeIds = {
 	[586] = 2825, -- Den of Nalorakk
 	[587] = 2813, -- Murder Row
 	[588] = 2993, -- Altar of Fangs
+	[592] = 644, -- Halls of Origination
+	[593] = 3062, -- Thraegar's Stand
 }
 
 do
