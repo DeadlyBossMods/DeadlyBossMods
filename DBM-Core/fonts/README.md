@@ -26,10 +26,12 @@ separately from the 1,500-line viewer buffer. After `ENCOUNTER_END`, it opens
 the viewer and saves each page, waiting for screenshot confirmation before
 advancing, then soft-closes the viewer. The last page may overlap the previous
 one. This works with either font. DBM temporarily sets `screenshotFormat` to
-lossless PNG, then restores the previous value on completion, interruption,
-failure, or logout. If another party changes the format during capture, DBM
-does not overwrite that change. If PNG cannot be selected, capture stops.
-The client must be checked in game to confirm the actual saved format.
+lossless PNG and `screenshotQuality` to 10, then restores the previous values
+on completion, interruption, failure, or logout. Quality affects JPEG, not PNG;
+if the client cannot set it, DBM reports the issue and continues PNG capture.
+DBM does not overwrite changes made by another party during capture. If PNG
+cannot be selected, capture stops. The client must be checked in game to
+confirm the actual saved format.
 
 A new encounter or manual viewer interaction interrupts an in-progress capture.
 Screenshot failure or timeout leaves the captured log open for manual review;

@@ -8,6 +8,8 @@ L.DEBUG_LOG_CAPTURE_INTERRUPTED = "Automatic debug screenshots interrupted. Chec
 L.DEBUG_LOG_CAPTURE_FAILED = "Automatic debug screenshots failed or timed out. The captured log remains open for manual review."
 L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Automatic debug screenshots stopped: PNG screenshot format is unavailable or changed. The captured log remains open."
 L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Could not restore the previous screenshot format. Check your screenshotFormat setting."
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Could not set screenshot quality to 10. PNG capture will continue."
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Could not restore the previous screenshot quality. Check your screenshotQuality setting."
 L.AURA_FONT_RESET = "Invalid aura text font settings were detected and reset to defaults."
 
 DBM_CORE_L = L

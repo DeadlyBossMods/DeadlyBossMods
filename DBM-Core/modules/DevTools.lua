@@ -38,7 +38,7 @@ do
 	local ensureLineFrame, getPhysicalIndex, updateDebugLogFont
 	local fightLog, fightEncounterID, captureLog, screenshotFrame
 	local captureActive, screenshotPending, capturePageSize
-	local previousScreenshotFormat
+	local previousScreenshotFormat, previousScreenshotQuality, captureScreenshotQuality
 	local cancelCapture, takeCaptureScreenshot, captureTimeout
 	local binaryFont = "Interface\\AddOns\\DBM-Core\\fonts\\DBMBinary.ttf"
 	local binaryFontObject
@@ -393,6 +393,18 @@ do
 		screenshotFrame:UnregisterEvent("SCREENSHOT_SUCCEEDED")
 		screenshotFrame:UnregisterEvent("SCREENSHOT_FAILED")
 		screenshotFrame:UnregisterEvent("PLAYER_LOGOUT")
+		if previousScreenshotQuality then
+			local currentQuality = GetCVar("screenshotQuality")
+			if not currentQuality or not captureScreenshotQuality then
+				DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR)
+			elseif currentQuality == captureScreenshotQuality and currentQuality ~= previousScreenshotQuality then
+				SetCVar("screenshotQuality", previousScreenshotQuality)
+				if GetCVar("screenshotQuality") ~= previousScreenshotQuality then
+					DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR)
+				end
+			end
+			previousScreenshotQuality, captureScreenshotQuality = nil, nil
+		end
 		if previousScreenshotFormat then
 			local currentFormat = GetCVar("screenshotFormat")
 			if not currentFormat then
@@ -494,6 +506,16 @@ do
 		if GetCVar("screenshotFormat") ~= "png" then
 			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_FORMAT_ERROR)
 			return
+		end
+		previousScreenshotQuality = GetCVar("screenshotQuality")
+		if previousScreenshotQuality then
+			if tonumber(previousScreenshotQuality) ~= 10 then
+				SetCVar("screenshotQuality", "10")
+			end
+			captureScreenshotQuality = GetCVar("screenshotQuality")
+		end
+		if not captureScreenshotQuality or tonumber(captureScreenshotQuality) ~= 10 then
+			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_QUALITY_ERROR)
 		end
 		DBM:Schedule(0.2, takeCaptureScreenshot)
 	end
