@@ -446,6 +446,7 @@ DBM.DefaultOptions = {
 	LastRevision = 0,
 	DebugMode = false,
 	DebugLogBinaryFont = false,
+	DebugLogAutoScreenshot = false,
 	DebugLevel = 1,
 	DebugSound = true,
 	AutoSetRole = playerClass ~= "DRUID",

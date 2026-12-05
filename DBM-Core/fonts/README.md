@@ -20,6 +20,28 @@ Capture the **entire panel**, including the header and both ends of every line.
 Keep screenshots at their original resolution, preferably PNG. The usual page
 buttons still advance by fully visible rows, with a bottom safety row.
 
+The debug viewer's **Automatic screenshots** checkbox is off by default. When enabled
+before an encounter starts, DBM retains that encounter's complete debug log
+separately from the 1,500-line viewer buffer. After `ENCOUNTER_END`, it opens
+the viewer and plays a message before waiting three seconds for you to move your
+cursor. It raises the viewer for each page and waits for screenshot confirmation
+before advancing, then soft-closes the viewer. The last page may overlap the
+previous one. This works with either font. DBM temporarily sets `screenshotFormat` to
+lossless PNG and `screenshotQuality` to 10, then restores the previous values
+on completion, interruption, failure, or logout. Quality affects JPEG, not PNG;
+if the client cannot set it, DBM reports the issue and continues PNG capture.
+DBM does not overwrite changes made by another party during capture. If PNG
+cannot be selected, capture stops. The client must be checked in game to
+confirm the actual saved format.
+
+A new encounter or manual viewer interaction interrupts an in-progress capture.
+Screenshot failure or timeout leaves the captured log open for manual review;
+closing or clearing the viewer discards that temporary copy. Screenshots include
+the surrounding game UI and may contain player names. Check the captures before
+sharing them. Screenshot completion events do not identify their originating
+request, so avoid taking other screenshots while automatic capture is running.
+Actual image completeness and timing still require in-game verification.
+
 ## Encoding (v1)
 
 `DBMBinary.ttf` is an original geometric TrueType font. No source font or copied
