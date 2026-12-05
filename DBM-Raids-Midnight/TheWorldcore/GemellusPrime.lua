@@ -17,7 +17,7 @@ mod:RegisterCombat("combat")
 --local specWarnInsatiableCosmos		= mod:NewSpecialWarningCount(1327911, nil, nil, nil, 2, 2, nil, nil, "placeholder")
 
 --Likely primary timers
---local timerGalacticBlastCD		= mod:NewCDCountTimer(20.5, 1315806, nil, nil, nil, 3)
+--local timerGalacticBlastCD		= mod:NewCDCountTimer(20.5, 1315806, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 --local timerProliferateCD			= mod:NewCDCountTimer(20.5, 1318509, nil, nil, nil, 3)
 
 --Uncertain timer candidates

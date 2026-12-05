@@ -15,13 +15,13 @@ mod:RegisterCombat("combat")
 --local specWarnShatteringDescent	= mod:NewSpecialWarningCount(1311557, nil, nil, nil, 2, 2, nil, nil, "placeholder")
 
 --Likely primary timers
---local timerCrystallineSlingCD		= mod:NewCDCountTimer(20.5, 1308551, nil, nil, nil, 3)
---local timerEarthfractureStompCD		= mod:NewCDCountTimer(20.5, 1310265, nil, nil, nil, 3)
---local timerBonecrumbleSlamCD		= mod:NewCDCountTimer(20.5, 1313406, nil, nil, nil, 3)
---local timerRupturingSpikesCD		= mod:NewCDCountTimer(20.5, 1310958, nil, nil, nil, 3)
+local timerCrystallineSlingCD		= mod:NewCDCountTimer(20.5, 1308551, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
+--local timerEarthfractureStompCD		= mod:NewCDCountTimer(20.5, 1310265, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON)
+--local timerBonecrumbleSlamCD		= mod:NewCDCountTimer(20.5, 1313406, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
+--local timerRupturingSpikesCD		= mod:NewCDCountTimer(20.5, 1310958, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 --local timerCrystallineReboundCD		= mod:NewCDCountTimer(20.5, 1308615, nil, nil, nil, 3)
 --local timerRadiantDelugeCD			= mod:NewCDCountTimer(20.5, 1311019, nil, nil, nil, 3)
---local timerShatteringDescentCD		= mod:NewCDCountTimer(20.5, 1311557, nil, nil, nil, 3)
+--local timerShatteringDescentCD		= mod:NewCDCountTimer(20.5, 1311557, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 
 --mod:AddAuraSoundOption(1310225, true, 1310225, 1, 1, "placeholder", 2)--Crystalline Impact (Triggered by: Crystalline Sling, Crystalline Rebound)
 --mod:AddAuraSoundOption(1308609, true, 1308551, 1, 1, "placeholder", 2)--Crystalline Tremor (Crystalline Sling)
@@ -40,9 +40,8 @@ mod:RegisterCombat("combat")
 --mod:AddAuraSoundOption(1328247, true, 1308551, 1, 1, "placeholder", 2)--Explode (Crystalline Sling)
 --mod:AddAuraSoundOption(1329348, true, 1329348, 1, 1, "placeholder", 2)--Unbound Echoes
 
---local badStateDetected = false
+local badStateDetected = false
 
---[[
 ---@param self DBMMod
 ---@param dontSetAlerts boolean?
 local function setFallback(self, dontSetAlerts)
@@ -55,9 +54,9 @@ local function setFallback(self, dontSetAlerts)
 		--specWarnRadiantDeluge:SetAlert({993, 1186}, "placeholder", 2, 2)
 		--specWarnShatteringDescent:SetAlert(1004, "placeholder", 2, 2)
 	end
-	--local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected
+	local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected
 	--Likely primary timers
-	--timerCrystallineSlingCD:SetTimeline(988, onlyColor)
+	timerCrystallineSlingCD:SetTimeline(988, onlyColor)
 	--timerEarthfractureStompCD:SetTimeline({989, 1032}, onlyColor)
 	--timerBonecrumbleSlamCD:SetTimeline(990, onlyColor)
 	--timerRupturingSpikesCD:SetTimeline(991, onlyColor)
@@ -65,7 +64,6 @@ local function setFallback(self, dontSetAlerts)
 	--timerRadiantDelugeCD:SetTimeline({993, 1186}, onlyColor)
 	--timerShatteringDescentCD:SetTimeline(1004, onlyColor)
 end
---]]
 
 function mod:OnLimitedCombatStart()
 	--self:TLCountReset()

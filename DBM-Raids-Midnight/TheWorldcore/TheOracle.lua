@@ -23,16 +23,16 @@ mod:RegisterCombat("combat")
 --local specWarnDesolationBeam		= mod:NewSpecialWarningCount(1319578, nil, nil, nil, 2, 2, nil, nil, "placeholder")
 
 --Likely primary timers
---local timerDarkDischargeCD		= mod:NewCDCountTimer(20.5, 1325608, nil, nil, nil, 3)
+--local timerDarkDischargeCD		= mod:NewCDCountTimer(20.5, 1325608, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 --local timerFixateCD			= mod:NewCDCountTimer(20.5, 1324021, nil, nil, nil, 3)
 --local timerCosmicThreadsCD		= mod:NewCDCountTimer(20.5, 1316609, nil, nil, nil, 3)
---local timerRiftshredCD			= mod:NewCDCountTimer(20.5, 1318075, nil, nil, nil, 3)
+--local timerRiftshredCD			= mod:NewCDCountTimer(20.5, 1318075, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 --local timerRallytheLightCD		= mod:NewCDCountTimer(20.5, 1322753, nil, nil, nil, 3)
---local timerLightsHammerCD			= mod:NewCDCountTimer(20.5, 1317592, nil, nil, nil, 3)--Heroic+Mythic only
---local timerAtonementStrikeCD		= mod:NewCDCountTimer(20.5, 1319530, nil, nil, nil, 3)
+--local timerLightsHammerCD			= mod:NewCDCountTimer(20.5, 1317592, nil, nil, nil, 3, nil, DBM_COMMON_L.HEROIC_ICON)--Heroic+Mythic only
+--local timerAtonementStrikeCD		= mod:NewCDCountTimer(20.5, 1319530, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 --local timerHymnoftheForgottenCD		= mod:NewCDCountTimer(20.5, 1321215, nil, nil, nil, 3)
---local timerFutureMaterializedCD		= mod:NewCDCountTimer(20.5, 1322765, nil, nil, nil, 3)
---local timerDesolationBeamCD		= mod:NewCDCountTimer(20.5, 1319578, nil, nil, nil, 3)
+--local timerFutureMaterializedCD		= mod:NewCDCountTimer(20.5, 1322765, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
+--local timerDesolationBeamCD		= mod:NewCDCountTimer(20.5, 1319578, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
 
 --Uncertain timer candidates
 --local timerPhantasmalInvocationCD	= mod:NewCDCountTimer(20.5, 1317638, nil, nil, nil, 3)

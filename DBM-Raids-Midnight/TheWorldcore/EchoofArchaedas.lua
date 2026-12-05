@@ -25,19 +25,19 @@ mod:RegisterCombat("combat")
 --local specWarnNeutralizingShield		= mod:NewSpecialWarningCount(1334568, nil, nil, nil, 2, 2, nil, nil, "placeholder")--Heroic+Mythic only
 
 --Likely primary timers
---local timerLockdownCD			= mod:NewCDCountTimer(20.5, 1319949, nil, nil, nil, 3)
+--local timerLockdownCD			= mod:NewCDCountTimer(20.5, 1319949, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 --local timerDeployConstructsCD		= mod:NewCDCountTimer(20.5, 1321060, nil, nil, nil, 3)
---local timerForgingStrikeCD		= mod:NewCDCountTimer(20.5, 1321857, nil, nil, nil, 3)
---local timerEclipsedVerdictCD		= mod:NewCDCountTimer(20.5, 1318047, nil, nil, nil, 3)
---local timerDirectiveEradicateCD		= mod:NewCDCountTimer(20.5, 1328684, nil, nil, nil, 3)--Heroic+Mythic only
+--local timerForgingStrikeCD		= mod:NewCDCountTimer(20.5, 1321857, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
+--local timerEclipsedVerdictCD		= mod:NewCDCountTimer(20.5, 1318047, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON..DBM_COMMON_L.IMPORTANT_ICON)
+--local timerDirectiveEradicateCD		= mod:NewCDCountTimer(20.5, 1328684, nil, nil, nil, 3, nil, DBM_COMMON_L.HEROIC_ICON)--Heroic+Mythic only
 --local timerDarkenedCosmosCD		= mod:NewCDCountTimer(20.5, 1330345, nil, nil, nil, 3)
 --local timerDarkLightningCD			= mod:NewCDCountTimer(20.5, 1325254, nil, nil, nil, 3)
 
 --Likely secondary timers
 --local timerDirectiveWhirlwindCD		= mod:NewCDCountTimer(20.5, 1322074, nil, nil, nil, 3)
---local timerReverberatingSlamsCD		= mod:NewCDCountTimer(20.5, 1331541, nil, nil, nil, 3)
---local timerContainmentCD			= mod:NewCDCountTimer(20.5, 1326854, nil, nil, nil, 3)
---local timerNeutralizingShieldCD		= mod:NewCDCountTimer(20.5, 1334568, nil, nil, nil, 3)--Heroic+Mythic only
+--local timerReverberatingSlamsCD		= mod:NewCDCountTimer(20.5, 1331541, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON)
+--local timerContainmentCD			= mod:NewCDCountTimer(20.5, 1326854, nil, nil, nil, 4, nil, DBM_COMMON_L.INTERRUPT_ICON)
+--local timerNeutralizingShieldCD		= mod:NewCDCountTimer(20.5, 1334568, nil, nil, nil, 5, nil, DBM_COMMON_L.HEROIC_ICON..DBM_COMMON_L.DAMAGE_ICON)--Heroic+Mythic only
 
 --Uncertain timer candidates
 --local timerProjectGuardiansCD		= mod:NewCDCountTimer(20.5, 1321059, nil, nil, nil, 3)

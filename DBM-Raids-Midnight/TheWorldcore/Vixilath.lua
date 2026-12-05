@@ -15,10 +15,10 @@ mod:RegisterCombat("combat")
 --local specWarnTheOracle			= mod:NewSpecialWarningCount(1327606, nil, nil, nil, 2, 2, nil, nil, "placeholder")
 
 --Likely primary timers
---local timerVoidclawSlamCD			= mod:NewCDCountTimer(20.5, 1307463, nil, nil, nil, 3)
+--local timerVoidclawSlamCD			= mod:NewCDCountTimer(20.5, 1307463, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 --local timerCosmicCollisionCD		= mod:NewCDCountTimer(20.5, 1308158, nil, nil, nil, 3)
 --local timerUnstableEnergyCD		= mod:NewCDCountTimer(20.5, 1307616, nil, nil, nil, 3)
---local timerOmegaBeamCD			= mod:NewCDCountTimer(20.5, 1308392, nil, nil, nil, 3)
+--local timerOmegaBeamCD			= mod:NewCDCountTimer(20.5, 1308392, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
 --local timerCannonPrimedCD			= mod:NewCDCountTimer(20.5, 1308560, nil, nil, nil, 3)
 
 --Uncertain timer candidates

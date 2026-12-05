@@ -12,8 +12,8 @@ mod:RegisterCombat("combat")
 --local specWarnAbyssalEnd			= mod:NewSpecialWarningCount(1308765, nil, nil, nil, 2, 2, nil, nil, "placeholder")
 
 --Likely primary timers
---local timerWrithingMadnessCD		= mod:NewCDCountTimer(20.5, 1306093, nil, nil, nil, 3)
---local timerAbyssalDomainCD			= mod:NewCDCountTimer(20.5, 1306640, nil, nil, nil, 3)
+--local timerWrithingMadnessCD		= mod:NewCDCountTimer(20.5, 1306093, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON)
+--local timerAbyssalDomainCD			= mod:NewCDCountTimer(20.5, 1306640, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 
 --Uncertain timer candidates
 --local timerPhantasmalEchoesCD		= mod:NewCDCountTimer(20.5, 1307759, nil, nil, nil, 3)

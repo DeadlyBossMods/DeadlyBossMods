@@ -20,12 +20,12 @@ mod:RegisterCombat("combat")
 
 --Likely primary timers
 --local timerProtocolForgeOrderCD		= mod:NewCDCountTimer(20.5, 1321644, nil, nil, nil, 3)
---local timerTitanicMatricesCD		= mod:NewCDCountTimer(20.5, 1318082, nil, nil, nil, 3)
---local timerCelestialStaticCD		= mod:NewCDCountTimer(20.5, 1318610, nil, nil, nil, 3)
---local timerHammerofConvictionCD		= mod:NewCDCountTimer(20.5, 1319247, nil, nil, nil, 3)
+--local timerTitanicMatricesCD		= mod:NewCDCountTimer(20.5, 1318082, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
+--local timerCelestialStaticCD		= mod:NewCDCountTimer(20.5, 1318610, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON)
+--local timerHammerofConvictionCD		= mod:NewCDCountTimer(20.5, 1319247, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 --local timerContainmentFieldCD		= mod:NewCDCountTimer(20.5, 1319242, nil, nil, nil, 3)--Heroic only (unconfirmed)
 --local timerConstellatingArrowCD		= mod:NewCDCountTimer(20.5, 1321025, nil, nil, nil, 3)
---local timerAlignmentBladeCD		= mod:NewCDCountTimer(20.5, 1321359, nil, nil, nil, 3)
+--local timerAlignmentBladeCD		= mod:NewCDCountTimer(20.5, 1321359, nil, nil, nil, 3, nil, DBM_COMMON_L.MAGIC_ICON)
 --local timerLensFlareCD			= mod:NewCDCountTimer(20.5, 1319034, nil, nil, nil, 3)
 --local timerCynosureStaffCD			= mod:NewCDCountTimer(20.5, 1326252, nil, nil, nil, 3)
 
