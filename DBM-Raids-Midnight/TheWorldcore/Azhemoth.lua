@@ -29,7 +29,7 @@ mod:AddAuraSoundOption(1308553, true, 1308551, 1, 1, "lineyou", 17)--Crystalline
 mod:AddAuraSoundOption(1310229, true, 1308551, 1, 3, "stunyou", 19)--Crystalline Collision (Crystalline Sling)
 mod:AddAuraSoundOption(1310960, true, 1310958, 1, 1, "runout", 2)--Rupturing Spikes (Switch to BlizzYou if possible later)
 mod:AddAuraSoundOption(1310268, true, 1310268, 1, 2, "watchfeet", 8)--Fractured Earth (Triggered by: Rupturing Spikes, Earthfracture Stomp)
-mod:AddAuraSoundOption(1309212, true, 1309209, 1, 1, "moveboss", 2, nil, nil, nil, "boss2")--Amplified Resonance (Resonant Bond)
+mod:AddAuraSoundOption(1309212, "Tank", 1309209, 1, 1, "moveboss", 2, nil, nil, nil, "boss2")--Amplified Resonance (Resonant Bond)
 mod:AddAuraSoundOption(1313460, true, 1313460, 1, 1, "fixateyou", 19)--Fixate (This has encounter warning but auras have better throttle tech so we prefer it)
 
 local badStateDetected = false
