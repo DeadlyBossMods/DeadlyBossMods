@@ -807,12 +807,12 @@ L.KEYSTONE_NAMES[586] = '소굴' -- Den of Nalorakk
 L.KEYSTONE_NAMES[587] = '골목' -- Murder Row
 L.KEYSTONE_NAMES[588] = '제단' -- Altar of Fangs
 
---L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
---L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
---L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
---L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
---L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
---L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
+L.KEYSTONE_NAMES[169] = '선착장' -- Iron Docks
+L.KEYSTONE_NAMES[251] = '썩은굴' -- The Underrot
+L.KEYSTONE_NAMES[316] = '바심' -- The Stonecore
+L.KEYSTONE_NAMES[382] = '핏빛' -- Sanguine Depths
+L.KEYSTONE_NAMES[409] = '울다만' -- Uldaman: Legacy of Tyr
+L.KEYSTONE_NAMES[593] = '결전' -- Thraegar's Stand
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "Blizzard 타임라인과 DBM 타이머 바 중에 어느 것을 사용할까요?"
