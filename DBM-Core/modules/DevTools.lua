@@ -20,7 +20,7 @@ local mfloor, mmax = math.floor, math.max
 local sformat = string.format
 
 do
-	local debugLogFrame, debugLogViewport, clearButton, binaryFontButton, binaryFontHeader
+	local debugLogFrame, debugLogViewport, clearButton, binaryFontButton, binaryFontHeader, autoScreenshotCheck
 	local appliedBinaryFont, appliedBinaryScale
 	local debugLogLineFrames = {
 		human = {},
@@ -36,6 +36,10 @@ do
 	local debugLogTopVisibleLine = 1
 	local debugLogNormalPoint, debugLogNormalRelativeTo, debugLogNormalX, debugLogNormalY
 	local ensureLineFrame, getPhysicalIndex, updateDebugLogFont
+	local fightLog, fightEncounterID, captureLog, screenshotFrame
+	local captureActive, screenshotPending, capturePageSize
+	local previousScreenshotFormat
+	local cancelCapture, takeCaptureScreenshot, captureTimeout
 	local binaryFont = "Interface\\AddOns\\DBM-Core\\fonts\\DBMBinary.ttf"
 	local binaryFontObject
 
@@ -47,7 +51,7 @@ do
 	end
 
 	local function getMaxTopVisibleLine()
-		return mmax(1, debugLogLineCount - getVisibleLineCount() + 1)
+		return mmax(1, (captureLog and #captureLog or debugLogLineCount) - getVisibleLineCount() + 1)
 	end
 
 	local function clampTopVisibleLine()
@@ -61,6 +65,7 @@ do
 	end
 
 	local function getEntry(logicalIndex)
+		if captureLog then return captureLog[logicalIndex] end
 		if logicalIndex < 1 or logicalIndex > debugLogLineCount then return nil end
 		return debugLogEntries[getPhysicalIndex(logicalIndex)]
 	end
@@ -95,7 +100,7 @@ do
 			end
 		end
 		if binaryFontHeader and DBM.Options.DebugLogBinaryFont then
-			local rows = math.min(visibleLineCount, mmax(0, debugLogLineCount - debugLogTopVisibleLine + 1))
+			local rows = math.min(visibleLineCount, mmax(0, (captureLog and #captureLog or debugLogLineCount) - debugLogTopVisibleLine + 1))
 			binaryFontHeader:SetText(sformat("~DBM1~#DBMP1:%d~END~", rows))
 		end
 	end
@@ -113,6 +118,7 @@ do
 	end
 
 	local function scrollDebugLogByLines(lineDelta)
+		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 		debugLogTopVisibleLine = debugLogTopVisibleLine + lineDelta
 		refreshDebugLog(false)
 	end
@@ -265,6 +271,7 @@ do
 		debugLogFrame:EnableMouse(true)
 		debugLogFrame:RegisterForDrag("LeftButton")
 		debugLogFrame:SetScript("OnDragStart", function(self)
+			if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 			self:StartMoving()
 		end)
 		debugLogFrame:SetScript("OnDragStop", function(self)
@@ -286,6 +293,8 @@ do
 		clearButton:SetSize(80, 22)
 		clearButton:SetText("Clear")
 		clearButton:SetScript("OnClick", function()
+			if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+			captureLog = nil
 			clearAllLines()
 			refreshDebugLog()
 		end)
@@ -294,8 +303,24 @@ do
 		binaryFontButton:SetPoint("BOTTOMLEFT", debugLogFrame, "BOTTOMLEFT", 12, 12)
 		binaryFontButton:SetSize(200, 22)
 		binaryFontButton:SetScript("OnClick", function()
+			if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 			DBM.Options.DebugLogBinaryFont = not DBM.Options.DebugLogBinaryFont
 			updateDebugLogFont()
+		end)
+
+		autoScreenshotCheck = CreateFrame("CheckButton", nil, debugLogFrame, "OptionsBaseCheckButtonTemplate")
+		autoScreenshotCheck:SetPoint("LEFT", binaryFontButton, "RIGHT", 8, 0)
+		autoScreenshotCheck:SetSize(24, 24)
+		autoScreenshotCheck:SetChecked(DBM.Options.DebugLogAutoScreenshot)
+		local autoScreenshotLabel = autoScreenshotCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		autoScreenshotLabel:SetPoint("LEFT", autoScreenshotCheck, "RIGHT", 2, 0)
+		autoScreenshotLabel:SetText(DBM_CORE_L.DEBUG_LOG_AUTO_CAPTURE)
+		autoScreenshotCheck:SetScript("OnClick", function(self)
+			DBM.Options.DebugLogAutoScreenshot = self:GetChecked() and true or false
+			if not DBM.Options.DebugLogAutoScreenshot then
+				fightLog, fightEncounterID = nil, nil
+				if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+			end
 		end)
 
 		debugLogViewport = CreateFrame("Frame", nil, debugLogFrame)
@@ -304,6 +329,7 @@ do
 		debugLogViewport:SetClipsChildren(true)
 		debugLogViewport:EnableMouseWheel(true)
 		debugLogViewport:SetScript("OnMouseWheel", function(_, delta)
+			if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 			if delta > 0 then
 				debugLogTopVisibleLine = debugLogTopVisibleLine - 3
 			else
@@ -312,6 +338,7 @@ do
 			refreshDebugLog(false)
 		end)
 		debugLogViewport:SetScript("OnSizeChanged", function()
+			if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 			refreshDebugLog(false)
 		end)
 
@@ -358,12 +385,117 @@ do
 		return mfloor((GetTime() - debugLogFightStartTime) * 100 + 0.5) / 100
 	end
 
-	function private:StartDebugLogFight()
-		debugLogFightStartTime = GetTime()
+	cancelCapture = function(message)
+		if not captureActive then return end
+		captureActive, screenshotPending = false, false
+		DBM:Unschedule(takeCaptureScreenshot)
+		DBM:Unschedule(captureTimeout)
+		screenshotFrame:UnregisterEvent("SCREENSHOT_SUCCEEDED")
+		screenshotFrame:UnregisterEvent("SCREENSHOT_FAILED")
+		screenshotFrame:UnregisterEvent("PLAYER_LOGOUT")
+		if previousScreenshotFormat then
+			local currentFormat = GetCVar("screenshotFormat")
+			if not currentFormat then
+				DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_RESTORE_ERROR)
+			elseif currentFormat == "png" and previousScreenshotFormat ~= "png" then
+				SetCVar("screenshotFormat", previousScreenshotFormat)
+				if GetCVar("screenshotFormat") ~= previousScreenshotFormat then
+					DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_RESTORE_ERROR)
+				end
+			end
+			previousScreenshotFormat = nil
+		end
+		if message then DBM:AddMsg(message) end
 	end
 
-	function private:EndDebugLogFight()
+	captureTimeout = function()
+		cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_FAILED)
+	end
+
+	takeCaptureScreenshot = function()
+		if not captureActive then return end
+		if getVisibleLineCount() ~= capturePageSize then
+			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED)
+			return
+		end
+		if GetCVar("screenshotFormat") ~= "png" then
+			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_FORMAT_ERROR)
+			return
+		end
+		screenshotPending = true
+		screenshotFrame:RegisterEvent("SCREENSHOT_SUCCEEDED")
+		screenshotFrame:RegisterEvent("SCREENSHOT_FAILED")
+		DBM:Schedule(15, captureTimeout)
+		Screenshot()
+	end
+
+	local function onScreenshotEvent(_, event)
+		if event == "PLAYER_LOGOUT" then
+			cancelCapture()
+			return
+		end
+		if not captureActive or not screenshotPending then return end
+		screenshotPending = false
+		DBM:Unschedule(captureTimeout)
+		screenshotFrame:UnregisterEvent("SCREENSHOT_SUCCEEDED")
+		screenshotFrame:UnregisterEvent("SCREENSHOT_FAILED")
+		if event == "SCREENSHOT_FAILED" then
+			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_FAILED)
+		elseif debugLogTopVisibleLine + capturePageSize - 1 >= #captureLog then
+			cancelCapture()
+			captureLog = nil
+			hideDebugLog()
+		else
+			debugLogTopVisibleLine = debugLogTopVisibleLine + capturePageSize
+			refreshDebugLog(false)
+			DBM:Schedule(0.2, takeCaptureScreenshot)
+		end
+	end
+
+	function private:StartDebugLogFight(encounterID)
+		if captureActive then
+			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED)
+			setDebugLogSoftClosed(true)
+		end
+		debugLogFightStartTime = GetTime()
+		if DBM.Options and DBM.Options.DebugMode and DBM.Options.DebugLogAutoScreenshot then
+			fightLog, fightEncounterID = {}, encounterID
+		else
+			fightLog, fightEncounterID = nil, nil
+		end
+	end
+
+	function private:EndDebugLogFight(encounterID)
 		debugLogFightStartTime = nil
+		if not fightLog or fightEncounterID ~= encounterID then return end
+		if not DBM.Options.DebugMode or not DBM.Options.DebugLogAutoScreenshot then
+			fightLog, fightEncounterID = nil, nil
+			return
+		end
+		captureLog, fightLog, fightEncounterID = fightLog, nil, nil
+		showDebugLog()
+		debugLogTopVisibleLine = 1
+		refreshDebugLog(false)
+		if not screenshotFrame then
+			screenshotFrame = CreateFrame("Frame")
+			screenshotFrame:SetScript("OnEvent", onScreenshotEvent)
+		end
+		capturePageSize = getVisibleLineCount()
+		captureActive = true
+		screenshotFrame:RegisterEvent("PLAYER_LOGOUT")
+		previousScreenshotFormat = GetCVar("screenshotFormat")
+		if not previousScreenshotFormat then
+			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_FORMAT_ERROR)
+			return
+		end
+		if previousScreenshotFormat ~= "png" then
+			SetCVar("screenshotFormat", "png")
+		end
+		if GetCVar("screenshotFormat") ~= "png" then
+			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_FORMAT_ERROR)
+			return
+		end
+		DBM:Schedule(0.2, takeCaptureScreenshot)
 	end
 
 	function appendToDebugLog(text)
@@ -375,17 +507,20 @@ do
 		else
 			formattedText = text
 		end
+		if fightLog then
+			fightLog[#fightLog + 1] = formattedText
+		end
 		if debugLogLineCount < maxDebugLogEntries then
 			debugLogLineCount = debugLogLineCount + 1
 			debugLogEntries[getPhysicalIndex(debugLogLineCount)] = formattedText
 		else
 			debugLogEntries[debugLogStartIndex] = formattedText
 			debugLogStartIndex = (debugLogStartIndex % maxDebugLogEntries) + 1
-			if debugLogTopVisibleLine > 1 then
+			if not captureLog and debugLogTopVisibleLine > 1 then
 				debugLogTopVisibleLine = debugLogTopVisibleLine - 1
 			end
 		end
-		if debugLogFrame and debugLogFrame:IsShown() and not debugLogSoftClosed then
+		if debugLogFrame and debugLogFrame:IsShown() and not debugLogSoftClosed and not captureLog then
 			refreshDebugLog(wasAtBottom)
 		end
 	end
@@ -402,6 +537,8 @@ do
 
 	function hideDebugLog()
 		if not debugLogFrame then return end
+		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+		captureLog = nil
 		if DBM.Options and DBM.Options.DebugMode then
 			setDebugLogSoftClosed(true)
 		else
@@ -420,13 +557,18 @@ do
 
 	function module:UpdateDebugLogStateFromDebugMode()
 		if not DBM.Options then return end
+		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+		if not DBM.Options.DebugLogAutoScreenshot then fightLog, fightEncounterID = nil, nil end
 		if DBM.Options.DebugMode then
 			if not debugLogFrame then
 				createDebugLogFrame()
 			end
 			debugLogFrame:Show()
+			autoScreenshotCheck:SetChecked(DBM.Options.DebugLogAutoScreenshot)
 			setDebugLogSoftClosed(true)
 		else
+			fightLog, fightEncounterID = nil, nil
+			captureLog = nil
 			if debugLogFrame then
 				debugLogFrame:Hide()
 			end
