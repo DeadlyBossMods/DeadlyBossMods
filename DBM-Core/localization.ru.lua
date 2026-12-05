@@ -12,6 +12,7 @@ L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Автоматические снимки о
 L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Не удалось восстановить прежний формат снимков. Проверьте screenshotFormat."
 L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Не удалось установить качество снимков на 10. Запись PNG продолжится."
 L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Не удалось восстановить прежнее качество снимков. Проверьте screenshotQuality."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Автоматические снимки начнутся через 3 секунды. Уберите курсор с журнала отладки."
 L.CONSUMABLES_SHAMAN_IMBUES = {"Неистовство ветра", "Язык пламени", "Жизнь Земли"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Обряд освящения", "Обряд клятвы"}
 L.AURA_FONT_RESET = "Обнаружены некорректные настройки шрифта для ауры, они сброшены на стандартные."

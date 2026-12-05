@@ -10,6 +10,7 @@ L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Automatic debug screenshots stopped: PNG scr
 L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Could not restore the previous screenshot format. Check your screenshotFormat setting."
 L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Could not set screenshot quality to 10. PNG capture will continue."
 L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Could not restore the previous screenshot quality. Check your screenshotQuality setting."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Automatic screenshots start in 3 seconds. Move your cursor away from the debug log."
 L.AURA_FONT_RESET = "Invalid aura text font settings were detected and reset to defaults."
 
 DBM_CORE_L = L

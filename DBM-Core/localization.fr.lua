@@ -12,6 +12,7 @@ L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Captures automatiques arrêtées : PNG indis
 L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Impossible de rétablir le format de capture précédent. Vérifiez screenshotFormat."
 L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Impossible de régler la qualité des captures sur 10. La capture PNG continue."
 L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Impossible de rétablir la qualité de capture précédente. Vérifiez screenshotQuality."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Les captures automatiques commencent dans 3 secondes. Éloignez le curseur du journal de débogage."
 L.CONSUMABLES_SHAMAN_IMBUES = {"Furie des vents", "Langue de feu", "Viveterre"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Rite de sanctification", "Rite de supplication"}
 L.AURA_FONT_RESET = "Des paramètres de police de texte d'aura invalides ont été détectés et réinitialisés par défaut."

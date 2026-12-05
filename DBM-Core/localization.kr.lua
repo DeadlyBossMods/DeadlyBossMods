@@ -12,6 +12,7 @@ L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "PNG 형식을 사용할 수 없거나 형식
 L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "이전 스크린샷 형식을 복원하지 못했습니다. screenshotFormat 설정을 확인하세요."
 L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "스크린샷 품질을 10으로 설정하지 못했습니다. PNG 캡처는 계속됩니다."
 L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "이전 스크린샷 품질을 복원하지 못했습니다. screenshotQuality 설정을 확인하세요."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "3초 후 자동 스크린샷이 시작됩니다. 커서를 디버그 기록에서 치워 주세요."
 L.CONSUMABLES_SHAMAN_IMBUES = {"질풍의 무기", "불꽃혓바닥", "대지생명"}
 L.CONSUMABLES_PALADIN_IMBUES = {"축성의 의식", "서원의 의식"}
 L.AURA_FONT_RESET = "올바르지 않은 오라 텍스트 글꼴 설정이 감지되어 기본값으로 초기화합니다."

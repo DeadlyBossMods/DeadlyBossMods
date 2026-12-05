@@ -12,6 +12,7 @@ L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Screenshot automatici interrotti: PNG non di
 L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Impossibile ripristinare il formato precedente. Controlla screenshotFormat."
 L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Impossibile impostare la qualità degli screenshot su 10. La cattura PNG continuerà."
 L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Impossibile ripristinare la qualità precedente. Controlla screenshotQuality."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Gli screenshot automatici inizieranno tra 3 secondi. Sposta il cursore dal registro di debug."
 L.CONSUMABLES_SHAMAN_IMBUES = {"Furia del Vento", "Lingua di Fuoco", "Terra Benefica"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Rito della Santificazione", "Rito del Giuramento"}
 L.AURA_FONT_RESET	= "Sono state rilevate impostazioni non valide per il carattere del testo delle aure; sono state ripristinate a quelle predefinite."

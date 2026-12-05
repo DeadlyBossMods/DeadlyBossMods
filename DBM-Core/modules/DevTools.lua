@@ -434,6 +434,7 @@ do
 			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_FORMAT_ERROR)
 			return
 		end
+		debugLogFrame:Raise()
 		screenshotPending = true
 		screenshotFrame:RegisterEvent("SCREENSHOT_SUCCEEDED")
 		screenshotFrame:RegisterEvent("SCREENSHOT_FAILED")
@@ -460,6 +461,7 @@ do
 		else
 			debugLogTopVisibleLine = debugLogTopVisibleLine + capturePageSize
 			refreshDebugLog(false)
+			debugLogFrame:Raise()
 			DBM:Schedule(0.2, takeCaptureScreenshot)
 		end
 	end
@@ -486,6 +488,7 @@ do
 		end
 		captureLog, fightLog, fightEncounterID = fightLog, nil, nil
 		showDebugLog()
+		debugLogFrame:Raise()
 		debugLogTopVisibleLine = 1
 		refreshDebugLog(false)
 		if not screenshotFrame then
@@ -517,7 +520,8 @@ do
 		if not captureScreenshotQuality or tonumber(captureScreenshotQuality) ~= 10 then
 			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_QUALITY_ERROR)
 		end
-		DBM:Schedule(0.2, takeCaptureScreenshot)
+		DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_MOVE_CURSOR, nil, true)
+		DBM:Schedule(3, takeCaptureScreenshot)
 	end
 
 	function appendToDebugLog(text)

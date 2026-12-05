@@ -12,6 +12,7 @@ L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Capturas automáticas detenidas: PNG no est�
 L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "No se pudo restaurar el formato de captura anterior. Comprueba screenshotFormat."
 L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "No se pudo ajustar la calidad de captura a 10. La captura PNG continuará."
 L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "No se pudo restaurar la calidad de captura anterior. Comprueba screenshotQuality."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Las capturas automáticas comenzarán en 3 segundos. Aparta el cursor del registro de depuración."
 L.CONSUMABLES_SHAMAN_IMBUES = {GetLocale() == "esMX" and "Viento Furioso" or "Viento furioso", "Lengua de Fuego", "Vida terrestre"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Rito de santificación", GetLocale() == "esMX" and "Rito de adjuración" or "Rito de ruego"}
 L.AURA_FONT_RESET = "Se detectaron configuraciones de fuente de texto de aura no válidas y se restablecieron a los valores predeterminados."

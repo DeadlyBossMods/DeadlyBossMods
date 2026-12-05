@@ -23,9 +23,10 @@ buttons still advance by fully visible rows, with a bottom safety row.
 The debug viewer's **Automatic screenshots** checkbox is off by default. When enabled
 before an encounter starts, DBM retains that encounter's complete debug log
 separately from the 1,500-line viewer buffer. After `ENCOUNTER_END`, it opens
-the viewer and saves each page, waiting for screenshot confirmation before
-advancing, then soft-closes the viewer. The last page may overlap the previous
-one. This works with either font. DBM temporarily sets `screenshotFormat` to
+the viewer and plays a message before waiting three seconds for you to move your
+cursor. It raises the viewer for each page and waits for screenshot confirmation
+before advancing, then soft-closes the viewer. The last page may overlap the
+previous one. This works with either font. DBM temporarily sets `screenshotFormat` to
 lossless PNG and `screenshotQuality` to 10, then restores the previous values
 on completion, interruption, failure, or logout. Quality affects JPEG, not PNG;
 if the client cannot set it, DBM reports the issue and continues PNG capture.
