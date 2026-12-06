@@ -417,11 +417,16 @@ do
 		if obj then
 			local currentTime = GetTime()
 			local delta = currentTime - obj.lastUpdate
+			if delta < 0.01 then
+				return
+			end
 			local updateInterval
 			if obj.isHidden and not obj.callback then
 				-- Hidden bars only need periodic expiry/visibility checks. Preserve the existing cadence for callback users.
 				updateInterval = 0.25
 			elseif obj.enlarged or obj.moving == "move" or obj.moving == "enlarge" then
+				updateInterval = 0.01
+			elseif not obj.isHidden and not obj.paused and (obj.totalTime <= 15 or obj.timer - delta - (DBT.Options.VarianceEnabled2 and obj.hasVariance and obj.varianceDuration or 0) <= (DBT.Options.EnlargeBarTime or 11)) then
 				updateInterval = 0.01
 			else
 				updateInterval = 0.04
