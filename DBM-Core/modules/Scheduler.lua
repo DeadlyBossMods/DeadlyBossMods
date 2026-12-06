@@ -195,7 +195,7 @@ local function onUpdate(self, elapsed)
 	if nextTask and nextTask.func and nextTask.time <= time then
 		if not schedulerOverloaded then
 			schedulerOverloaded = true
-			error(("DBM scheduler reached its %d-task per-update limit; last executed: %s (mod: %s); next deferred: %s (mod: %s). These tasks may not be the cause."):format(
+			geterrorhandler()(("DBM scheduler reached its %d-task per-update limit; last executed: %s (mod: %s); next deferred: %s (mod: %s). These tasks may not be the cause."):format(
 				maxTasksPerUpdate, tostring(lastFunc), tostring(lastMod and lastMod.id or "unknown"),
 				tostring(nextTask.func), tostring(nextTask.mod and nextTask.mod.id or "unknown")))
 		end
