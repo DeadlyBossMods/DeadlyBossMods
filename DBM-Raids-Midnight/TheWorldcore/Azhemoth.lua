@@ -16,7 +16,6 @@ local specWarnCrystallineRebound		= mod:NewSpecialWarningDodgeCount(1308615, nil
 local specWarnRadiantDeluge				= mod:NewSpecialWarningCount(1311019, nil, nil, nil, 2, 2, nil, nil, "watchorb")
 local specWarnShatteringDescent			= mod:NewSpecialWarningCount(1311557, nil, nil, nil, 2, 2, nil, nil, "watchstep")
 
---Likely primary timers
 local timerCrystallineSlingCD			= mod:NewCDCountTimer(20.5, 1308551, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 local timerEarthfractureStompCD			= mod:NewCDCountTimer(20.5, 1310265, nil, nil, nil, 2, nil, DBM_COMMON_L.HEALER_ICON)
 local timerBonecrumbleSlamCD			= mod:NewCDCountTimer(20.5, 1313406, nil, "Tank|Healer", nil, 5, nil, DBM_COMMON_L.TANK_ICON)
@@ -29,7 +28,7 @@ mod:AddAuraSoundOption(1308553, true, 1308551, 1, 1, "lineyou", 17)--Crystalline
 mod:AddAuraSoundOption(1310229, true, 1308551, 1, 3, "stunyou", 19)--Crystalline Collision (Crystalline Sling)
 mod:AddAuraSoundOption(1310960, true, 1310958, 1, 1, "runout", 2)--Rupturing Spikes (Switch to BlizzYou if possible later)
 mod:AddAuraSoundOption(1310268, true, 1310268, 1, 2, "watchfeet", 8)--Fractured Earth (Triggered by: Rupturing Spikes, Earthfracture Stomp)
-mod:AddAuraSoundOption(1309212, "Tank", 1309209, 1, 1, "moveboss", 2, nil, nil, nil, "boss2")--Amplified Resonance (Resonant Bond)
+mod:AddAuraSoundOption(1309212, "Tank", 1309209, 1, 0, "moveboss", 2, nil, nil, nil, "boss2")--Amplified Resonance (Resonant Bond)
 mod:AddAuraSoundOption(1313460, true, 1313460, 1, 1, "fixateyou", 19)--Fixate (This has encounter warning but auras have better throttle tech so we prefer it)
 
 local badStateDetected = false
@@ -47,7 +46,6 @@ local function setFallback(self, dontSetAlerts)
 		specWarnShatteringDescent:SetAlert(1004, "watchstep", 2, 2, 0)--No timer, just ENCOUNTER_WARNING
 	end
 	local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected
-	--Likely primary timers
 	timerCrystallineSlingCD:SetTimeline(988, onlyColor)
 	timerEarthfractureStompCD:SetTimeline({989, 1032}, onlyColor)
 	timerBonecrumbleSlamCD:SetTimeline(990, onlyColor)
