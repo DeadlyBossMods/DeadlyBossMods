@@ -61,13 +61,14 @@ local insert, removeAllMatching, getMin, deleteMin
 do
 	local heap = {}
 	local firstFree = 1
+	local sequence = 0
 
 	-- gets the next task
 	function getMin()
 		return heap[1]
 	end
 
-	-- restores the heap invariant by moving an item up
+	-- New insertions are last among equal-time tasks, so only earlier times move up.
 	local function siftUp(n)
 		local parent = floor(n / 2)
 		while n > 1 and heap[parent].time > heap[n].time do -- move the element up until the heap invariant is restored, meaning the element is at the top or the element's parent is <= the element
@@ -84,21 +85,25 @@ do
 			-- swap the element with its smaller child
 			if 2 * n + 1 == firstFree then -- n does not have a right child --> it only has a left child as #children >= 1
 				m = 2 * n -- left child
-			elseif heap[2 * n].time < heap[2 * n + 1].time then -- #children = 2 and left child < right child
-				m = 2 * n -- left child
-			else -- #children = 2 and right child is smaller than the left one
-				m = 2 * n + 1 -- right
+			else -- #children = 2
+				local left, right = heap[2 * n], heap[2 * n + 1]
+				local leftTime, rightTime = left.time, right.time
+				m = (leftTime < rightTime or leftTime == rightTime and left.sequence < right.sequence) and 2 * n or 2 * n + 1
 			end
-			if heap[n].time <= heap[m].time then -- n is <= its smallest child --> heap invariant restored
+			local parent, child = heap[n], heap[m]
+			local parentTime, childTime = parent.time, child.time
+			if parentTime < childTime or parentTime == childTime and parent.sequence < child.sequence then
 				return
 			end
-			heap[n], heap[m] = heap[m], heap[n]
+			heap[n], heap[m] = child, parent
 			n = m
 		end
 	end
 
 	-- inserts a new element into the heap
 	function insert(ele)
+		sequence = sequence + 1
+		ele.sequence = sequence
 		heap[firstFree] = ele
 		siftUp(firstFree)
 		firstFree = firstFree + 1
@@ -154,6 +159,8 @@ do
 end
 
 local nextModSyncSpamUpdate = 0
+local schedulerOverloaded = false
+local maxTasksPerUpdate = 1024
 local function rebuildActiveUpdateFunctions()
 	twipe(activeUpdateMods)
 	twipe(activeUpdateFuncs)
@@ -173,11 +180,27 @@ local function onUpdate(self, elapsed)
 
 	-- execute scheduled tasks
 	local nextTask = getMin()
-	while nextTask and nextTask.func and nextTask.time <= time do
+	local tasksRun = 0
+	local lastFunc, lastMod
+	while nextTask and nextTask.func and nextTask.time <= time and tasksRun < maxTasksPerUpdate do
 		deleteMin()
 		nextTask.func(unpack(nextTask, 1, nextTask.n))
+		tasksRun = tasksRun + 1
+		if tasksRun == maxTasksPerUpdate then
+			lastFunc, lastMod = nextTask.func, nextTask.mod
+		end
 		pushCachedTable(nextTask)
 		nextTask = getMin()
+	end
+	if nextTask and nextTask.func and nextTask.time <= time then
+		if not schedulerOverloaded then
+			schedulerOverloaded = true
+			error(("DBM scheduler reached its %d-task per-update limit; last executed: %s (mod: %s); next deferred: %s (mod: %s). These tasks may not be the cause."):format(
+				maxTasksPerUpdate, tostring(lastFunc), tostring(lastMod and lastMod.id or "unknown"),
+				tostring(nextTask.func), tostring(nextTask.mod and nextTask.mod.id or "unknown")))
+		end
+	else
+		schedulerOverloaded = false
 	end
 
 	-- execute OnUpdate handlers of all modules
