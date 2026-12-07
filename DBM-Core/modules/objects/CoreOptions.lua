@@ -447,6 +447,7 @@ DBM.DefaultOptions = {
 	DebugMode = false,
 	DebugLogBinaryFont = false,
 	DebugLogAutoScreenshot = false,
+	DebugLogMaxSegments = 10,
 	DebugLevel = 1,
 	DebugSound = true,
 	AutoSetRole = playerClass ~= "DRUID",
@@ -581,6 +582,7 @@ function DBM:CreateProfile(name)
 		self.Options.SpellRenames = {}
 	end
 	self:RefreshSpellRenames()
+	private:GetModule("DevToolsModule"):OnDebugToggle()
 	-- rearrange position
 	DBT:CreateProfile("DBM")
 	self:RepositionFrames()
@@ -601,6 +603,7 @@ function DBM:ApplyProfile(name)
 		self.Options.SpellRenames = {}
 	end
 	self:RefreshSpellRenames()
+	private:GetModule("DevToolsModule"):OnDebugToggle()
 	-- rearrange position
 	DBT:ApplyProfile("DBM", true)
 	self:RepositionFrames()
@@ -623,6 +626,7 @@ function DBM:CopyProfile(name)
 		self.Options.SpellRenames = {}
 	end
 	self:RefreshSpellRenames()
+	private:GetModule("DevToolsModule"):OnDebugToggle()
 	-- rearrange position
 	DBT:CopyProfile(name, "DBM", true)
 	self:RepositionFrames()
@@ -647,10 +651,12 @@ function DBM:DeleteProfile(name)
 		-- the default profile got lost somehow (maybe WoW crashed and the saved variables file got corrupted)
 		self:CreateProfile("Default")
 	else
+		self:AddDefaultOptions(self.Options, self.DefaultOptions)
 		if type(self.Options.SpellRenames) ~= "table" then
 			self.Options.SpellRenames = {}
 		end
 		self:RefreshSpellRenames()
+		private:GetModule("DevToolsModule"):OnDebugToggle()
 	end
 	-- rearrange position
 	DBT:DeleteProfile(name, "DBM")

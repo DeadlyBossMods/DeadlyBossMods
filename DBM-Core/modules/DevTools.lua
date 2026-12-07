@@ -20,26 +20,25 @@ local mfloor, mmax = math.floor, math.max
 local sformat = string.format
 
 do
-	local debugLogFrame, debugLogViewport, clearButton, binaryFontButton, binaryFontHeader, autoScreenshotCheck
+	local debugLogFrame, debugLogViewport, clearAllButton, clearSegmentButton, binaryFontButton, binaryFontHeader, autoScreenshotCheck
+	local bossButton, pullButton, limitButton, captureButton, legacyBossMenu, legacyPullMenu, legacyLimitMenu
 	local appliedBinaryFont, appliedBinaryScale
 	local debugLogLineFrames = {
 		human = {},
 		binary = {},
 	}
-	local debugLogEntries = {}
-	local maxDebugLogEntries = 1500
-	local debugLogSoftClosed = true
+	local categories, categoryOrder, segmentOrder = {}, {}, {}
+	local currentSegment, selectedSegment, activeSegment
+	local nextSegmentID = 0
 	local lineHeight = 14
 	local bottomSafetyLines = 1
-	local debugLogLineCount = 0
-	local debugLogStartIndex = 1
 	local debugLogTopVisibleLine = 1
-	local debugLogNormalPoint, debugLogNormalRelativeTo, debugLogNormalX, debugLogNormalY
-	local ensureLineFrame, getPhysicalIndex, updateDebugLogFont
-	local fightLog, fightEncounterID, captureLog, screenshotFrame
-	local captureActive, screenshotPending, capturePageSize
+	local pageNextIndex
+	local ensureLineFrame, updateDebugLogFont, updateSelection
+	local captureLog, captureLineCount, screenshotFrame
+	local captureActive, screenshotPending, capturePageSize, captureAuto
 	local previousScreenshotFormat, previousScreenshotQuality, captureScreenshotQuality
-	local cancelCapture, takeCaptureScreenshot, captureTimeout
+	local cancelCapture, takeCaptureScreenshot, captureTimeout, startCapture
 	local binaryFont = "Interface\\AddOns\\DBM-Core\\fonts\\DBMBinary.ttf"
 	local binaryFontObject
 
@@ -51,7 +50,13 @@ do
 	end
 
 	local function getMaxTopVisibleLine()
-		return mmax(1, (captureLog and #captureLog or debugLogLineCount) - getVisibleLineCount() + 1)
+		if captureLog then return mmax(1, captureLineCount) end
+		local count = selectedSegment and #selectedSegment.lines or 0
+		return mmax(1, count)
+	end
+
+	local function getBottomTopVisibleLine()
+		return mmax(1, getMaxTopVisibleLine() - getVisibleLineCount() + 1)
 	end
 
 	local function clampTopVisibleLine()
@@ -64,28 +69,25 @@ do
 		end
 	end
 
-	local function getEntry(logicalIndex)
-		if captureLog then return captureLog[logicalIndex] end
-		if logicalIndex < 1 or logicalIndex > debugLogLineCount then return nil end
-		return debugLogEntries[getPhysicalIndex(logicalIndex)]
-	end
-
 	local function updateVisibleLines()
-		if not debugLogViewport then return end
+		if not debugLogViewport or not debugLogFrame:IsShown() then return end
 		local lineFrames = DBM.Options.DebugLogBinaryFont and debugLogLineFrames.binary or debugLogLineFrames.human
 		local visibleLineCount = getVisibleLineCount()
+		local pageLineCount = pageNextIndex and math.min(visibleLineCount, pageNextIndex - debugLogTopVisibleLine) or visibleLineCount
+		local lines = captureLog or selectedSegment and selectedSegment.lines
+		local count = captureLog and captureLineCount or lines and #lines or 0
 		for i = 1, visibleLineCount do
 			local line = ensureLineFrame(i)
 			if not line then
 				updateDebugLogFont()
 				return
 			end
-			local text = getEntry(debugLogTopVisibleLine + i - 1)
-			if text then
+			local index = debugLogTopVisibleLine + i - 1
+			if i <= pageLineCount and index <= count then
 				if DBM.Options.DebugLogBinaryFont then
-					line:SetText(sformat("~DBM1~%s~END~", text))
+					line:SetText(sformat("~DBM1~%s~END~", lines[index]))
 				else
-					line:SetText(text)
+					line:SetText(lines[index])
 				end
 				line:Show()
 			else
@@ -100,18 +102,19 @@ do
 			end
 		end
 		if binaryFontHeader and DBM.Options.DebugLogBinaryFont then
-			local rows = math.min(visibleLineCount, mmax(0, (captureLog and #captureLog or debugLogLineCount) - debugLogTopVisibleLine + 1))
+			local rows = math.min(pageLineCount, mmax(0, count - debugLogTopVisibleLine + 1))
 			binaryFontHeader:SetText(sformat("~DBM1~#DBMP1:%d~END~", rows))
 		end
 	end
 
 	local function refreshDebugLog(scrollToBottom)
-		if not debugLogViewport then return end
+		if not debugLogViewport or not debugLogFrame:IsShown() then return end
 		if appliedBinaryFont ~= DBM.Options.DebugLogBinaryFont or (DBM.Options.DebugLogBinaryFont and appliedBinaryScale ~= debugLogFrame:GetEffectiveScale()) then
 			updateDebugLogFont()
 		end
 		if scrollToBottom then
-			debugLogTopVisibleLine = getMaxTopVisibleLine()
+			pageNextIndex = nil
+			debugLogTopVisibleLine = getBottomTopVisibleLine()
 		end
 		clampTopVisibleLine()
 		updateVisibleLines()
@@ -119,27 +122,26 @@ do
 
 	local function scrollDebugLogByLines(lineDelta)
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
-		debugLogTopVisibleLine = debugLogTopVisibleLine + lineDelta
+		pageNextIndex = nil
+		debugLogTopVisibleLine = math.min(mmax(getBottomTopVisibleLine(), debugLogTopVisibleLine), debugLogTopVisibleLine + lineDelta)
 		refreshDebugLog(false)
 	end
 
 	local function scrollDebugLogByPage(pageDelta)
-		-- Pages are contiguous: no repeated lines to trim from sequential screenshots.
-		scrollDebugLogByLines(getVisibleLineCount() * pageDelta)
-	end
-
-	local function setDebugLogSoftClosed(softClosed)
-		if not debugLogFrame then return end
-		debugLogSoftClosed = softClosed
-		if softClosed then
-			-- Move off-screen to the right
-			debugLogFrame:ClearAllPoints()
-			debugLogFrame:SetPoint("LEFT", UIParent, "RIGHT", 5000, 0)
-		else
-			-- Restore to previous position
-			debugLogFrame:ClearAllPoints()
-			debugLogFrame:SetPoint(debugLogNormalPoint or "CENTER", debugLogNormalRelativeTo or UIParent, debugLogNormalPoint or "CENTER", debugLogNormalX or 0, debugLogNormalY or 0)
+		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+		local pageSize = getVisibleLineCount()
+		if pageDelta > 0 then
+			local nextIndex = pageNextIndex or debugLogTopVisibleLine + pageSize
+			if nextIndex <= getMaxTopVisibleLine() then
+				debugLogTopVisibleLine, pageNextIndex = nextIndex, nil
+			end
+		elseif debugLogTopVisibleLine > 1 then
+			local previousIndex = debugLogTopVisibleLine - pageSize
+			-- A partial first page must end where the next page begins.
+			pageNextIndex = previousIndex < 1 and debugLogTopVisibleLine or nil
+			debugLogTopVisibleLine = mmax(1, previousIndex)
 		end
+		refreshDebugLog(false)
 	end
 
 	ensureLineFrame = function(index)
@@ -171,7 +173,8 @@ do
 
 	updateDebugLogFont = function()
 		if not debugLogFrame then return end
-		local wasAtBottom = debugLogTopVisibleLine >= getMaxTopVisibleLine()
+		local wasAtBottom = debugLogTopVisibleLine >= getBottomTopVisibleLine()
+		pageNextIndex = nil
 		local binary = DBM.Options.DebugLogBinaryFont
 		local scale = binary and debugLogFrame:GetEffectiveScale() or 1
 		lineHeight = binary and math.ceil(14 / scale) or 14
@@ -204,7 +207,7 @@ do
 		if binary then
 			if not binaryFontHeader then
 				binaryFontHeader = debugLogFrame:CreateFontString(nil, "ARTWORK")
-				binaryFontHeader:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, -38)
+				binaryFontHeader:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, -68)
 				binaryFontHeader:SetTextColor(1, 1, 1)
 				binaryFontHeader:SetFontObject(binaryFontObject)
 				if not binaryFontHeader:SetFont(binaryFontObject:GetFont()) then
@@ -221,21 +224,225 @@ do
 		end
 		appliedBinaryFont = binary
 		appliedBinaryScale = scale
-		debugLogViewport:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, binary and -38 - math.ceil(16 / scale) or -38)
+		debugLogViewport:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, binary and -68 - math.ceil(16 / scale) or -68)
 		binaryFontButton:SetText(binary and DBM_CORE_L.DEBUG_LOG_TEXT or DBM_CORE_L.DEBUG_LOG_BINARY)
 		refreshDebugLog(wasAtBottom)
 	end
 
-	getPhysicalIndex = function(logicalIndex)
-		return ((debugLogStartIndex + logicalIndex - 2) % maxDebugLogEntries) + 1
+	updateSelection = function()
+		if not bossButton or not debugLogFrame:IsShown() then return end
+		local category = selectedSegment and selectedSegment.category
+		bossButton:SetText(category and category.name or DBM_CORE_L.DEBUG_LOG_GENERAL)
+		pullButton:SetText(selectedSegment and selectedSegment.label or DBM_CORE_L.DEBUG_LOG_SEGMENT:format(1))
+		if limitButton then
+			local limit = DBM.Options.DebugLogMaxSegments
+			limitButton:SetText(limit == 0 and DBM_CORE_L.DEBUG_LOG_LIMIT_UNLIMITED or DBM_CORE_L.DEBUG_LOG_LIMIT_COUNT:format(limit))
+		end
+		if captureButton then
+			captureButton:SetEnabled(selectedSegment and #selectedSegment.lines > 0 or false)
+		end
+		if clearSegmentButton then
+			clearSegmentButton:SetText(selectedSegment and selectedSegment.encounterID and DBM_CORE_L.DEBUG_LOG_CLEAR_PULL or DBM_CORE_L.DEBUG_LOG_CLEAR_SEGMENT)
+			clearSegmentButton:SetEnabled(selectedSegment ~= nil)
+		end
 	end
 
-	local function clearAllLines()
-		debugLogLineCount = 0
-		debugLogStartIndex = 1
-		for i = 1, #debugLogEntries do
-			debugLogEntries[i] = nil
+	local function selectSegment(segment)
+		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+		selectedSegment = segment
+		debugLogTopVisibleLine = 1
+		pageNextIndex = nil
+		updateSelection()
+		refreshDebugLog(false)
+	end
+
+	local function selectCategory(key)
+		local category = categories[key]
+		if category then selectSegment(category.segments[#category.segments]) end
+	end
+
+	local function selectSegmentID(id)
+		for _, segment in ipairs(segmentOrder) do
+			if segment.id == id then
+				selectSegment(segment)
+				return
+			end
 		end
+	end
+
+	local function removeSegment(segment)
+		local category = segment.category
+		for i, entry in ipairs(segmentOrder) do
+			if entry == segment then
+				table.remove(segmentOrder, i)
+				break
+			end
+		end
+		for i, entry in ipairs(category.segments) do
+			if entry == segment then
+				table.remove(category.segments, i)
+				if selectedSegment == segment then
+					selectedSegment = category.segments[math.min(i, #category.segments)]
+				end
+				break
+			end
+		end
+		if currentSegment == segment then currentSegment = nil end
+		if #category.segments == 0 then
+			categories[category.key] = nil
+			for i, entry in ipairs(categoryOrder) do
+				if entry == category then
+					table.remove(categoryOrder, i)
+					break
+				end
+			end
+		end
+		if not selectedSegment then selectedSegment = currentSegment or segmentOrder[#segmentOrder] end
+	end
+
+	local function pruneSegments()
+		local limit = DBM.Options.DebugLogMaxSegments
+		if limit == 0 then return end
+		local removed = false
+		local i = 1
+		while #segmentOrder > limit and i <= #segmentOrder do
+			local segment = segmentOrder[i]
+			if segment == currentSegment or segment == activeSegment or segment.lines == captureLog then
+				i = i + 1
+			else
+				if selectedSegment == segment then
+					debugLogTopVisibleLine, pageNextIndex = 1, nil
+				end
+				removeSegment(segment)
+				removed = true
+			end
+		end
+		if removed then
+			updateSelection()
+			refreshDebugLog(false)
+		end
+	end
+
+	local function newSegment(key, name, difficulty, startTime)
+		local category = categories[key]
+		if not category then
+			category = {key = key, name = name, segments = {}, nextNumber = 0}
+			categories[key] = category
+			categoryOrder[#categoryOrder + 1] = category
+		end
+		local number = category.nextNumber + 1
+		category.nextNumber = number
+		local label = difficulty and DBM_CORE_L.DEBUG_LOG_PULL:format(number, difficulty) or DBM_CORE_L.DEBUG_LOG_SEGMENT:format(number)
+		nextSegmentID = nextSegmentID + 1
+		local segment = {id = nextSegmentID, category = category, label = label, lines = {}, encounterID = difficulty and key, difficulty = difficulty, startTime = startTime}
+		category.segments[#category.segments + 1] = segment
+		segmentOrder[#segmentOrder + 1] = segment
+		if not captureActive and (not selectedSegment or selectedSegment == currentSegment) then
+			selectedSegment = segment
+			debugLogTopVisibleLine = 1
+			pageNextIndex = nil
+			updateSelection()
+		end
+		currentSegment = segment
+		pruneSegments()
+		return segment
+	end
+
+	local function openSelectionMenu(owner, isBoss)
+		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+		local function populate(_, root)
+			root:SetScrollMode(400)
+			if isBoss then
+				for _, category in ipairs(categoryOrder) do
+					local key = category.key
+					root:CreateButton(category.name, function() selectCategory(key) end)
+				end
+			elseif selectedSegment then
+				for _, segment in ipairs(selectedSegment.category.segments) do
+					local id = segment.id
+					root:CreateButton(segment.label, function() selectSegmentID(id) end)
+				end
+			end
+		end
+		if private.isWrath or private.isBCC then
+			local dropdown = LibStub:GetLibrary("LibDropDownMenu")
+			if isBoss and not legacyBossMenu then
+				legacyBossMenu = dropdown.Create_DropDownMenu("DBMDebugLogBossMenu", owner)
+			elseif not isBoss and not legacyPullMenu then
+				legacyPullMenu = dropdown.Create_DropDownMenu("DBMDebugLogPullMenu", owner)
+			end
+			local menu = isBoss and legacyBossMenu or legacyPullMenu
+			dropdown.UIDropDownMenu_Initialize(menu, function(_, level, range)
+				local items = isBoss and categoryOrder or selectedSegment and selectedSegment.category.segments
+				if not items then return end
+				local first, last = 1, #items
+				if range then first, last = range[1], range[2] end
+				if last - first + 1 > 20 then
+					local step = 20
+					while math.ceil((last - first + 1) / step) > 20 do step = step * 20 end
+					for startIndex = first, last, step do
+						local endIndex = math.min(startIndex + step - 1, last)
+						dropdown.UIDropDownMenu_AddButton({text = sformat("%d - %d", startIndex, endIndex), notCheckable = true, hasArrow = true, menuList = {startIndex, endIndex}}, level)
+					end
+				else
+					for i = first, last do
+						local item = items[i]
+						local text = isBoss and item.name or item.label
+						local id = isBoss and item.key or item.id
+						dropdown.UIDropDownMenu_AddButton({text = text, notCheckable = true, func = function()
+							if isBoss then selectCategory(id) else selectSegmentID(id) end
+						end}, level)
+					end
+				end
+			end, nil, 1)
+			dropdown.ToggleDropDownMenu(1, nil, menu, "cursor", 0, 0)
+		else
+			MenuUtil.CreateContextMenu(owner, populate)
+		end
+	end
+
+	local function openLimitMenu(owner)
+		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+		local function selectLimit(limit)
+			DBM.Options.DebugLogMaxSegments = limit
+			pruneSegments()
+			updateSelection()
+		end
+		local limits = {5, 10, 20, 0}
+		local function label(limit)
+			return limit == 0 and DBM_CORE_L.DEBUG_LOG_LIMIT_UNLIMITED or DBM_CORE_L.DEBUG_LOG_LIMIT_COUNT:format(limit)
+		end
+		if private.isWrath or private.isBCC then
+			local dropdown = LibStub:GetLibrary("LibDropDownMenu")
+			if not legacyLimitMenu then
+				legacyLimitMenu = dropdown.Create_DropDownMenu("DBMDebugLogLimitMenu", owner)
+			end
+			dropdown.UIDropDownMenu_Initialize(legacyLimitMenu, function(_, level)
+				for _, limit in ipairs(limits) do
+					dropdown.UIDropDownMenu_AddButton({text = label(limit), notCheckable = true, func = function() selectLimit(limit) end}, level)
+				end
+			end, nil, 1)
+			dropdown.ToggleDropDownMenu(1, nil, legacyLimitMenu, "cursor", 0, 0)
+		else
+			MenuUtil.CreateContextMenu(owner, function(_, root)
+				for _, limit in ipairs(limits) do
+					root:CreateButton(label(limit), function() selectLimit(limit) end)
+				end
+			end)
+		end
+	end
+
+	local function clearAllLines(preserveActive)
+		local activeID = preserveActive and activeSegment and activeSegment.encounterID
+		local activeName = preserveActive and activeSegment and activeSegment.category.name
+		local activeDifficulty = preserveActive and activeSegment and activeSegment.difficulty
+		local activeStartTime = preserveActive and activeSegment and activeSegment.startTime
+		categories, categoryOrder, segmentOrder = {}, {}, {}
+		currentSegment, selectedSegment, activeSegment = nil, nil, nil
+		if activeID then activeSegment = newSegment(activeID, activeName, activeDifficulty, activeStartTime) end
+		debugLogTopVisibleLine = 1
+		pageNextIndex = nil
+		updateSelection()
 		for i = 1, #debugLogLineFrames.human do
 			debugLogLineFrames.human[i]:SetText("")
 			debugLogLineFrames.human[i]:Hide()
@@ -244,6 +451,19 @@ do
 			debugLogLineFrames.binary[i]:SetText("")
 			debugLogLineFrames.binary[i]:Hide()
 		end
+		if binaryFontHeader then binaryFontHeader:SetText("") end
+	end
+
+	local function clearSelectedSegment()
+		local segment = selectedSegment
+		if segment == activeSegment or (segment == currentSegment and not segment.encounterID) then
+			segment.lines = {}
+		else
+			removeSegment(segment)
+		end
+		debugLogTopVisibleLine, pageNextIndex = 1, nil
+		updateSelection()
+		refreshDebugLog(false)
 	end
 
 	local function createDebugLogFrame()
@@ -261,11 +481,6 @@ do
 		debugLogFrame:SetSize(1200, 808)
 		debugLogFrame:SetBackdropColor(0, 0, 0, 1)
 		debugLogFrame:SetClampedToScreen(false)
-		-- Store the normal position for later restoration
-		debugLogNormalPoint = "CENTER"
-		debugLogNormalRelativeTo = UIParent
-		debugLogNormalX = 0
-		debugLogNormalY = 0
 		debugLogFrame:SetMovable(true)
 		debugLogFrame:SetToplevel(true)
 		debugLogFrame:EnableMouse(true)
@@ -288,15 +503,36 @@ do
 			hideDebugLog()
 		end)
 
-		clearButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
-		clearButton:SetPoint("BOTTOMRIGHT", debugLogFrame, "BOTTOMRIGHT", -12, 12)
-		clearButton:SetSize(80, 22)
-		clearButton:SetText("Clear")
-		clearButton:SetScript("OnClick", function()
+		bossButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
+		bossButton:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, -38)
+		bossButton:SetSize(250, 22)
+		bossButton:SetScript("OnClick", function(self) openSelectionMenu(self, true) end)
+		pullButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
+		pullButton:SetPoint("LEFT", bossButton, "RIGHT", 8, 0)
+		pullButton:SetSize(380, 22)
+		pullButton:SetScript("OnClick", function(self) openSelectionMenu(self, false) end)
+		limitButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
+		limitButton:SetPoint("LEFT", pullButton, "RIGHT", 8, 0)
+		limitButton:SetSize(300, 22)
+		limitButton:SetScript("OnClick", openLimitMenu)
+		updateSelection()
+
+		clearAllButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
+		clearAllButton:SetPoint("BOTTOMRIGHT", debugLogFrame, "BOTTOMRIGHT", -12, 12)
+		clearAllButton:SetSize(120, 22)
+		clearAllButton:SetText(DBM_CORE_L.DEBUG_LOG_CLEAR_ALL)
+		clearAllButton:SetScript("OnClick", function()
 			if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
-			captureLog = nil
-			clearAllLines()
+			clearAllLines(true)
 			refreshDebugLog()
+		end)
+
+		clearSegmentButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
+		clearSegmentButton:SetPoint("RIGHT", clearAllButton, "LEFT", -8, 0)
+		clearSegmentButton:SetSize(150, 22)
+		clearSegmentButton:SetScript("OnClick", function()
+			if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+			if selectedSegment then clearSelectedSegment() end
 		end)
 
 		binaryFontButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
@@ -318,32 +554,38 @@ do
 		autoScreenshotCheck:SetScript("OnClick", function(self)
 			DBM.Options.DebugLogAutoScreenshot = self:GetChecked() and true or false
 			if not DBM.Options.DebugLogAutoScreenshot then
-				fightLog, fightEncounterID = nil, nil
-				if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+				if captureActive and captureAuto then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 			end
 		end)
 
+		captureButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
+		captureButton:SetPoint("RIGHT", clearSegmentButton, "LEFT", -8, 0)
+		captureButton:SetSize(120, 22)
+		captureButton:SetText(DBM_CORE_L.DEBUG_LOG_CAPTURE)
+		captureButton:SetScript("OnClick", function()
+			if selectedSegment and #selectedSegment.lines > 0 then startCapture(selectedSegment, false) end
+		end)
+
 		debugLogViewport = CreateFrame("Frame", nil, debugLogFrame)
-		debugLogViewport:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, -38)
+		debugLogViewport:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, -68)
 		debugLogViewport:SetPoint("BOTTOMRIGHT", debugLogFrame, "BOTTOMRIGHT", -52, 42)
 		debugLogViewport:SetClipsChildren(true)
 		debugLogViewport:EnableMouseWheel(true)
 		debugLogViewport:SetScript("OnMouseWheel", function(_, delta)
-			if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 			if delta > 0 then
-				debugLogTopVisibleLine = debugLogTopVisibleLine - 3
+				scrollDebugLogByLines(-3)
 			else
-				debugLogTopVisibleLine = debugLogTopVisibleLine + 3
+				scrollDebugLogByLines(3)
 			end
-			refreshDebugLog(false)
 		end)
 		debugLogViewport:SetScript("OnSizeChanged", function()
 			if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+			pageNextIndex = nil
 			refreshDebugLog(false)
 		end)
 
 		local scrollUpButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
-		scrollUpButton:SetPoint("TOPRIGHT", debugLogFrame, "TOPRIGHT", -12, -40)
+		scrollUpButton:SetPoint("TOPRIGHT", debugLogFrame, "TOPRIGHT", -12, -70)
 		scrollUpButton:SetSize(28, 20)
 		scrollUpButton:SetText("^")
 		scrollUpButton:SetScript("OnClick", function()
@@ -376,7 +618,6 @@ do
 
 		updateDebugLogFont()
 		refreshDebugLog(true)
-		setDebugLogSoftClosed(true)
 	end
 
 	--Debug Mode
@@ -417,7 +658,10 @@ do
 			end
 			previousScreenshotFormat = nil
 		end
+		captureLog, captureLineCount, captureAuto = nil, nil, nil
 		if message then DBM:AddMsg(message) end
+		pruneSegments()
+		refreshDebugLog(false)
 	end
 
 	captureTimeout = function()
@@ -454,10 +698,10 @@ do
 		screenshotFrame:UnregisterEvent("SCREENSHOT_FAILED")
 		if event == "SCREENSHOT_FAILED" then
 			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_FAILED)
-		elseif debugLogTopVisibleLine + capturePageSize - 1 >= #captureLog then
+		elseif debugLogTopVisibleLine + capturePageSize - 1 >= captureLineCount then
+			local auto = captureAuto
 			cancelCapture()
-			captureLog = nil
-			hideDebugLog()
+			if auto then hideDebugLog() end
 		else
 			debugLogTopVisibleLine = debugLogTopVisibleLine + capturePageSize
 			refreshDebugLog(false)
@@ -466,30 +710,15 @@ do
 		end
 	end
 
-	function private:StartDebugLogFight(encounterID)
-		if captureActive then
-			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED)
-			setDebugLogSoftClosed(true)
-		end
-		debugLogFightStartTime = GetTime()
-		if DBM.Options and DBM.Options.DebugMode and DBM.Options.DebugLogAutoScreenshot then
-			fightLog, fightEncounterID = {}, encounterID
-		else
-			fightLog, fightEncounterID = nil, nil
-		end
-	end
-
-	function private:EndDebugLogFight(encounterID)
-		debugLogFightStartTime = nil
-		if not fightLog or fightEncounterID ~= encounterID then return end
-		if not DBM.Options.DebugMode or not DBM.Options.DebugLogAutoScreenshot then
-			fightLog, fightEncounterID = nil, nil
-			return
-		end
-		captureLog, fightLog, fightEncounterID = fightLog, nil, nil
+	startCapture = function(segment, automatic)
+		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+		selectedSegment = segment
 		showDebugLog()
 		debugLogFrame:Raise()
 		debugLogTopVisibleLine = 1
+		pageNextIndex = nil
+		captureLog, captureLineCount, captureAuto = segment.lines, #segment.lines, automatic
+		updateSelection()
 		refreshDebugLog(false)
 		if not screenshotFrame then
 			screenshotFrame = CreateFrame("Frame")
@@ -521,32 +750,46 @@ do
 			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_QUALITY_ERROR)
 		end
 		DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_MOVE_CURSOR, nil, true)
-		DBM:Schedule(3, takeCaptureScreenshot)
+		DBM:Schedule(automatic and 4 or 2, takeCaptureScreenshot)
+	end
+
+	function private:StartDebugLogFight(encounterID, name, difficulty)
+		if captureActive then
+			cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED)
+			hideDebugLog()
+		end
+		debugLogFightStartTime = GetTime()
+		if DBM.Options and DBM.Options.DebugMode then
+			activeSegment = newSegment(encounterID, name, difficulty, debugLogFightStartTime)
+			refreshDebugLog(false)
+		end
+	end
+
+	function private:EndDebugLogFight(encounterID)
+		debugLogFightStartTime = nil
+		if not activeSegment or activeSegment.encounterID ~= encounterID then return end
+		local finished = activeSegment
+		activeSegment = nil
+		finished.label = finished.label .. " - " .. DBM:strFromTime(GetTime() - finished.startTime)
+		updateSelection()
+		if DBM.Options.DebugMode and DBM.Options.DebugLogAutoScreenshot and #finished.lines > 0 then
+			startCapture(finished, true)
+		end
 	end
 
 	function appendToDebugLog(text)
-		local wasAtBottom = debugLogTopVisibleLine >= getMaxTopVisibleLine()
-		local formattedText
+		if not currentSegment or (currentSegment.encounterID and not activeSegment) then
+			newSegment("general", DBM_CORE_L.DEBUG_LOG_GENERAL)
+		end
+		local wasAtBottom = debugLogTopVisibleLine >= getBottomTopVisibleLine()
 		local time = getFightTime()
 		if time then
-			formattedText = sformat("%.2f: %s", time, text)
-		else
-			formattedText = text
+			text = sformat("%.2f: %s", time, text)
 		end
-		if fightLog then
-			fightLog[#fightLog + 1] = formattedText
-		end
-		if debugLogLineCount < maxDebugLogEntries then
-			debugLogLineCount = debugLogLineCount + 1
-			debugLogEntries[getPhysicalIndex(debugLogLineCount)] = formattedText
-		else
-			debugLogEntries[debugLogStartIndex] = formattedText
-			debugLogStartIndex = (debugLogStartIndex % maxDebugLogEntries) + 1
-			if not captureLog and debugLogTopVisibleLine > 1 then
-				debugLogTopVisibleLine = debugLogTopVisibleLine - 1
-			end
-		end
-		if debugLogFrame and debugLogFrame:IsShown() and not debugLogSoftClosed and not captureLog then
+		local lines = currentSegment.lines
+		lines[#lines + 1] = text
+		if debugLogFrame and debugLogFrame:IsShown() and selectedSegment == currentSegment and not captureLog then
+			if #lines == 1 then updateSelection() end
 			refreshDebugLog(wasAtBottom)
 		end
 	end
@@ -557,24 +800,19 @@ do
 			createDebugLogFrame()
 		end
 		debugLogFrame:Show()
-		setDebugLogSoftClosed(false)
+		updateSelection()
 		refreshDebugLog(true)
 	end
 
 	function hideDebugLog()
 		if not debugLogFrame then return end
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
-		captureLog = nil
-		if DBM.Options and DBM.Options.DebugMode then
-			setDebugLogSoftClosed(true)
-		else
-			debugLogFrame:Hide()
-		end
+		debugLogFrame:Hide()
 	end
 
 	function DBM:ToggleDebugLog()
 		if DBM.Options and not DBM.Options.DebugMode then return end
-		if not debugLogFrame or debugLogSoftClosed then
+		if not debugLogFrame or not debugLogFrame:IsShown() then
 			showDebugLog()
 		else
 			hideDebugLog()
@@ -584,17 +822,17 @@ do
 	function module:UpdateDebugLogStateFromDebugMode()
 		if not DBM.Options then return end
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
-		if not DBM.Options.DebugLogAutoScreenshot then fightLog, fightEncounterID = nil, nil end
 		if DBM.Options.DebugMode then
-			if not debugLogFrame then
-				createDebugLogFrame()
+			pruneSegments()
+			if debugLogFrame then
+				autoScreenshotCheck:SetChecked(DBM.Options.DebugLogAutoScreenshot)
+				updateSelection()
+				if appliedBinaryFont ~= DBM.Options.DebugLogBinaryFont then
+					refreshDebugLog(false)
+				end
 			end
-			debugLogFrame:Show()
-			autoScreenshotCheck:SetChecked(DBM.Options.DebugLogAutoScreenshot)
-			setDebugLogSoftClosed(true)
 		else
-			fightLog, fightEncounterID = nil, nil
-			captureLog = nil
+			clearAllLines(false)
 			if debugLogFrame then
 				debugLogFrame:Hide()
 			end
