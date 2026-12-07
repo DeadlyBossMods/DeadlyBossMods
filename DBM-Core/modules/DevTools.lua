@@ -323,7 +323,7 @@ do
 		end
 	end
 
-	local function newSegment(key, name, difficulty)
+	local function newSegment(key, name, difficulty, startTime)
 		local category = categories[key]
 		if not category then
 			category = {key = key, name = name, segments = {}, nextNumber = 0}
@@ -334,7 +334,7 @@ do
 		category.nextNumber = number
 		local label = difficulty and DBM_CORE_L.DEBUG_LOG_PULL:format(number, difficulty) or DBM_CORE_L.DEBUG_LOG_SEGMENT:format(number)
 		nextSegmentID = nextSegmentID + 1
-		local segment = {id = nextSegmentID, category = category, label = label, lines = {}, encounterID = difficulty and key, difficulty = difficulty}
+		local segment = {id = nextSegmentID, category = category, label = label, lines = {}, encounterID = difficulty and key, difficulty = difficulty, startTime = startTime}
 		category.segments[#category.segments + 1] = segment
 		segmentOrder[#segmentOrder + 1] = segment
 		if not captureActive and (not selectedSegment or selectedSegment == currentSegment) then
@@ -436,9 +436,10 @@ do
 		local activeID = preserveActive and activeSegment and activeSegment.encounterID
 		local activeName = preserveActive and activeSegment and activeSegment.category.name
 		local activeDifficulty = preserveActive and activeSegment and activeSegment.difficulty
+		local activeStartTime = preserveActive and activeSegment and activeSegment.startTime
 		categories, categoryOrder, segmentOrder = {}, {}, {}
 		currentSegment, selectedSegment, activeSegment = nil, nil, nil
-		if activeID then activeSegment = newSegment(activeID, activeName, activeDifficulty) end
+		if activeID then activeSegment = newSegment(activeID, activeName, activeDifficulty, activeStartTime) end
 		debugLogTopVisibleLine = 1
 		pageNextIndex = nil
 		updateSelection()
@@ -508,7 +509,7 @@ do
 		bossButton:SetScript("OnClick", function(self) openSelectionMenu(self, true) end)
 		pullButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
 		pullButton:SetPoint("LEFT", bossButton, "RIGHT", 8, 0)
-		pullButton:SetSize(250, 22)
+		pullButton:SetSize(380, 22)
 		pullButton:SetScript("OnClick", function(self) openSelectionMenu(self, false) end)
 		limitButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
 		limitButton:SetPoint("LEFT", pullButton, "RIGHT", 8, 0)
@@ -759,7 +760,7 @@ do
 		end
 		debugLogFightStartTime = GetTime()
 		if DBM.Options and DBM.Options.DebugMode then
-			activeSegment = newSegment(encounterID, name, difficulty)
+			activeSegment = newSegment(encounterID, name, difficulty, debugLogFightStartTime)
 			refreshDebugLog(false)
 		end
 	end
@@ -769,6 +770,8 @@ do
 		if not activeSegment or activeSegment.encounterID ~= encounterID then return end
 		local finished = activeSegment
 		activeSegment = nil
+		finished.label = finished.label .. " - " .. DBM:strFromTime(GetTime() - finished.startTime)
+		updateSelection()
 		if DBM.Options.DebugMode and DBM.Options.DebugLogAutoScreenshot and #finished.lines > 0 then
 			startCapture(finished, true)
 		end

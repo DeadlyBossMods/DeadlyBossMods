@@ -21,7 +21,8 @@ Keep screenshots at their original resolution, preferably PNG. The usual page
 buttons still advance by fully visible rows, with a bottom safety row.
 
 The viewer groups encounter pulls by boss and places events between pulls in
-separate General segments. The storage menu retains up to 5 segments/pulls
+separate General segments. Completed pull labels include the time between
+encounter start and end. The storage menu retains up to 5 segments/pulls
 across all categories by default; 10, 20, and unlimited are also available.
 The oldest eligible entries are removed first, while the current segment and
 an ongoing capture are protected. Individual segments have no line limit.
