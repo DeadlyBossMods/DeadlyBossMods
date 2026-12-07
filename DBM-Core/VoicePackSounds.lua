@@ -363,6 +363,7 @@ function private:GetVoicePackSounds()
 		["speedup"] = 0,
 		["speedyou"] = 19,--Neuro Done
 		["stackhigh"] = 6,
+		["staggeredkicks"] = 21,--Neuro Done
 		["stepring"] = 0,
 		["stilldanger"] = 2,
 		["stompsoon"] = 0,

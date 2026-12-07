@@ -6,125 +6,123 @@ mod:SetZone(3051)
 
 mod:RegisterCombat("combat")
 
---local specWarnDarkDischarge		= mod:NewSpecialWarningCount(1325608, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnPhantasmalInvocation	= mod:NewSpecialWarningCount(1317638, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnFixate			= mod:NewSpecialWarningCount(1324021, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnCosmicThreads		= mod:NewSpecialWarningCount(1316609, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnShadeInvocation		= mod:NewSpecialWarningCount(1324007, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnRiftshred			= mod:NewSpecialWarningCount(1318075, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnRallytheLight		= mod:NewSpecialWarningCount(1322753, nil, nil, nil, 2, 2, nil, nil, "placeholder")
+--Blizz has encounter event warning for black whole emerging but it can be extremely spammy
+--Calamity Foretold phases into futures, but it doesn't have event trigger at all so it's hardcode only phasing
+--Cosmic Release phases out of futures, but it also doesn't have event trigger so hardcore only phasing
+--Desolatation Beam is currently bugged on blizzards end and not firing timeline or warning events yet
+--Stage One: Rift Expanse
+mod:AddTimerLine(DBM:EJ_GetSectionInfo(35958))
+local specWarnDarkDischarge			= mod:NewSpecialWarningDefensive(1325608, nil, nil, nil, 1, 2, nil, nil, "defensive")
+local specWarnPhantasmalInvocation	= mod:NewSpecialWarningCount(1317638, nil, nil, nil, 2, 21, nil, nil, "staggeredkicks")
+--local specWarnFixate				= mod:NewSpecialWarningBlizzYou(1324021, nil, nil, nil, 2, 2, nil, nil, "placeholder")--Debuff used instead, since it's throttled
+local specWarnCosmicThreads			= mod:NewSpecialWarningDodgeCount(1316609, nil, nil, nil, 2, 2, nil, nil, "farfromline")
+local specWarnShadeInvocation		= mod:NewSpecialWarningSwitchCount(1324007, "Dps", nil, nil, 1, 2, nil, nil, "killmob")
+local specWarnRiftshred				= mod:NewSpecialWarningCount(1318075, nil, nil, nil, 2, 2, nil, nil, "helpsoak")
+
+local timerDarkDischargeCD			= mod:NewCDCountTimer(20.5, 1325608, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
+local timerCosmicThreadsCD			= mod:NewCDCountTimer(20.5, 1316609, nil, nil, nil, 3)
+local timerRiftshredCD				= mod:NewCDCountTimer(20.5, 1318075, nil, nil, nil, 5, nil, DBM_COMMON_L.IMPORTANT_ICON)
+local timerPhantasmalInvocationCD	= mod:NewCDCountTimer(20.5, 1317638, nil, nil, nil, 1, nil, DBM_COMMON_L.INTERRUPT_ICON)
+local timerShadeInvocationCD		= mod:NewCDCountTimer(20.5, 1324007, nil, nil, nil, 1)
+
+mod:AddAuraSoundOption(1322183, false, 1325608, 1, 3, "debuffyou", 2)--Dark Remnants (Dark Discharge)
+mod:AddAuraSoundOption(1326654, true, 1324007, 1, 1, "fixateyou", 19)--Fixate (Shade Invocation)
+mod:AddAuraSoundOption(1326672, true, 1324007, 1, 3, "stunyou", 19)--Consume
+mod:AddAuraSoundOption(1334881, false, 1324007, 1, 1, "stilldanger", 2, nil, nil, nil, "nameplate")--Rift-Charged
+--Turalyan
+--mod:AddTimerLine(DBM:EJ_GetSectionInfo(35960))
+local specWarnRallytheLight			= mod:NewSpecialWarningSwitchCount(1322753, "-Healer", nil, nil, 1, 2, nil, nil, "mobsoon")
 --local specWarnLightsHammer		= mod:NewSpecialWarningCount(1317592, nil, nil, nil, 2, 2, nil, nil, "placeholder")--Heroic+Mythic only
---local specWarnAtonementStrike		= mod:NewSpecialWarningCount(1319530, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnHymnoftheForgotten		= mod:NewSpecialWarningCount(1321215, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnLonelinessManifest		= mod:NewSpecialWarningCount(1319544, nil, nil, nil, 2, 2, nil, nil, "placeholder")
+local specWarnAtonementStrike		= mod:NewSpecialWarningDefensive(1319530, nil, nil, nil, 1, 2, nil, nil, "lineyou")
+
+local timerRallytheLightCD			= mod:NewCDCountTimer(20.5, 1322753, nil, nil, nil, 1)
+local timerLightsHammerCD			= mod:NewCDCountTimer(20.5, 1317592, nil, nil, nil, 3, nil, DBM_COMMON_L.HEROIC_ICON)--Heroic+Mythic only
+local timerAtonementStrikeCD		= mod:NewCDCountTimer(20.5, 1319530, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
+local timerFutureMaterializedCD		= mod:NewNextCountTimer(20.5, 1322765, nil, nil, nil, 0, nil, DBM_COMMON_L.DEADLY_ICON)--Phase berserk basically
+
+mod:AddAuraSoundOption(1317594, true, 1317592, 1, 1, "poolyou", 18)--Lights Hammer (pool)
+mod:AddAuraSoundOption(1317597, "Tank", 1317592, 1, 1, "moveboss", 2, nil, nil, nil, "nameplate")--Lights Hammer (boss) (might be spammy, it'll warn for adds and boss)
+mod:AddAuraSoundOption(1317550, true, 1322753, 1, 3, "stunyou", 19)--Blinding Light
+mod:AddAuraSoundOption(1319533, false, 1319530, 1, 3, "debuffyou", 2)--Light's Scars (Atonement Strike)
+--Arathor
+mod:AddTimerLine(DBM:EJ_GetSectionInfo(37401))
+local specWarnLonelinessManifest		= mod:NewSpecialWarningSwitchCount(1319544, "Dps", nil, nil, 1, 2, nil, nil, "killmob")
+local specWarnHymnoftheForgotten		= mod:NewSpecialWarningDodgeCount(1321215, nil, nil, nil, 2, 2, nil, nil, "watchstep")
 --local specWarnResentmentManifest		= mod:NewSpecialWarningCount(1323448, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnMindCrush			= mod:NewSpecialWarningCount(1326343, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnFutureMaterialized		= mod:NewSpecialWarningCount(1322765, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnDesolationBeam		= mod:NewSpecialWarningCount(1319578, nil, nil, nil, 2, 2, nil, nil, "placeholder")
 
---Likely primary timers
---local timerDarkDischargeCD		= mod:NewCDCountTimer(20.5, 1325608, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
---local timerFixateCD			= mod:NewCDCountTimer(20.5, 1324021, nil, nil, nil, 3)
---local timerCosmicThreadsCD		= mod:NewCDCountTimer(20.5, 1316609, nil, nil, nil, 3)
---local timerRiftshredCD			= mod:NewCDCountTimer(20.5, 1318075, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
---local timerRallytheLightCD		= mod:NewCDCountTimer(20.5, 1322753, nil, nil, nil, 3)
---local timerLightsHammerCD			= mod:NewCDCountTimer(20.5, 1317592, nil, nil, nil, 3, nil, DBM_COMMON_L.HEROIC_ICON)--Heroic+Mythic only
---local timerAtonementStrikeCD		= mod:NewCDCountTimer(20.5, 1319530, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
---local timerHymnoftheForgottenCD		= mod:NewCDCountTimer(20.5, 1321215, nil, nil, nil, 3)
---local timerFutureMaterializedCD		= mod:NewCDCountTimer(20.5, 1322765, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
---local timerDesolationBeamCD		= mod:NewCDCountTimer(20.5, 1319578, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
-
---Uncertain timer candidates
---local timerPhantasmalInvocationCD	= mod:NewCDCountTimer(20.5, 1317638, nil, nil, nil, 3)
---local timerShadeInvocationCD		= mod:NewCDCountTimer(20.5, 1324007, nil, nil, nil, 3)
---local timerLonelinessManifestCD		= mod:NewCDCountTimer(20.5, 1319544, nil, nil, nil, 3)
+local timerLonelinessManifestCD		= mod:NewCDCountTimer(20.5, 1319544, nil, nil, nil, 1)
+local timerHymnoftheForgottenCD		= mod:NewCDCountTimer(20.5, 1321215, nil, nil, nil, 2)
 --local timerResentmentManifestCD		= mod:NewCDCountTimer(20.5, 1323448, nil, nil, nil, 3)
---local timerMindCrushCD			= mod:NewCDCountTimer(20.5, 1326343, nil, nil, nil, 3)
 
---mod:AddAuraSoundOption(1318264, true, 1318264, 1, 1, "placeholder", 2)--Whispers of Fate
---mod:AddAuraSoundOption(1322333, true, 1322333, 1, 1, "placeholder", 2)--Calamity Foretold
---mod:AddAuraSoundOption(1317550, true, 1317550, 1, 1, "placeholder", 2)--Blinding Light
---mod:AddAuraSoundOption(1317567, true, 1317567, 1, 1, "placeholder", 2)--Commander's Inspiration
---mod:AddAuraSoundOption(1317555, true, 1317555, 1, 1, "placeholder", 2)--Ardent Leap
---mod:AddAuraSoundOption(1320608, true, 1320608, 1, 1, "placeholder", 2)--Waves of Agony
---mod:AddAuraSoundOption(1321080, true, 1321080, 1, 1, "placeholder", 2)--Touch of Emptiness
---mod:AddAuraSoundOption(1321085, true, 1321085, 1, 1, "placeholder", 2)--Spirit Convergence
---mod:AddAuraSoundOption(1319370, true, 1319370, 1, 1, "placeholder", 2)--Mindshatter Assault
---mod:AddAuraSoundOption(1319387, true, 1319370, 1, 1, "placeholder", 2)--Shattered Mind (Mindshatter Assault)
---mod:AddAuraSoundOption(1319410, true, 1319370, 1, 1, "placeholder", 2)--Void Mist (Mindshatter Assault)
---mod:AddAuraSoundOption(1322183, true, 1325608, 1, 1, "placeholder", 2)--Dark Remnants (Dark Discharge)
---mod:AddAuraSoundOption(1322725, true, 1322725, 1, 1, "placeholder", 2)--Zealous Blows
---mod:AddAuraSoundOption(1319534, true, 1319530, 1, 1, "placeholder", 2)--Echoes of Atonement (Atonement Strike)
---mod:AddAuraSoundOption(1319533, true, 1319530, 1, 1, "placeholder", 2)--Light's Scars (Atonement Strike)
---mod:AddAuraSoundOption(1330744, true, 1330744, 1, 1, "placeholder", 2)--Annihilation Pulse
---mod:AddAuraSoundOption(1332539, true, 1332539, 1, 1, "placeholder", 2)--Lightforce Barrage
---mod:AddAuraSoundOption(1318111, true, 1318075, 1, 1, "placeholder", 2)--Black Hole (Riftshred)
---mod:AddAuraSoundOption(1317648, true, 1317648, 1, 1, "placeholder", 2)--Devour Soul
---mod:AddAuraSoundOption(1318040, true, 1318040, 1, 1, "placeholder", 2)--Phantasmal Burst
---mod:AddAuraSoundOption(1326666, true, 1326666, 1, 1, "placeholder", 2)--Consume
---mod:AddAuraSoundOption(1334881, true, 1334881, 1, 1, "placeholder", 2)--Rift-Charged
---mod:AddAuraSoundOption(1334198, true, 1320608, 1, 1, "placeholder", 2)--Fire of Resentment (Waves of Agony)
---mod:AddAuraSoundOption(1334231, true, 1320608, 1, 1, "placeholder", 2)--Unchecked Resentment (Waves of Agony)
+mod:AddAuraSoundOption(1334201, true, 1320608, 1, 3, "debuffyou", 2)--Fire of Resentment (Waves of Agony)
+mod:AddAuraSoundOption(1321084, true, 1319544, 1, 3, "stunyou", 19)--Touch of Emptiness (Loneliness Manifest)
+--Stage Two: Desolation Strikes
+mod:AddTimerLine(DBM:EJ_GetSectionInfo(37409))
+local specWarnMindCrush				= mod:NewSpecialWarningSoakCount(1326343, nil, nil, nil, 2, 2, nil, nil, "gathershare")
+local specWarnDesolationBeam		= mod:NewSpecialWarningDodgeCount(1319578, nil, nil, nil, 3, 2, nil, nil, "beamincoming")
 
---local badStateDetected = false
+local timerDesolationBeamCD			= mod:NewCDCountTimer(20.5, 1319578, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
+local timerMindCrushCD				= mod:NewCDCountTimer(20.5, 1326343, nil, nil, nil, 3)--Parent effect of Mind Assault
 
---[[
+mod:AddAuraSoundOption(1319371, true, 1326343, 1, 1, "targetyou", 2)--Mindshatter Assault (Mind Crush)
+mod:AddAuraSoundOption(1319387, true, 1326343, 1, 3, "fearyou", 19)--Shattered Mind (Mind Crush failure)
+mod:AddAuraSoundOption(1319411, true, 1326343, 1, 2, "watchfeet", 8)--Void Mist (Mind Crush GTFO)
+
+local badStateDetected = false
+
 ---@param self DBMMod
 ---@param dontSetAlerts boolean?
 local function setFallback(self, dontSetAlerts)
 	if not dontSetAlerts then
-		--specWarnDarkDischarge:SetAlert(1145, "placeholder", 2, 2)
-		--specWarnPhantasmalInvocation:SetAlert(1146, "placeholder", 2, 2)
+		if self:IsTank() then
+			specWarnDarkDischarge:SetAlert(1145, "defensive", 2, 2)
+			specWarnAtonementStrike:SetAlert(1159, "lineyou", 2, 2)--Doesn't have debuff or encounter warning, so inaccurate outside hardcode (ie it'll warn both tanks)
+		end
+		specWarnPhantasmalInvocation:SetAlert(1146, "staggeredkicks", 21, 2)
 		--specWarnFixate:SetAlert(1147, "placeholder", 2, 2)
-		--specWarnCosmicThreads:SetAlert(1150, "placeholder", 2, 2)
-		--specWarnShadeInvocation:SetAlert(1151, "placeholder", 2, 2)
-		--specWarnRiftshred:SetAlert(1152, "placeholder", 2, 2)
-		--specWarnRallytheLight:SetAlert(1157, "placeholder", 2, 2)
+		specWarnCosmicThreads:SetAlert(1150, "farfromline", 2, 2)
+		specWarnShadeInvocation:SetAlert(1151, "killmob", 2, 2)
+		specWarnRiftshred:SetAlert(1152, "helpsoak", 2, 2)
+		specWarnRallytheLight:SetAlert(1157, "mobsoon", 2, 2)
 		--specWarnLightsHammer:SetAlert(1158, "placeholder", 2, 2)
-		--specWarnAtonementStrike:SetAlert(1159, "placeholder", 2, 2)
-		--specWarnHymnoftheForgotten:SetAlert(1160, "placeholder", 2, 2)
-		--specWarnLonelinessManifest:SetAlert(1161, "placeholder", 2, 2)
+		specWarnHymnoftheForgotten:SetAlert(1160, "aesoon", 2, 2)
+		specWarnLonelinessManifest:SetAlert(1161, "killmob", 2, 2)
 		--specWarnResentmentManifest:SetAlert(1162, "placeholder", 2, 2)
-		--specWarnMindCrush:SetAlert(1163, "placeholder", 2, 2)
-		--specWarnFutureMaterialized:SetAlert(1167, "placeholder", 2, 2)
-		--specWarnDesolationBeam:SetAlert(1254, "placeholder", 2, 2)
+		specWarnMindCrush:SetAlert(1163, "gathershare", 2, 2)
+		specWarnDesolationBeam:SetAlert(1254, "beamincoming", 19, 2)
 	end
-	--local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected
-	--Likely primary timers
-	--timerDarkDischargeCD:SetTimeline(1145, onlyColor)
-	--timerFixateCD:SetTimeline(1147, onlyColor)
-	--timerCosmicThreadsCD:SetTimeline(1150, onlyColor)
-	--timerRiftshredCD:SetTimeline(1152, onlyColor)
-	--timerRallytheLightCD:SetTimeline(1157, onlyColor)
-	--timerLightsHammerCD:SetTimeline(1158, onlyColor)
-	--timerAtonementStrikeCD:SetTimeline(1159, onlyColor)
-	--timerHymnoftheForgottenCD:SetTimeline(1160, onlyColor)
-	--timerFutureMaterializedCD:SetTimeline(1167, onlyColor)
-	--timerDesolationBeamCD:SetTimeline(1254, onlyColor)
-
-	--Uncertain timer candidates
-	--timerPhantasmalInvocationCD:SetTimeline(1146, onlyColor)
-	--timerShadeInvocationCD:SetTimeline(1151, onlyColor)
-	--timerLonelinessManifestCD:SetTimeline(1161, onlyColor)
+	local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected
+	timerDarkDischargeCD:SetTimeline(1145, onlyColor)
+	timerCosmicThreadsCD:SetTimeline(1150, onlyColor)
+	timerRiftshredCD:SetTimeline(1152, onlyColor)
+	timerPhantasmalInvocationCD:SetTimeline(1146, onlyColor)
+	timerShadeInvocationCD:SetTimeline(1151, onlyColor)
+	--Turalyan
+	timerRallytheLightCD:SetTimeline(1157, onlyColor)
+	timerLightsHammerCD:SetTimeline(1158, onlyColor)
+	timerAtonementStrikeCD:SetTimeline(1159, onlyColor)
+	timerFutureMaterializedCD:SetTimeline(1167, onlyColor)
+	--Arathor
+	timerHymnoftheForgottenCD:SetTimeline(1160, onlyColor)
+	timerLonelinessManifestCD:SetTimeline(1161, onlyColor)
 	--timerResentmentManifestCD:SetTimeline(1162, onlyColor)
-	--timerMindCrushCD:SetTimeline(1163, onlyColor)
+	--Boss stage 2
+	timerDesolationBeamCD:SetTimeline(1254, onlyColor)
+	timerMindCrushCD:SetTimeline(1163, onlyColor)
 end
---]]
 
 function mod:OnLimitedCombatStart()
 	--self:TLCountReset()
-	--[[
-	if DBM.Options.HardcodedTimer and not badStateDetected then
-		self:IgnoreBlizzardAPI()
-		self:RegisterShortTermEvents(
-			"ENCOUNTER_TIMELINE_EVENT_ADDED",
-			"ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED"
-		)
-		setFallback(self, true)
-	else
+	--if DBM.Options.HardcodedTimer and not badStateDetected then
+	--	self:IgnoreBlizzardAPI()
+	--	self:RegisterShortTermEvents(
+	--		"ENCOUNTER_TIMELINE_EVENT_ADDED",
+	--		"ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED"
+	--	)
+	--	setFallback(self, true)
+	--else
 		setFallback(self)
-	end
-	--]]
+	--end
 end
 
 function mod:OnCombatEnd()
