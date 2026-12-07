@@ -327,7 +327,7 @@ do
 	end
 
 	function DBM:ENCOUNTER_START(encounterID, name, difficulty, size)
-		private:StartDebugLogFight(encounterID)
+		private:StartDebugLogFight(encounterID, name, difficulty)
 		self:Debug("|cffff8800ENCOUNTER_START: |r event fired: " .. encounterID .. " " .. name .. " " .. difficulty .. " " .. size, 1, nil, nil, true)
 		if self:IsEnabled() then
 			--Only nag in raids on engage
