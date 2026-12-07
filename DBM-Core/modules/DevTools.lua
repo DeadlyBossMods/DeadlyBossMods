@@ -123,7 +123,7 @@ do
 	local function scrollDebugLogByLines(lineDelta)
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 		pageNextIndex = nil
-		debugLogTopVisibleLine = math.min(getBottomTopVisibleLine(), debugLogTopVisibleLine + lineDelta)
+		debugLogTopVisibleLine = math.min(mmax(getBottomTopVisibleLine(), debugLogTopVisibleLine), debugLogTopVisibleLine + lineDelta)
 		refreshDebugLog(false)
 	end
 
@@ -750,7 +750,7 @@ do
 			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_QUALITY_ERROR)
 		end
 		DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_CAPTURE_MOVE_CURSOR, nil, true)
-		DBM:Schedule(3, takeCaptureScreenshot)
+		DBM:Schedule(automatic and 4 or 2, takeCaptureScreenshot)
 	end
 
 	function private:StartDebugLogFight(encounterID, name, difficulty)
@@ -827,6 +827,9 @@ do
 			if debugLogFrame then
 				autoScreenshotCheck:SetChecked(DBM.Options.DebugLogAutoScreenshot)
 				updateSelection()
+				if appliedBinaryFont ~= DBM.Options.DebugLogBinaryFont then
+					refreshDebugLog(false)
+				end
 			end
 		else
 			clearAllLines(false)

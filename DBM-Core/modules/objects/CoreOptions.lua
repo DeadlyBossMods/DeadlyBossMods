@@ -447,7 +447,7 @@ DBM.DefaultOptions = {
 	DebugMode = false,
 	DebugLogBinaryFont = false,
 	DebugLogAutoScreenshot = false,
-	DebugLogMaxSegments = 5,
+	DebugLogMaxSegments = 10,
 	DebugLevel = 1,
 	DebugSound = true,
 	AutoSetRole = playerClass ~= "DRUID",
@@ -651,6 +651,7 @@ function DBM:DeleteProfile(name)
 		-- the default profile got lost somehow (maybe WoW crashed and the saved variables file got corrupted)
 		self:CreateProfile("Default")
 	else
+		self:AddDefaultOptions(self.Options, self.DefaultOptions)
 		if type(self.Options.SpellRenames) ~= "table" then
 			self.Options.SpellRenames = {}
 		end
