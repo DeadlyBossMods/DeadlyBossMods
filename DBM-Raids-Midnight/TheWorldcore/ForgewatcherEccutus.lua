@@ -8,6 +8,7 @@ mod:RegisterCombat("combat")
 
 --NOTE, targetted by Titantic Matrices doesn't have a debuff, but has an ENCOUNTER_WARNING. review in logs
 --TODO, change containment field audio later to be more clear? (maybe 'find safe spot' or 'walls incoming'?)
+--TODO, timer for perfected weapon (enrage)
 --local warnCelestialStatic				= mod:NewCountAnnounce(1318610, 2)--Hardcode only
 --local warnAlignmentBlade				= mod:NewCountAnnounce(1321359, 2)--Hardcode only
 --local warnConstellatingArrow			= mod:NewCountAnnounce(1321025, 2)--Hardcode only
@@ -55,7 +56,6 @@ local function setFallback(self, dontSetAlerts)
 		specWarnCynosureStaff:SetAlert(1154, "lineyou", 2, 2, 0)
 	end
 	local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected
-	--Likely primary timers
 	timerProtocolForgeOrderCD:SetTimeline(1107, onlyColor)
 	timerTitanicMatricesCD:SetTimeline(1108, onlyColor)
 	timerCelestialStaticCD:SetTimeline(1109, onlyColor)
@@ -65,10 +65,6 @@ local function setFallback(self, dontSetAlerts)
 	timerAlignmentBladeCD:SetTimeline(1114, onlyColor)
 	timerLensFlareCD:SetTimeline(1116, onlyColor)
 	timerCynosureStaffCD:SetTimeline(1154, onlyColor)
-
-	--Uncertain timer candidates
-	--timerNOTUSEDHolographicCrashCD:SetTimeline(1112, onlyColor)
-	--timerValdenarPerfectedCD:SetTimeline(1140, onlyColor)
 end
 
 function mod:OnLimitedCombatStart()
