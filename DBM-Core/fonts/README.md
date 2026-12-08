@@ -20,48 +20,12 @@ Capture the **entire panel**, including the header and both ends of every line.
 Keep screenshots at their original resolution, preferably PNG. The usual page
 buttons still advance by fully visible rows, with a bottom safety row.
 
-The viewer groups encounter pulls by boss and places events between pulls in
-separate General segments. Completed pull labels include the time between
-encounter start and end in `m:ss` format (for example, `3:31`). The storage menu retains up to 10 segments
-across all categories by default; 5, 20, and unlimited are also available.
-The oldest eligible entries are removed first, while the current segment and
-an ongoing capture are protected. Individual segments have no line limit.
-Turning debug mode off clears the retained logs. **Clear All** clears every
-entry, while **Clear Pull** or **Clear Segment** clears the selected entry.
-An active pull or writable General segment remains available for new lines.
-
-While debug mode is enabled, all supported debug events are recorded regardless
-of `DebugLevel`. The **Log filter** menu uses the separate `LogFilterLevel`
-setting (default 1): level 1 shows the basic log, level 2 also shows unit flags
-and boss spellcast channels, and level 3 also shows target channels, cast
-start/stop/succeeded, and verbose timeline diagnostics. Changing the filter reveals or hides retained
-rows without inspecting their text or discarding them. Manual and automatic
-screenshots use the selected filter; opening the filter menu interrupts capture.
-`DebugLevel` retains its existing chat/callback verbosity and non-viewer behavior.
-
-The debug viewer's **Automatic screenshots** checkbox is off by default. When
-enabled, DBM captures the completed encounter after `ENCOUNTER_END`. The
-**Capture** button also captures the selected pull or segment manually. Capture
-opens the viewer and plays a message before waiting four seconds for automatic
-capture or two seconds for manual capture so you can move your cursor.
-It raises the viewer for each page and waits for screenshot
-confirmation before advancing. Automatic capture then closes the viewer;
-manual capture leaves it open. Pages advance by fully visible rows without
-overlap. This works with either font. DBM temporarily sets `screenshotFormat` to
-lossless PNG and `screenshotQuality` to 10, then restores the previous values
-on completion, interruption, failure, or logout. Quality affects JPEG, not PNG;
-if the client cannot set it, DBM reports the issue and continues PNG capture.
-DBM does not overwrite changes made by another party during capture. If PNG
-cannot be selected, capture stops. The client must be checked in game to
-confirm the actual saved format.
-
-A new encounter or manual viewer interaction interrupts an in-progress capture.
-Screenshot failure or timeout leaves the captured log open for manual review;
-closing the viewer does not clear retained logs. Screenshots include
-the surrounding game UI and may contain player names. Check the captures before
-sharing them. Screenshot completion events do not identify their originating
-request, so avoid taking other screenshots while automatic capture is running.
-Actual image completeness and timing still require in-game verification.
+Manual and automatic capture support either font. They request lossless PNG and
+advance only after screenshot confirmation; avoid taking other screenshots during
+capture because completion events do not identify their originating request.
+The client must be checked in game to confirm saved format and page completeness.
+Screenshots may include player names or other surrounding UI; review them before
+sharing.
 
 ## Encoding (v1)
 

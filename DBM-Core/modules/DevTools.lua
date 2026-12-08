@@ -21,7 +21,7 @@ local sformat = string.format
 
 do
 	local debugLogFrame, debugLogViewport, clearAllButton, clearSegmentButton, binaryFontButton, binaryFontHeader, autoScreenshotCheck
-	local bossButton, pullButton, limitButton, levelButton, captureButton, legacyBossMenu, legacyPullMenu, legacyLimitMenu, legacyLevelMenu
+	local bossButton, pullButton, limitButton, levelButton, captureButton, openingButton, legacyBossMenu, legacyPullMenu, legacyLimitMenu, legacyLevelMenu, legacyOpeningMenu
 	local appliedBinaryFont, appliedBinaryScale, appliedLogFilterLevel
 	local debugLogLineFrames = {
 		human = {},
@@ -41,6 +41,12 @@ do
 	local cancelCapture, takeCaptureScreenshot, captureTimeout, startCapture
 	local binaryFont = "Interface\\AddOns\\DBM-Core\\fonts\\DBMBinary.ttf"
 	local binaryFontObject
+
+	local function openingLabel(mode)
+		if mode == "pull" then return DBM_CORE_L.DEBUG_LOG_OPEN_PULL end
+		if mode == "any" then return DBM_CORE_L.DEBUG_LOG_OPEN_ANY end
+		return DBM_CORE_L.DEBUG_LOG_OPEN_AUTO
+	end
 
 	local function getSelectedIndices()
 		return selectedSegment and selectedSegment.indices[DBM.Options.LogFilterLevel]
@@ -245,6 +251,7 @@ do
 			limitButton:SetText(limit == 0 and DBM_CORE_L.DEBUG_LOG_LIMIT_UNLIMITED or DBM_CORE_L.DEBUG_LOG_LIMIT_COUNT:format(limit))
 		end
 		if levelButton then levelButton:SetText(DBM_CORE_L.DEBUG_LOG_LEVEL:format(DBM.Options.LogFilterLevel)) end
+		if openingButton then openingButton:SetText(openingLabel(DBM.Options.DebugLogOpenMode)) end
 		if captureButton then
 			local indices = getSelectedIndices()
 			captureButton:SetEnabled(indices and #indices > 0 or false)
@@ -377,6 +384,33 @@ do
 			MenuUtil.CreateContextMenu(owner, function(_, root)
 				for level = 1, 3 do
 					root:CreateButton(DBM_CORE_L.DEBUG_LOG_LEVEL:format(level), function() selectLevel(level) end)
+				end
+			end)
+		end
+	end
+
+	local function openOpeningMenu(owner)
+		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
+		local modes = {"auto", "pull", "any"}
+		local function selectMode(mode)
+			DBM.Options.DebugLogOpenMode = mode
+			updateSelection()
+		end
+		if private.isWrath or private.isBCC then
+			local dropdown = LibStub:GetLibrary("LibDropDownMenu")
+			if not legacyOpeningMenu then
+				legacyOpeningMenu = dropdown.Create_DropDownMenu("DBMDebugLogOpeningMenu", owner)
+			end
+			dropdown.UIDropDownMenu_Initialize(legacyOpeningMenu, function(_, level)
+				for _, mode in ipairs(modes) do
+					dropdown.UIDropDownMenu_AddButton({text = openingLabel(mode), notCheckable = true, func = function() selectMode(mode) end}, level)
+				end
+			end, nil, 1)
+			dropdown.ToggleDropDownMenu(1, nil, legacyOpeningMenu, "cursor", 0, 0)
+		else
+			MenuUtil.CreateContextMenu(owner, function(_, root)
+				for _, mode in ipairs(modes) do
+					root:CreateButton(openingLabel(mode), function() selectMode(mode) end)
 				end
 			end)
 		end
@@ -605,6 +639,11 @@ do
 			if selectedSegment and #selectedSegment.lines > 0 then startCapture(selectedSegment, false) end
 		end)
 
+		openingButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
+		openingButton:SetPoint("RIGHT", captureButton, "LEFT", -8, 0)
+		openingButton:SetSize(200, 22)
+		openingButton:SetScript("OnClick", openOpeningMenu)
+
 		debugLogViewport = CreateFrame("Frame", nil, debugLogFrame)
 		debugLogViewport:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, -68)
 		debugLogViewport:SetPoint("BOTTOMRIGHT", debugLogFrame, "BOTTOMRIGHT", -52, 42)
@@ -811,7 +850,8 @@ do
 		if not activeSegment or activeSegment.encounterID ~= encounterID then return end
 		local finished = activeSegment
 		activeSegment = nil
-		local duration = mfloor(GetTime() - finished.startTime)
+		finished.endTime = GetTime()
+		local duration = mfloor(finished.endTime - finished.startTime)
 		finished.label = finished.label .. sformat(" - %d:%02d", mfloor(duration / 60), duration % 60)
 		updateSelection()
 		if DBM.Options.DebugMode and DBM.Options.DebugLogAutoScreenshot and #finished.lines > 0 then
@@ -859,6 +899,19 @@ do
 	function DBM:ToggleDebugLog()
 		if DBM.Options and not DBM.Options.DebugMode then return end
 		if not debugLogFrame or not debugLogFrame:IsShown() then
+			selectedSegment = segmentOrder[#segmentOrder]
+			local mode = DBM.Options.DebugLogOpenMode
+			if mode ~= "any" then
+				for i = #segmentOrder, 1, -1 do
+					local segment = segmentOrder[i]
+					if segment.encounterID then
+						if mode == "pull" or segment == activeSegment or (segment.endTime and GetTime() - segment.endTime <= 60) then
+							selectedSegment = segment
+						end
+						break
+					end
+				end
+			end
 			showDebugLog()
 		else
 			hideDebugLog()

@@ -448,6 +448,7 @@ DBM.DefaultOptions = {
 	DebugLogBinaryFont = false,
 	DebugLogAutoScreenshot = false,
 	DebugLogMaxSegments = 10,
+	DebugLogOpenMode = "auto",
 	DebugLevel = 1,
 	LogFilterLevel = private.isForever and 3 or 2,
 	DebugSound = true,
