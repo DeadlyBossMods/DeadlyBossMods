@@ -175,7 +175,7 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 				if textOwner then textOwner:PauseTextOnly(hardcodedTimerId) else DBM:FireEvent("DBM_TimerPause", hardcodedTimerId) end
 			end
 		elseif staleHardcodedEvent then
-			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale pause for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, DBM.Options.DebugLevel >= 3, true)
+			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale pause for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, true, true, 3)
 		end
 	elseif eventState == 0 then
 		if bar or textOnly then
@@ -184,12 +184,12 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 				if textOwner then textOwner:ResumeTextOnly(hardcodedTimerId) else DBM:FireEvent("DBM_TimerResume", hardcodedTimerId) end
 			end
 		elseif staleHardcodedEvent then
-			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale resume for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, DBM.Options.DebugLevel >= 3, true)
+			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale resume for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, true, true, 3)
 		end
 	else--Finished or canceled (sometimes blizzard sends state changed instead of event removed when canceling events)
 		--Ignore Finished or canceled event for a bugged ID, since it's onen of blizzards early cancel bugs
 		if ignoredEventID then
-			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring cancel for eventID: "..tostring(eventID).." (timerID belongs to a known bugged Blizzard timer)", 4, nil, nil, DBM.Options.DebugLevel >= 3, true)
+			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring cancel for eventID: "..tostring(eventID).." (timerID belongs to a known bugged Blizzard timer)", 4, nil, nil, true, true, 3)
 			--Don't clear buggedBlizzardTimers here; the module's handler still needs to check IsBuggedEventID and will call UnsetBuggedEventID itself
 		else
 			if bar or textOnly then
@@ -198,7 +198,7 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 					if textOwner then textOwner:StopTextOnly(hardcodedTimerId) else DBM:FireEvent("DBM_TimerStop", hardcodedTimerId) end
 				end
 			elseif staleHardcodedEvent then
-				self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale cancel for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, DBM.Options.DebugLevel >= 3, true)
+				self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale cancel for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, true, true, 3)
 			end
 			if hardcodedTimerId then
 				if private.hardCodedTimerEvents[hardcodedTimerId] == eventID then

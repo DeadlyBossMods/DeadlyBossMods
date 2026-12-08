@@ -449,6 +449,7 @@ DBM.DefaultOptions = {
 	DebugLogAutoScreenshot = false,
 	DebugLogMaxSegments = 10,
 	DebugLevel = 1,
+	LogFilterLevel = 2,
 	DebugSound = true,
 	AutoSetRole = playerClass ~= "DRUID",
 	RoleSpecAlert = true,

@@ -30,11 +30,21 @@ Turning debug mode off clears the retained logs. **Clear All** clears every
 entry, while **Clear Pull** or **Clear Segment** clears the selected entry.
 An active pull or writable General segment remains available for new lines.
 
+While debug mode is enabled, all supported debug events are recorded regardless
+of `DebugLevel`. The **Log filter** menu uses the separate `LogFilterLevel`
+setting (default 1): level 1 shows the basic log, level 2 also shows unit flags
+and boss spellcast channels, and level 3 also shows target channels, cast
+start/stop/succeeded, and verbose timeline diagnostics. Changing the filter reveals or hides retained
+rows without inspecting their text or discarding them. Manual and automatic
+screenshots use the selected filter; opening the filter menu interrupts capture.
+`DebugLevel` retains its existing chat/callback verbosity and non-viewer behavior.
+
 The debug viewer's **Automatic screenshots** checkbox is off by default. When
 enabled, DBM captures the completed encounter after `ENCOUNTER_END`. The
 **Capture** button also captures the selected pull or segment manually. Capture
-opens the viewer and plays a message before waiting three seconds for you to move
-your cursor. It raises the viewer for each page and waits for screenshot
+opens the viewer and plays a message before waiting four seconds for automatic
+capture or two seconds for manual capture so you can move your cursor.
+It raises the viewer for each page and waits for screenshot
 confirmation before advancing. Automatic capture then closes the viewer;
 manual capture leaves it open. Pages advance by fully visible rows without
 overlap. This works with either font. DBM temporarily sets `screenshotFormat` to
