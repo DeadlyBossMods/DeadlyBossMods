@@ -544,14 +544,14 @@ do
 		bossButton:SetScript("OnClick", function(self) openSelectionMenu(self, true) end)
 		pullButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
 		pullButton:SetPoint("LEFT", bossButton, "RIGHT", 8, 0)
-		pullButton:SetSize(380, 22)
+		pullButton:SetSize(250, 22)
 		pullButton:SetScript("OnClick", function(self) openSelectionMenu(self, false) end)
 		limitButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
 		limitButton:SetPoint("LEFT", pullButton, "RIGHT", 8, 0)
-		limitButton:SetSize(300, 22)
+		limitButton:SetSize(260, 22)
 		limitButton:SetScript("OnClick", openLimitMenu)
 		levelButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
-		levelButton:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, -8)
+		levelButton:SetPoint("LEFT", limitButton, "RIGHT", 8, 0)
 		levelButton:SetSize(200, 22)
 		levelButton:SetScript("OnClick", openLevelMenu)
 		updateSelection()
@@ -811,7 +811,8 @@ do
 		if not activeSegment or activeSegment.encounterID ~= encounterID then return end
 		local finished = activeSegment
 		activeSegment = nil
-		finished.label = finished.label .. " - " .. DBM:strFromTime(GetTime() - finished.startTime)
+		local duration = mfloor(GetTime() - finished.startTime)
+		finished.label = finished.label .. sformat(" - %d:%02d", mfloor(duration / 60), duration % 60)
 		updateSelection()
 		if DBM.Options.DebugMode and DBM.Options.DebugLogAutoScreenshot and #finished.lines > 0 then
 			startCapture(finished, true)

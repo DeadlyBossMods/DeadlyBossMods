@@ -22,7 +22,7 @@ buttons still advance by fully visible rows, with a bottom safety row.
 
 The viewer groups encounter pulls by boss and places events between pulls in
 separate General segments. Completed pull labels include the time between
-encounter start and end. The storage menu retains up to 10 segments/pulls
+encounter start and end in `m:ss` format (for example, `3:31`). The storage menu retains up to 10 segments
 across all categories by default; 5, 20, and unlimited are also available.
 The oldest eligible entries are removed first, while the current segment and
 an ongoing capture are protected. Individual segments have no line limit.
