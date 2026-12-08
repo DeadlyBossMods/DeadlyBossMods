@@ -49,7 +49,7 @@ do
 
 	function DBM:GetCountSounds()
 		if not hasCached then
-			cachedTable = {unpack(private.isRetail and midnightCounts or counts)}
+			cachedTable = {unpack((private.isRetail or private.isForever) and midnightCounts or counts)}
 		end
 		return cachedTable
 	end
@@ -61,7 +61,7 @@ do
 	---@param max number? Max count value 1-10 for classic and 1-5 for midnight
 	---@param isMidnightCompatible boolean? Pass this ONLY if your count pack supports "fivecount.ogg" or "threecount.ogg"
 	function DBM:AddCountSound(text, value, path, max, isMidnightCompatible)
-		if isMidnightCompatible then
+		if isMidnightCompatible and (private.isRetail or private.isForever) then
 			tinsert(midnightCounts, {
 				text	= text,
 				value	= value or text,
