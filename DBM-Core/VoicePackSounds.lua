@@ -280,6 +280,7 @@ function private:GetVoicePackSounds()
 		["movetoweb"] = 17,
 		["movetoflamethrower"] = 17,
 		["movetotendrils"] = 17,
+		["movetovoid"] = 21,--Neuro Done
 		["movetoyelloworb"] = 18,
 		["mpurple"] = 0,
 		["myellow"] = 0,
