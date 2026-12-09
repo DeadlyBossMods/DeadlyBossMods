@@ -6,67 +6,60 @@ mod:SetZone(3086)
 
 mod:RegisterCombat("combat")
 
---local specWarnResonatingScreech		= mod:NewSpecialWarningCount(1294383, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnDivebomb			= mod:NewSpecialWarningCount(1297079, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnEchoAssault		= mod:NewSpecialWarningCount(1302850, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnShatterfall			= mod:NewSpecialWarningCount(1294387, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnSonicBlast			= mod:NewSpecialWarningCount(1323462, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnFallingFragments		= mod:NewSpecialWarningCount(1323566, nil, nil, nil, 2, 2, nil, nil, "placeholder")
+--TODO, sonic blast will do threat check in hard code and use frontalyou instead of frontal if you're highest threat
+--TODO, a divebomb target announce will work in hardcode
+local specWarnResonatingScreech		= mod:NewSpecialWarningCount(1294383, nil, nil, nil, 2, 2, nil, nil, "aesoon")
+local specWarnDivebomb				= mod:NewSpecialWarningCount(1297079, nil, nil, nil, 1, 2, nil, nil, "gathershare")
+local specWarnEchoAssault			= mod:NewSpecialWarningMoveAwayCount(1302850, nil, nil, nil, 2, 2, nil, nil, "scatter")
+local specWarnShatterfall			= mod:NewSpecialWarningCount(1294387, nil, nil, nil, 2, 2, nil, nil, "watchstep")
+local specWarnSonicBlast			= mod:NewSpecialWarningCount(1323462, nil, nil, nil, 2, 15, nil, nil, "frontal")
+--local specWarnFallingFragments	= mod:NewSpecialWarningCount(1323566, nil, nil, nil, 2, 2, nil, nil, "placeholder")
 
---local timerResonatingScreechCD		= mod:NewCDCountTimer(20.5, 1294383, nil, nil, nil, 3)
---local timerDivebombCD			= mod:NewCDCountTimer(20.5, 1297079, nil, nil, nil, 3)
---local timerEchoAssaultCD			= mod:NewCDCountTimer(20.5, 1302850, nil, nil, nil, 3)
---local timerShatterfallCD			= mod:NewCDCountTimer(20.5, 1294387, nil, nil, nil, 3)
---local timerSonicBlastCD			= mod:NewCDCountTimer(20.5, 1323462, nil, nil, nil, 3)
---local timerFallingFragmentsCD		= mod:NewCDCountTimer(20.5, 1323566, nil, nil, nil, 3)
+local timerResonatingScreechCD		= mod:NewCDCountTimer(20.5, 1294383, nil, nil, nil, 2)
+local timerDivebombCD				= mod:NewCDCountTimer(20.5, 1297079, nil, nil, nil, 3)
+local timerEchoAssaultCD			= mod:NewCDCountTimer(20.5, 1302850, nil, nil, nil, 3)
+local timerShatterfallCD			= mod:NewCDCountTimer(20.5, 1294387, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
+local timerSonicBlastCD				= mod:NewCDCountTimer(20.5, 1323462, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
+local timerFallingFragmentsCD		= mod:NewCDCountTimer(20.5, 1323566, nil, nil, nil, 3, nil, DBM_COMMON_L.HEALER_ICON)
 
---mod:AddAuraSoundOption(1294390, true, 1294390, 1, 1, "placeholder", 2)--Brittle
---mod:AddAuraSoundOption(1294385, true, 1294385, 1, 1, "placeholder", 2)--Azerite Shards
---mod:AddAuraSoundOption(1298667, true, 1298667, 1, 1, "placeholder", 2)--Azerite Resonance
---mod:AddAuraSoundOption(1312129, true, 1312129, 1, 1, "placeholder", 2)--Purified Resonance
---mod:AddAuraSoundOption(1323668, true, 1323668, 1, 1, "placeholder", 2)--Malignant Echo
---mod:AddAuraSoundOption(1325410, true, 1325410, 1, 1, "placeholder", 2)--Fixate
---mod:AddAuraSoundOption(1323836, true, 1323836, 1, 1, "placeholder", 2)--Azerite Surge
---mod:AddAuraSoundOption(1328963, true, 1328963, 1, 1, "placeholder", 2)--Discordant Ringing
+mod:AddAuraSoundOption(1294385, true, 1294383, 1, 1, "defensive", 2, 1)--Azerite Shards (Resonating Screech)
+mod:AddAuraSoundOption(1325410, true, -36002, 1, 1, "fixateyou", 19)--Fixate (Living Crystal)
+mod:AddAuraSoundOption(1328963, false, 1323462, 1, 1, "debuffyou", 17)--Discordant Ringing (Sonic Blast)
 
---local badStateDetected = false
+local badStateDetected = false
 
---[[
 ---@param self DBMMod
 ---@param dontSetAlerts boolean?
 local function setFallback(self, dontSetAlerts)
 	if not dontSetAlerts then
-		--specWarnResonatingScreech:SetAlert(784, "placeholder", 2, 2)
-		--specWarnDivebomb:SetAlert(785, "placeholder", 2, 2)
-		--specWarnEchoAssault:SetAlert(786, "placeholder", 2, 2)
-		--specWarnShatterfall:SetAlert(820, "placeholder", 2, 2)
-		--specWarnSonicBlast:SetAlert(1117, "placeholder", 2, 2)
+		specWarnResonatingScreech:SetAlert(784, "aesoon", 2, 2)
+		specWarnDivebomb:SetAlert(785, "gathershare", 2, 2)--Need to confirm personal player targetting message
+		specWarnEchoAssault:SetAlert(786, "scatter", 2, 2)
+		specWarnShatterfall:SetAlert(820, "watchstep", 2, 2)
+		specWarnSonicBlast:SetAlert(1117, "frontal", 2, 2)
 		--specWarnFallingFragments:SetAlert(1122, "placeholder", 2, 2)
 	end
-	--local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected
-	--timerResonatingScreechCD:SetTimeline(784, onlyColor)
-	--timerDivebombCD:SetTimeline(785, onlyColor)
-	--timerEchoAssaultCD:SetTimeline(786, onlyColor)
-	--timerShatterfallCD:SetTimeline(820, onlyColor)
-	--timerSonicBlastCD:SetTimeline(1117, onlyColor)
-	--timerFallingFragmentsCD:SetTimeline(1122, onlyColor)
+	local onlyColor = not DBM.Options.HideDBMBars and not badStateDetected
+	timerResonatingScreechCD:SetTimeline(784, onlyColor)
+	timerDivebombCD:SetTimeline(785, onlyColor)
+	timerEchoAssaultCD:SetTimeline(786, onlyColor)
+	timerShatterfallCD:SetTimeline(820, onlyColor)
+	timerSonicBlastCD:SetTimeline(1117, onlyColor)
+	timerFallingFragmentsCD:SetTimeline(1122, onlyColor)
 end
---]]
 
 function mod:OnLimitedCombatStart()
 	--self:TLCountReset()
-	--[[
-	if DBM.Options.HardcodedTimer and not badStateDetected then
-		self:IgnoreBlizzardAPI()
-		self:RegisterShortTermEvents(
-			"ENCOUNTER_TIMELINE_EVENT_ADDED",
-			"ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED"
-		)
-		setFallback(self, true)
-	else
+	--if DBM.Options.HardcodedTimer and not badStateDetected then
+	--	self:IgnoreBlizzardAPI()
+	--	self:RegisterShortTermEvents(
+	--		"ENCOUNTER_TIMELINE_EVENT_ADDED",
+	--		"ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED"
+	--	)
+	--	setFallback(self, true)
+	--else
 		setFallback(self)
-	end
-	--]]
+	--end
 end
 
 function mod:OnCombatEnd()
