@@ -9,7 +9,7 @@ mod:RegisterCombat("combat")
 --local warnCrystallineSling			= mod:NewCountAnnounce(1308551, 3)--Hardcode only
 --local warnRupturingSpikes				= mod:NewCountAnnounce(1310958, 3)--Hardcode only
 
---local specWarnCrystallineSling		= mod:NewSpecialWarningBlizzYou(1308551, nil, nil, nil, 1, 17, nil, nil, "lineyou")--To be used when hardcodes more polushed. aura sound for now
+--local specWarnCrystallineSling		= mod:NewSpecialWarningBlizzYou(1308551, nil, nil, nil, 1, 17, nil, nil, "lineyou")--To be used when hardcodes more polished. aura sound for now
 local specWarnEarthfractureStomp		= mod:NewSpecialWarningCount(1310265, nil, nil, nil, 2, 2, nil, nil, "aesoon")
 local specWarnBonecrumbleSlam			= mod:NewSpecialWarningDefensive(1313406, nil, nil, nil, 1, 2, nil, nil, "defensive")
 local specWarnCrystallineRebound		= mod:NewSpecialWarningDodgeCount(1308615, nil, nil, nil, 2, 2, nil, nil, "farfromline")
