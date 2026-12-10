@@ -1040,11 +1040,51 @@ do
 		logPowerBar("UNIT_POWER_BAR_HIDE", uId)
 	end
 
+	local nameplateFrames, activeNameplates, nameplateCastEvents
+
+	local function logNameplateCast(_, event, uId, _, spellId, sentSpellId)
+		if UnitLevel(uId) ~= -1 or not UnitCanAttack("player", uId) then return end
+		local isChannelBoundary = event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_CHANNEL_STOP"
+		if event == "UNIT_SPELLCAST_INTERRUPTIBLE" or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" then
+			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..UnitName(uId).." [Level:-1]", 4, nil, nil, true, true, 3)
+		else
+			if event == "UNIT_SPELLCAST_SENT" then spellId = sentSpellId end
+			local spellName = DBM:GetSpellName(spellId)
+			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..") [Level:-1]", isChannelBoundary and 3 or 4, nil, nil, true, true, isChannelBoundary and 2 or 3)
+		end
+	end
+
+	function module:NAME_PLATE_UNIT_ADDED(uId)
+		if activeNameplates[uId] then return end
+		local frame = nameplateFrames[uId]
+		if not frame then
+			frame = CreateFrame("Frame")
+			frame:SetScript("OnEvent", logNameplateCast)
+			nameplateFrames[uId] = frame
+		end
+		for i = 1, #nameplateCastEvents do
+			local event = nameplateCastEvents[i]
+			if not frame:RegisterUnitEvent(event, uId) then
+				DBM:Debug("Failed to register "..event.." for "..uId, 1, nil, nil, true, true)
+			end
+		end
+		activeNameplates[uId] = true
+	end
+
+	function module:NAME_PLATE_UNIT_REMOVED(uId)
+		if not activeNameplates[uId] then return end
+		nameplateFrames[uId]:UnregisterAllEvents()
+		activeNameplates[uId] = nil
+	end
+
 	--Spammy events that core doesn't otherwise need are now dynamically registered/unregistered based on whether or not user is actually debugging
 	function module:OnDebugToggle()
 		if DBM.Options.DebugMode then
 			if eventsRegistered then
 				self:UnregisterShortTermEvents()
+				if activeNameplates then
+					for uId in pairs(activeNameplates) do self:NAME_PLATE_UNIT_REMOVED(uId) end
+				end
 				eventsRegistered = false
 			end
 			if isRetail then
@@ -1071,11 +1111,31 @@ do
 					"UNIT_POWER_BAR_HIDE target focus player",
 					"UNIT_TARGETABLE_CHANGED"
 				)
+				if private.isForever then
+					nameplateFrames = nameplateFrames or {}
+					activeNameplates = activeNameplates or {}
+					nameplateCastEvents = nameplateCastEvents or {
+						"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_SUCCEEDED",
+						"UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_CHANNEL_UPDATE",
+						"UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_FAILED_QUIET",
+						"UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE",
+						"UNIT_SPELLCAST_EMPOWER_START", "UNIT_SPELLCAST_EMPOWER_STOP", "UNIT_SPELLCAST_EMPOWER_UPDATE",
+						"UNIT_SPELLCAST_RETICLE_CLEAR", "UNIT_SPELLCAST_RETICLE_TARGET", "UNIT_SPELLCAST_SENT",
+					}
+					self:RegisterShortTermEvents("NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED")
+					for i = 1, 40 do
+						local uId = "nameplate"..i
+						if UnitExists(uId) then self:NAME_PLATE_UNIT_ADDED(uId) end
+					end
+				end
 			end
 			eventsRegistered = true
 		elseif eventsRegistered then
 			eventsRegistered = false
 			self:UnregisterShortTermEvents()
+			if activeNameplates then
+				for uId in pairs(activeNameplates) do self:NAME_PLATE_UNIT_REMOVED(uId) end
+			end
 		end
 		self:UpdateDebugLogStateFromDebugMode()
 	end
