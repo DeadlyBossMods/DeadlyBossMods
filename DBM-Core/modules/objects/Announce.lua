@@ -565,7 +565,7 @@ local function showAnnounce(self, secret, ...) -- todo: reduce amount of unneede
 		local isSecretBlizzType = secret or self.announceType == "blizztarget" or DBM:hasanysecretvalues(...)
 		local argTable
 		if not isSecretBlizzType then
-			--Don't create table out of args if it has secrets
+			--The ordinary argument path performs operations that are unsafe for secrets.
 			argTable = {...}
 		end
 		local warningColor = self:GetColor()

@@ -956,6 +956,10 @@ do
 		"boss6", "boss7", "boss8", "boss9", "boss10",
 		"arena1", "arena2", "arena3", "arena4", "arena5",
 	}
+	local function isDuplicateTarget(uId)
+		return uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5"))
+	end
+
 	function module:UNIT_TARGETABLE_CHANGED(uId)
 		local inCombat = private.getInCombat()
 		if #inCombat == 0 then return end
@@ -985,32 +989,55 @@ do
 	end
 
 	function module:UNIT_SPELLCAST_START(uId, _, spellId)
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
+		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId)
 		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_START|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 4, nil, nil, true, true, 3)
 	end
 	function module:UNIT_SPELLCAST_STOP(uId, _, spellId)
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
+		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId)
 		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_STOP|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 4, nil, nil, true, true, 3)
 	end
 
 	function module:UNIT_SPELLCAST_SUCCEEDED(uId, _, spellId)
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
+		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId)
 		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_SUCCEEDED|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 4, nil, nil, true, true, 3)
 	end
 
 	function module:UNIT_SPELLCAST_CHANNEL_START(uId, _, spellId)
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
+		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId)
 		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_START|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 3, nil, nil, true, true, uId == "target" and 3 or 2)
 	end
 
 	function module:UNIT_SPELLCAST_CHANNEL_STOP(uId, _, spellId)
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
+		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId)
 		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_STOP|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 3, nil, nil, true, true, uId == "target" and 3 or 2)
+	end
+
+	function module:UNIT_FACTION(uId)
+		if isDuplicateTarget(uId) then return end
+		DBM:Debug("|c00D8B4FEUNIT_FACTION|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [CanAttack:"..tostring(UnitCanAttack("player", uId)).." IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]", 2, nil, nil, true, true, uId == "target" and 3 or 2)
+	end
+
+	function module:UNIT_MODEL_CHANGED(uId)
+		if isDuplicateTarget(uId) then return end
+		DBM:Debug("|c00D8B4FEUNIT_MODEL_CHANGED|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [CanAttack:"..tostring(UnitCanAttack("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).." Level:"..UnitLevel(uId).."]", 2, nil, nil, true, true, uId == "target" and 3 or 2)
+	end
+
+	local function logPowerBar(event, uId)
+		if isDuplicateTarget(uId) then return end
+		DBM:Debug("|c00D8B4FE"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [BarID:"..UnitPowerBarID(uId).." AltPower:"..UnitPower(uId, 10).."/"..UnitPowerMax(uId, 10).."]", 3, nil, nil, true, true, 3)
+	end
+
+	function module:UNIT_POWER_BAR_SHOW(uId)
+		logPowerBar("UNIT_POWER_BAR_SHOW", uId)
+	end
+
+	function module:UNIT_POWER_BAR_HIDE(uId)
+		logPowerBar("UNIT_POWER_BAR_HIDE", uId)
 	end
 
 	--Spammy events that core doesn't otherwise need are now dynamically registered/unregistered based on whether or not user is actually debugging
@@ -1027,6 +1054,10 @@ do
 					"UNIT_SPELLCAST_SUCCEEDED boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_SPELLCAST_CHANNEL_START boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_SPELLCAST_CHANNEL_STOP boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_FACTION boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_MODEL_CHANGED boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_POWER_BAR_SHOW boss1 boss2 boss3 boss4 boss5 target player",
+					"UNIT_POWER_BAR_HIDE boss1 boss2 boss3 boss4 boss5 target player",
 					"INSTANCE_ENCOUNTER_ENGAGE_UNIT",
 					"UNIT_TARGETABLE_CHANGED",
 					"UNIT_FLAGS boss1 boss2 boss3 boss4 boss5"
@@ -1034,6 +1065,10 @@ do
 			else--No Boss unit Ids in classic, register backups
 				self:RegisterShortTermEvents(
 					"UNIT_SPELLCAST_SUCCEEDED target focus",
+					"UNIT_FACTION target focus",
+					"UNIT_MODEL_CHANGED target focus",
+					"UNIT_POWER_BAR_SHOW target focus player",
+					"UNIT_POWER_BAR_HIDE target focus player",
 					"UNIT_TARGETABLE_CHANGED"
 				)
 			end
