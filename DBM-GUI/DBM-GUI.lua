@@ -1585,9 +1585,8 @@ do
 					createGenericTrashPanel(addon.panel, "Dungeon", "PARTY", "GenericTrashForeverVanillaDungeonsPanel")
 				elseif DBM:IsForever() and addon.modId == "DBM-Raids-Vanilla" then
 					createGenericTrashPanel(addon.panel, "Raid", "RAID", "GenericTrashForeverVanillaRaidsPanel")
-				-- Enable when the Forever raid pack exists.
-				-- elseif DBM:IsForever() and addon.modId == "DBM-Raids-Forever" then
-				-- 	createGenericTrashPanel(addon.panel, "Raid", "RAID", "GenericTrashForeverRaidsPanel")
+				elseif DBM:IsForever() and addon.modId == "DBM-Raids-Forever" then
+					createGenericTrashPanel(addon.panel, "Raid", "RAID", "GenericTrashForeverRaidsPanel")
 				end
 
 				if not addonLoaded then
