@@ -49,7 +49,7 @@ do
 	end
 
 	local function getSelectedIndices()
-		return selectedSegment and selectedSegment.indices[DBM.Options.LogFilterLevel]
+		return selectedSegment and selectedSegment.indices[DBM.Options.LogFilterLevel2]
 	end
 
 	local function getVisibleLineCount()
@@ -250,7 +250,7 @@ do
 			local limit = DBM.Options.DebugLogMaxSegments
 			limitButton:SetText(limit == 0 and DBM_CORE_L.DEBUG_LOG_LIMIT_UNLIMITED or DBM_CORE_L.DEBUG_LOG_LIMIT_COUNT:format(limit))
 		end
-		if levelButton then levelButton:SetText(DBM_CORE_L.DEBUG_LOG_LEVEL:format(DBM.Options.LogFilterLevel)) end
+		if levelButton then levelButton:SetText(DBM_CORE_L.DEBUG_LOG_LEVEL:format(DBM.Options.LogFilterLevel2)) end
 		if openingButton then openingButton:SetText(openingLabel(DBM.Options.DebugLogOpenMode)) end
 		if captureButton then
 			local indices = getSelectedIndices()
@@ -366,7 +366,7 @@ do
 	local function openLevelMenu(owner)
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 		local function selectLevel(level)
-			DBM.Options.LogFilterLevel = level
+			DBM.Options.LogFilterLevel2 = level
 			module:OnLogFilterLevelChanged()
 		end
 		if private.isWrath or private.isBCC then
@@ -790,7 +790,7 @@ do
 
 	startCapture = function(segment, automatic)
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
-		local indices = segment.indices[DBM.Options.LogFilterLevel]
+		local indices = segment.indices[DBM.Options.LogFilterLevel2]
 		if #indices == 0 then return end
 		selectedSegment = segment
 		showDebugLog()
@@ -874,7 +874,7 @@ do
 			local indices = currentSegment.indices[level]
 			indices[#indices + 1] = #lines
 		end
-		if debugLogFrame and debugLogFrame:IsShown() and selectedSegment == currentSegment and not captureLog and (logLevel or 1) <= DBM.Options.LogFilterLevel then
+		if debugLogFrame and debugLogFrame:IsShown() and selectedSegment == currentSegment and not captureLog and (logLevel or 1) <= DBM.Options.LogFilterLevel2 then
 			if #getSelectedIndices() == 1 then updateSelection() end
 			refreshDebugLog(wasAtBottom)
 		end
@@ -920,7 +920,7 @@ do
 
 	function module:OnLogFilterLevelChanged()
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
-		appliedLogFilterLevel = DBM.Options.LogFilterLevel
+		appliedLogFilterLevel = DBM.Options.LogFilterLevel2
 		debugLogTopVisibleLine, pageNextIndex = 1, nil
 		updateSelection()
 		refreshDebugLog(false)
@@ -931,7 +931,7 @@ do
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 		if DBM.Options.DebugMode then
 			pruneSegments()
-			if appliedLogFilterLevel ~= DBM.Options.LogFilterLevel then self:OnLogFilterLevelChanged() end
+			if appliedLogFilterLevel ~= DBM.Options.LogFilterLevel2 then self:OnLogFilterLevelChanged() end
 			if debugLogFrame then
 				autoScreenshotCheck:SetChecked(DBM.Options.DebugLogAutoScreenshot)
 				updateSelection()
