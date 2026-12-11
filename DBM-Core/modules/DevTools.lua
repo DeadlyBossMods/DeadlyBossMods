@@ -990,31 +990,31 @@ do
 
 	function module:UNIT_SPELLCAST_START(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_START|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 4, nil, nil, true, true, 3)
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_START|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 4, nil, nil, true, true, 3)
 	end
 	function module:UNIT_SPELLCAST_STOP(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_STOP|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 4, nil, nil, true, true, 3)
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_STOP|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 4, nil, nil, true, true, 3)
 	end
 
 	function module:UNIT_SPELLCAST_SUCCEEDED(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_SUCCEEDED|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 4, nil, nil, true, true, 3)
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_SUCCEEDED|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 4, nil, nil, true, true, 3)
 	end
 
 	function module:UNIT_SPELLCAST_CHANNEL_START(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_START|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 3, nil, nil, true, true, uId == "target" and 3 or 2)
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_START|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 3, nil, nil, true, true, uId == "target" and 3 or 2)
 	end
 
 	function module:UNIT_SPELLCAST_CHANNEL_STOP(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_STOP|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 3, nil, nil, true, true, uId == "target" and 3 or 2)
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_STOP|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 3, nil, nil, true, true, uId == "target" and 3 or 2)
 	end
 
 	function module:UNIT_FACTION(uId)
@@ -1046,11 +1046,11 @@ do
 		if UnitLevel(uId) ~= -1 or not UnitCanAttack("player", uId) then return end
 		local isChannelBoundary = event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_CHANNEL_STOP"
 		if event == "UNIT_SPELLCAST_INTERRUPTIBLE" or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" then
-			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..UnitName(uId).." [Level:-1]", 4, nil, nil, true, true, 3)
+			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").." [Level:-1]", 4, nil, nil, true, true, 3)
 		else
 			if event == "UNIT_SPELLCAST_SENT" then spellId = sentSpellId end
-			local spellName = DBM:GetSpellName(spellId)
-			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..") [Level:-1]", isChannelBoundary and 3 or 4, nil, nil, true, true, isChannelBoundary and 2 or 3)
+			local spellName = DBM:GetSpellName(spellId) or "?"
+			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:-1]", isChannelBoundary and 3 or 4, nil, nil, true, true, isChannelBoundary and 2 or 3)
 		end
 	end
 
