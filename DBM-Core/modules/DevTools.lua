@@ -1018,11 +1018,15 @@ do
 	end
 
 	function module:UNIT_FACTION(uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
 		if isDuplicateTarget(uId) then return end
 		DBM:Debug("|c00D8B4FEUNIT_FACTION|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [CanAttack:"..tostring(UnitCanAttack("player", uId)).." IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]", 2, nil, nil, true, true, uId == "target" and 3 or 2)
 	end
 
 	function module:UNIT_MODEL_CHANGED(uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
 		if isDuplicateTarget(uId) then return end
 		DBM:Debug("|c00D8B4FEUNIT_MODEL_CHANGED|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [CanAttack:"..tostring(UnitCanAttack("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).." Level:"..UnitLevel(uId).."]", 2, nil, nil, true, true, uId == "target" and 3 or 2)
 	end
