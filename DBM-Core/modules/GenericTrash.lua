@@ -286,7 +286,8 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 	end
 	-- Unfiltered cast events report a soft-targeted unit as softenemy instead of target/nameplate.
 	local softEnemy = unit == "softenemy"
-	if not isBossLevel and not (permission == true and unit:find("^boss%d+$")) then
+	local bossPriority = private.isForever and isBossLevel
+	if not bossPriority and not (permission == true and unit:find("^boss%d+$")) then
 		if filter == "target" then
 			if unit ~= "target" and not (softEnemy and UnitIsUnit("target", unit)) then
 				if debug then debugCast(unit, "rejected: target-only unit filter") end
@@ -344,7 +345,7 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 		end
 		lastTargetTime, lastTargetKind, lastTargetUnit = now, castKind, unit
 	end
-	local targetPriority = unitIsTarget or isBossLevel
+	local targetPriority = unitIsTarget or bossPriority
 	local shouldAlert = targetPriority or now - (previous[category] or -math.huge) > duration
 	if not shouldAlert and DBM.Options[optionPrefix .. "ThrottleType"] ~= "sounds" then
 		if debug then debugCast(unit, "rejected: message throttle") end
