@@ -202,7 +202,7 @@ end
 
 local function remaining(bar)
 	local time = bar.timer
-	if bar.hasVariance and DBT.Options.VarianceEnabled2 and DBT.Options.VarianceBehavior == "ZeroAtMinTimerAndNeg" then
+	if bar.hasVariance and DBT.Options.VarianceEnabled3 and DBT.Options.VarianceBehavior == "ZeroAtMinTimerAndNeg" then
 		time = time - (bar.varianceDuration or 0)
 	end
 	return time
@@ -335,8 +335,8 @@ local function began(_, id, name, duration, icon, _, _, colorType, _, keep, _, _
 	elseif textOnly == true and not enabled and not bar and type(duration) == "number" and duration > 0 then
 		-- In variance mode DBT counts down from the peak; its 'zero at minimum'
 		-- option shifts the visible time back to the callback's minimum.
-		local time = hasVariance and DBT.Options.VarianceEnabled2 and type(peak) == "number" and peak or duration
-		local offset = hasVariance and DBT.Options.VarianceEnabled2 and DBT.Options.VarianceBehavior == "ZeroAtMinTimerAndNeg" and (time - duration) or 0
+		local time = hasVariance and DBT.Options.VarianceEnabled3 and type(peak) == "number" and peak or duration
+		local offset = hasVariance and DBT.Options.VarianceEnabled3 and DBT.Options.VarianceBehavior == "ZeroAtMinTimerAndNeg" and (time - duration) or 0
 		tracked[id] = {name = name, icon = icon, colorType = colorType, customColor = customColor, textOnly = true, expires = GetTime() + time, offset = offset, keep = keep}
 		changed()
 	elseif tracked[id] then

@@ -4605,7 +4605,8 @@ function DBM:RoleCheck(ignoreLoot)
 			roleSetByDBM = false
 			lastRoleSetByDBM = nil
 		end
-		local roleCanBeUpdated = not lessAccurateRoleClient or (self.Options.AutoSetRole and (currentRole == "NONE" or roleWasSetByDBM))
+		--Blizzard can assign DAMAGER on group join, so only preserve non-DBM tank/healer roles.
+		local roleCanBeUpdated = not lessAccurateRoleClient or (self.Options.AutoSetRole and (currentRole == "NONE" or currentRole == "DAMAGER" or roleWasSetByDBM))
 		if roleCanBeUpdated and currentRole ~= role then
 			UnitSetRole("player", role)
 			if lessAccurateRoleClient then
