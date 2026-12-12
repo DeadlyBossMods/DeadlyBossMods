@@ -251,11 +251,12 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 	end
 	local classification = UnitClassification(unit)
 	local isNonElite = classification == "normal" or classification == "rare" or classification == "minus"
+	local level = UnitLevel(unit)
+	local isBossLevel = level == -1
 	local isLieutenant
 	if private.isForever then
-		local level = UnitLevel(unit)
 		--Filter alerts for mobs that are 15 or more levels less than player, to avoid spam when farming low level dungeons
-		if level ~= -1 and level <= private.playerLevel - 15 then
+		if not isBossLevel and level <= private.playerLevel - 15 then
 			if debug then debugCast(unit, "rejected: unit level too low") end
 			return
 		end
@@ -265,9 +266,8 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 		end
 		isLieutenant = not isNonElite
 	else
-		local level = UnitLevel(unit)
 		local playerLevel = private.playerLevel
-		isLieutenant = level == playerLevel + 1 or level == playerLevel + 2 or level == -1
+		isLieutenant = level == playerLevel + 1 or level == playerLevel + 2 or isBossLevel
 		if (level < playerLevel - 3 or level > playerLevel) and not isLieutenant then
 			if debug then debugCast(unit, "rejected: unsupported unit level") end
 			return
@@ -286,7 +286,8 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 	end
 	-- Unfiltered cast events report a soft-targeted unit as softenemy instead of target/nameplate.
 	local softEnemy = unit == "softenemy"
-	if not (permission == true and unit:find("^boss%d+$")) then
+	local bossPriority = private.isForever and isBossLevel
+	if not bossPriority and not (permission == true and unit:find("^boss%d+$")) then
 		if filter == "target" then
 			if unit ~= "target" and not (softEnemy and UnitIsUnit("target", unit)) then
 				if debug then debugCast(unit, "rejected: target-only unit filter") end
@@ -344,15 +345,16 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 		end
 		lastTargetTime, lastTargetKind, lastTargetUnit = now, castKind, unit
 	end
-	local shouldAlert = unitIsTarget or now - (previous[category] or -math.huge) > duration
+	local targetPriority = unitIsTarget or bossPriority
+	local shouldAlert = targetPriority or now - (previous[category] or -math.huge) > duration
 	if not shouldAlert and DBM.Options[optionPrefix .. "ThrottleType"] ~= "sounds" then
 		if debug then debugCast(unit, "rejected: message throttle") end
 		return
 	end
-	if shouldAlert and not unitIsTarget then
+	if shouldAlert and not targetPriority then
 		previous[category] = now
 	end
-	local useSound = shouldAlert and (unitIsTarget or filter ~= "messagesAllSoundsTarget")
+	local useSound = shouldAlert and (targetPriority or filter ~= "messagesAllSoundsTarget")
 	if debug then debugCast(unit, useSound and "warning dispatch: with sound" or "warning dispatch: silent") end
 	DBM:AddSecretGenericWarning(unit, spellID, channel and 3 or isLieutenant and 4 or 2, useSound, DBM.Options[optionPrefix .. "ShowTargets"])
 	if debug then debugCast(unit, "warning dispatch completed") end

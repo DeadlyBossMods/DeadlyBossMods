@@ -50,7 +50,7 @@ local mt = {__index = bossModPrototype}
 ---@field lastKillTime number? Timestamp of the most recent completed combat.
 ---@field lastWipeTime number? Timestamp of the most recent wiped combat.
 ---@field sendMainBossGUID boolean? Used to force enable nameplate timers for main boss
----@field paSounds table<number, number[]>?
+---@field paSounds table<number|string, number[]>?
 ---@field pendingPASoundsByZone table<number, table<integer, table>>?
 ---@field tlCountValue number? Cached encounter timeline countdown highlight duration (5000 or 10000 ms).
 
@@ -1596,7 +1596,7 @@ do
 
 	-- Helper function to register an aura sound for a single spell ID
 	---@param self DBMMod
-	---@param optionId number
+	---@param optionId number|string
 	---@param spellId number
 	---@param media number|string
 	---@param soundType number? UnitAuraSoundTrigger: 0 = added, 1 = applications increased, 2 = removed
@@ -1637,7 +1637,7 @@ do
 	end
 
 	---@param mod DBMMod
-	---@param optionId number
+	---@param optionId number|string
 	---@param auraIds number|number[]
 	---@param media number|string
 	---@param soundType number?
@@ -1654,7 +1654,7 @@ do
 	end
 
 	---@param self DBMMod
-	---@param optionId number
+	---@param optionId number|string
 	local function disableAuraSoundOption(self, optionId)
 		if coTankOptions then
 			unwatchCoTankOption(self, optionId)
@@ -1674,7 +1674,7 @@ do
 	---Function to check valid voice pack sound
 	---@param self DBMMod
 	---@param optionType string "SpecialWarningSound" or "PrivateAuraSound"
-	---@param optionId number
+	---@param optionId number|string
 	---@param voice VPSound voice pack media path
 	---@param voiceVersion number
 	---@param customOption string? Used when event supports hardcoded warnings and needs different option table lookup
@@ -1713,7 +1713,8 @@ do
 	---@param throttleSeconds number? Optional throttle time in seconds to limit sound spam
 	---@param subType paSubTypes? Only subtype 2 permits the global GTFO override.
 	---@param unit string?
-	local function enableAuraSound(mod, auraspellId, voice, voiceVersion, soundType, difficultyVoices, throttleSeconds, subType, unit)
+	---@param optionKey number|string?
+	local function enableAuraSound(mod, auraspellId, voice, voiceVersion, soundType, difficultyVoices, throttleSeconds, subType, unit, optionKey)
 		local optionId
 		if type(auraspellId) == "table" then
 			optionId = auraspellId[1]
@@ -1724,6 +1725,7 @@ do
 			DBM:Debug("Attempting to register aura sound failed due to invalid optionId type for mod " .. mod.id, 2)
 			return
 		end
+		optionKey = optionKey or optionId
 		if C_ChatInfo.InChatMessagingLockdown() then
 			DBM:Debug("Attempting to register aura sound for spell ID " .. optionId .. " failed due to combat restriction. This sound will not be registered.", 2)
 			return
@@ -1733,23 +1735,23 @@ do
 			return
 		end
 		if DBM.Options.DontPlayPrivateAuraSound then return end
-		if optionId and mod.Options["PrivateAuraSound" .. optionId] then
+		if mod.Options["PrivateAuraSound" .. optionKey] then
 			local difficulty = DBM:GetCurrentDifficulty()
 			if difficulty and difficultyVoices and difficultyVoices[difficulty] then
 				voice = difficultyVoices[difficulty]
 			end
 			local overrideSound
 			if subType == 2 and DBM.Options.GTFOOverrideEnabled then
-				local soundId = mod.Options["PrivateAuraSound" .. optionId .. "SWSound"]
+				local soundId = mod.Options["PrivateAuraSound" .. optionKey .. "SWSound"]
 				if type(soundId) == "number" and soundId >= 1 and soundId <= 4 then
 					overrideSound = DBM:GetGTFOOverrideSound()
 				end
 			end
-			local mediaPath = overrideSound or checkValidVPSound(mod, "PrivateAuraSound", optionId, voice, voiceVersion)
+			local mediaPath = overrideSound or checkValidVPSound(mod, "PrivateAuraSound", optionKey, voice, voiceVersion)
 			if DBM:IsNoneValue(mediaPath) then return end--Don't register if media path is none, even if option is enabled
 			if unit == "boss" or unit == "nameplate" then
 				for i = 1, unit == "boss" and 10 or 40 do
-					registerAuraSoundForUnit(mod, optionId, auraspellId, mediaPath, soundType, throttleSeconds, unit .. i)
+					registerAuraSoundForUnit(mod, optionKey, auraspellId, mediaPath, soundType, throttleSeconds, unit .. i)
 				end
 			elseif unit == "cotank" then
 				local first, second
@@ -1761,15 +1763,15 @@ do
 				else
 					coTankPending = true
 				end
-				watchCoTankOption(mod, optionId, first, second)
+				watchCoTankOption(mod, optionKey, first, second)
 				if first then
-					registerAuraSoundForUnit(mod, optionId, auraspellId, mediaPath, soundType, throttleSeconds, first)
+					registerAuraSoundForUnit(mod, optionKey, auraspellId, mediaPath, soundType, throttleSeconds, first)
 				end
 				if second then
-					registerAuraSoundForUnit(mod, optionId, auraspellId, mediaPath, soundType, throttleSeconds, second)
+					registerAuraSoundForUnit(mod, optionKey, auraspellId, mediaPath, soundType, throttleSeconds, second)
 				end
 			else
-				registerAuraSoundForUnit(mod, optionId, auraspellId, mediaPath, soundType, throttleSeconds, unit or "player")
+				registerAuraSoundForUnit(mod, optionKey, auraspellId, mediaPath, soundType, throttleSeconds, unit or "player")
 			end
 		end
 	end
@@ -1782,12 +1784,12 @@ do
 		local zoneEntries = self.pendingPASoundsByZone[mapID]
 		if not zoneEntries then return end
 		for _, entry in ipairs(zoneEntries) do
-			enableAuraSound(self, entry[1], entry[2], entry[3], entry[4], entry[5], entry[6], entry[7], entry[8])
+			enableAuraSound(self, entry[1], entry[2], entry[3], entry[4], entry[5], entry[6], entry[7], entry[8], entry[9])
 		end
 	end
 
 	---Refresh a single currently active aura sound option for this mod using the player's current zone.
-	---@param optionId number
+	---@param optionId number|string
 	---@return boolean refreshed Returns false if the refresh could not be performed safely.
 	function bossModPrototype:RefreshAuraSound(optionId)
 		if C_ChatInfo.InChatMessagingLockdown() then
@@ -1803,9 +1805,9 @@ do
 			return true
 		end
 		for _, entry in ipairs(zoneEntries) do
-			local entryOptionId = type(entry[1]) == "table" and entry[1][1] or entry[1]
+			local entryOptionId = entry[9] or (type(entry[1]) == "table" and entry[1][1] or entry[1])
 			if entryOptionId == optionId then
-				enableAuraSound(self, entry[1], entry[2], entry[3], entry[4], entry[5], entry[6], entry[7], entry[8])
+				enableAuraSound(self, entry[1], entry[2], entry[3], entry[4], entry[5], entry[6], entry[7], entry[8], entry[9])
 			end
 		end
 		return true
@@ -1839,14 +1841,16 @@ do
 			if entries and mod.paSounds then
 				local refreshed = {}
 				for _, entry in ipairs(entries) do
-					---@type number|number[]
 					local auraIds = entry[1]
 					local optionId
-					if type(auraIds) == "table" then
+					if entry[9] then
+						optionId = entry[9]
+					elseif type(auraIds) == "table" then
 						optionId = auraIds[1]
 					else
 						optionId = auraIds
 					end
+					---@cast optionId number|string
 					if entry[7] == 2 and mod.paSounds[optionId] and not refreshed[optionId] then
 						refreshed[optionId] = true
 						mod:RefreshAuraSound(optionId)

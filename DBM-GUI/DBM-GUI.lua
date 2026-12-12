@@ -1405,7 +1405,7 @@ do
 		local isRaid = contentType == "Raid"
 		local panel = parent:CreateNewPanel(frameName or "GenericTrash", frameType or "PARTY", false, L.GenericTrashTitle)
 		local area = panel:CreateArea(L.GenericTrashTitle)
-		area:CreateText(L[prefix .. "Description"], nil, true)
+		area:CreateText(L[prefix .. "Description"] .. (isForever and " " .. L.GenericTrashBossTargetNote or ""), nil, true)
 		local enabledLabel = isForever and (isRaid and L.GenericTrashForeverRaids or L.GenericTrashForeverEnabled) or isRaid and L.GenericTrashRaids or contentType == "Delve" and L.GenericTrashDelves or L.GenericTrashEnabled
 		area:CreateCheckButton(enabledLabel, true, nil, prefix .. "Enabled"):HookScript("OnClick", function() DBM:UpdateGenericTrashOptions() end)
 		if contentType == "Dungeon" and not isForever then
