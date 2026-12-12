@@ -124,7 +124,7 @@ end
 ---@param difficultyVoices table<number, VPSound>? voice pack media path overrides keyed by Blizzard difficulty index; voice remains the fallback
 ---@param throttleSeconds number? minimum seconds between sound plays for this aura; defaults to 3
 ---@param unit string? Defaults to player. "boss" covers boss1-10, "cotank" uses configured co-tank slots, and "nameplate" covers visible nameplate1-40, including friendly nameplates. Nameplates must be enabled. Other values are individual unit tokens.
----@param optionSuffix string? Stable unique suffix for a separate option using the same aura ID; starts with a letter and contains only letters, digits, or underscores.
+---@param optionSuffix string? Stable unique suffix for a separate option using the same aura ID; starts with a letter, contains only letters, digits, or underscores, and must not end in "SWSound".
 function bossModPrototype:AddAuraSoundOption(auraspellId, default, groupSpellId, defaultSound, subType, voice, voiceVersion, soundType, difficultyVoices, throttleSeconds, unit, optionSuffix)
 	if type(subType) == "string" then
 		local shorthandVoiceVersion = type(voice) == "number" and voice or nil
@@ -144,6 +144,10 @@ function bossModPrototype:AddAuraSoundOption(auraspellId, default, groupSpellId,
 	end
 	if optionSuffix ~= nil and (type(optionSuffix) ~= "string" or not optionSuffix:match("^[%a][%w_]*$")) then
 		DBM:Debug("Attempting to add aura sound failed due to invalid option suffix for mod " .. self.id, 2, nil, nil, true)
+		return
+	end
+	if optionSuffix and optionSuffix:match("SWSound$") then
+		DBM:Debug("Attempting to add aura sound failed because option suffix ends in reserved SWSound for mod " .. self.id, 2, nil, nil, true)
 		return
 	end
 	local optionKey = optionSuffix and (optionId .. "_" .. optionSuffix) or optionId
