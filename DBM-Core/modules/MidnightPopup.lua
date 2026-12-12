@@ -80,7 +80,7 @@ function MidnightPopup:ShowMidnightPopup()
 
 	local dropdownText2 = frame:CreateFontString(nil, nil, "GameFontNormal")
 	dropdownText2:SetPoint("TOPLEFT", dropdown1, "BOTTOMLEFT", 0, -20)
-	dropdownText2:SetText(L.MN_WARNIGS_HEADER)
+	dropdownText2:SetText(L.MN_WARNINGS_HEADER)
 
 	local function IsSelected2(index)
 		if index == 1 then

@@ -745,7 +745,7 @@ L.ConfigAreaFooter2					= "모든 역할들의 설정을 검토하는 것을 권
 
 L.Area_receivingOptions				= "수신 설정 (미구현, 향후 구현 예정)"--NYI
 L.NoAnnounceOverride				= "공대장의 알림 강제 적용을 수락하지 않습니다."--NYI
-L.NoTimerOverridee					= "공대장의 타이머 바 강제 적용을 수락하지 않습니다."--NYI
+L.NoTimerOverride				= "공대장의 타이머 바 강제 적용을 수락하지 않습니다."--NYI
 L.ReplaceMyConfigOnOverride			= "경고: 강제 적용시 공대장의 설정이 내 모드 설정을 대체하게 되며 되돌릴 수 없습니다"--NYI
 L.ReceivingFooter					= "공격대 징표와 말풍선 설정이 주변 다른 사람들에게 적용되고 나면 나만 예외로 빠질 수 없습니다"--NYI
 L.ReceivingFooter2					= "이러한 설정을 활성화했을때 내 설정이 의도한 것과 충돌할 경우 당신과 공대장 둘만 조정하면 됩니다"--NYI
@@ -766,7 +766,7 @@ L.EnableWBSharing 					= "길드와 같이 필드 보스 전투를 시작/처치
 
 -- Tab: Frames & Integrations
 L.TabCategory_Frames				= "창 및 통합 기능"
-L.Area_NamelateInfo					= "DBM 이름표 오라 정보"
+L.Area_NameplateInfo					= "DBM 이름표 오라 정보"
 -- Panel: InfoFrame
 L.Panel_InfoFrame					= "정보 창"
 
