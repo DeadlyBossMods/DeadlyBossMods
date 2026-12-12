@@ -753,7 +753,7 @@ L.ConfigAreaFooter2					= "Recommended to consider all roles and do not exclude 
 
 L.Area_receivingOptions				= "Receiving Options (NYI, coming later)"--NYI
 L.NoAnnounceOverride				= "Do not accept announce overrides from raid leaders."--NYI
-L.NoTimerOverridee					= "Do not accept timer overrides from raid leaders."--NYI
+L.NoTimerOverride					= "Do not accept timer overrides from raid leaders."--NYI
 L.ReplaceMyConfigOnOverride			= "WARNING: Perminantly replace my mod configurations with Raid leaders, on override"--NYI
 L.ReceivingFooter					= "Icon and chat bubble option overrides cannot be opted out since these settings affect other players around you"--NYI
 L.ReceivingFooter2					= "If you enable these options, it's between you and RL if your configuration causes conflict with their intent"--NYI
@@ -774,7 +774,7 @@ L.EnableWBSharing 					= "Share when you pull/defeat a world boss with your guil
 
 -- Tab: Frames & Integrations
 L.TabCategory_Frames				= "Frames & Integrations"
-L.Area_NamelateInfo					= "DBM Nameplate Auras Info"
+L.Area_NameplateInfo					= "DBM Nameplate Auras Info"
 -- Panel: InfoFrame
 L.Panel_InfoFrame					= "Infoframe"
 
