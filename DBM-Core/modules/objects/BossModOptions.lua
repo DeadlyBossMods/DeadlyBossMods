@@ -113,7 +113,7 @@ end
 ---|1: Custom subtype for when targetted by the aura spell
 ---|2: Custom subtype for when standing in the aura spell (GTFO)
 ---|3: Custom subtype for lingering debuffs (such as dots, or increased damage taken)
----@param auraspellId number|number[] must match debuff ID(s); if a table, first element is the option key and all IDs share the same sound
+---@param auraspellId number|number[] must match debuff ID(s); if a table, the first ID forms the option key and all IDs share the same sound
 ---@param default SpecFlags|boolean?
 ---@param groupSpellId number? is used if a diff option key is used in all other options with spell (will be quite common)
 ---@param defaultSound acceptedSASounds? is used to set default Special announce sound (1-4) just like regular special announce objects
@@ -124,7 +124,8 @@ end
 ---@param difficultyVoices table<number, VPSound>? voice pack media path overrides keyed by Blizzard difficulty index; voice remains the fallback
 ---@param throttleSeconds number? minimum seconds between sound plays for this aura; defaults to 3
 ---@param unit string? Defaults to player. "boss" covers boss1-10, "cotank" uses configured co-tank slots, and "nameplate" covers visible nameplate1-40, including friendly nameplates. Nameplates must be enabled. Other values are individual unit tokens.
-function bossModPrototype:AddAuraSoundOption(auraspellId, default, groupSpellId, defaultSound, subType, voice, voiceVersion, soundType, difficultyVoices, throttleSeconds, unit)
+---@param optionSuffix string? Stable unique suffix for a separate option using the same aura ID; starts with a letter and contains only letters, digits, or underscores.
+function bossModPrototype:AddAuraSoundOption(auraspellId, default, groupSpellId, defaultSound, subType, voice, voiceVersion, soundType, difficultyVoices, throttleSeconds, unit, optionSuffix)
 	if type(subType) == "string" then
 		local shorthandVoiceVersion = type(voice) == "number" and voice or nil
 		voice = subType
@@ -141,40 +142,46 @@ function bossModPrototype:AddAuraSoundOption(auraspellId, default, groupSpellId,
 		DBM:Debug("Attempting to add aura sound failed due to invalid optionId type for mod " .. self.id, 2, nil, nil, true)
 		return
 	end
-	self.DefaultOptions["PrivateAuraSound" .. optionId] = (default == nil) or default
-	self.DefaultOptions["PrivateAuraSound" .. optionId .. "SWSound"] = defaultSound or 1
+	if optionSuffix ~= nil and (type(optionSuffix) ~= "string" or not optionSuffix:match("^[%a][%w_]*$")) then
+		DBM:Debug("Attempting to add aura sound failed due to invalid option suffix for mod " .. self.id, 2, nil, nil, true)
+		return
+	end
+	local optionKey = optionSuffix and (optionId .. "_" .. optionSuffix) or optionId
+	local optionName = "PrivateAuraSound" .. optionKey
+	self.DefaultOptions[optionName] = (default == nil) or default
+	self.DefaultOptions[optionName .. "SWSound"] = defaultSound or 1
 	if type(default) == "string" then
 		default = self:GetRoleFlagValue(default)
 	end
-	self.Options["PrivateAuraSound" .. optionId] = (default == nil) or default
+	self.Options[optionName] = (default == nil) or default
 	--12.1 and later check, we accept any aura, if it exists
 	if not DBM:DoesSpellExist(optionId) then
 		DBM:Debug("Attempting to add aura sound failed because spell ID " .. optionId .. " does not exist. Check spell ID and try again for mod " .. self.id, 1, nil, nil, true)
 		return
 	end
-	self.Options["PrivateAuraSound" .. optionId .. "SWSound"] = defaultSound or 1
+	self.Options[optionName .. "SWSound"] = defaultSound or 1
 	subType = subType or 0
 	if unit == "boss" then
-		self.localization.options["PrivateAuraSound" .. optionId] = L.AUTO_AURASOUND_BOSS:format(optionId)
+		self.localization.options[optionName] = L.AUTO_AURASOUND_BOSS:format(optionId)
 	elseif unit == "cotank" then
-		self.localization.options["PrivateAuraSound" .. optionId] = L.AUTO_AURASOUND_COTANK:format(optionId)
+		self.localization.options[optionName] = L.AUTO_AURASOUND_COTANK:format(optionId)
 	elseif unit == "nameplate" then
-		self.localization.options["PrivateAuraSound" .. optionId] = L.AUTO_AURASOUND_NAMEPLATE:format(optionId)
+		self.localization.options[optionName] = L.AUTO_AURASOUND_NAMEPLATE:format(optionId)
 	elseif unit and unit ~= "player" then
-		self.localization.options["PrivateAuraSound" .. optionId] = L.AUTO_AURASOUND_UNIT:format(optionId, unit)
+		self.localization.options[optionName] = L.AUTO_AURASOUND_UNIT:format(optionId, unit)
 	elseif subType == 1 then
-		self.localization.options["PrivateAuraSound" .. optionId] = L.AUTO_PRIVATEAURA_OPTION_TARGET_TEXT:format(optionId)
+		self.localization.options[optionName] = L.AUTO_PRIVATEAURA_OPTION_TARGET_TEXT:format(optionId)
 	elseif subType == 2 then
-		self.localization.options["PrivateAuraSound" .. optionId] = L.AUTO_PRIVATEAURA_OPTION_GTFO_TEXT:format(optionId)
+		self.localization.options[optionName] = L.AUTO_PRIVATEAURA_OPTION_GTFO_TEXT:format(optionId)
 	elseif subType == 3 then
-		self.localization.options["PrivateAuraSound" .. optionId] = L.AUTO_PRIVATEAURA_OPTION_POST_TEXT:format(optionId)
+		self.localization.options[optionName] = L.AUTO_PRIVATEAURA_OPTION_POST_TEXT:format(optionId)
 	else
-		self.localization.options["PrivateAuraSound" .. optionId] = L.AUTO_PRIVATEAURA_OPTION_TEXT:format(optionId)
+		self.localization.options[optionName] = L.AUTO_PRIVATEAURA_OPTION_TEXT:format(optionId)
 	end
 --	if not DBM.Options.GroupOptionsExcludePA then
-		self:GroupSpellsPA(groupSpellId or optionId, "PrivateAuraSound" .. optionId)
+		self:GroupSpellsPA(groupSpellId or optionId, optionName)
 --	end
-	self:SetOptionCategory("PrivateAuraSound" .. optionId, "paura", nil, nil, true)
+	self:SetOptionCategory(optionName, "paura", nil, nil, true)
 	-- Store for zone-based registration in Loading's SecondaryLoadCheck, keyed by exact zone IDs captured from SetZone at option registration time.
 	if voice then
 		if self.zones then
@@ -204,7 +211,7 @@ function bossModPrototype:AddAuraSoundOption(auraspellId, default, groupSpellId,
 					if not self.pendingPASoundsByZone then self.pendingPASoundsByZone = {} end
 					for zoneID in pairs(self.zones) do
 						self.pendingPASoundsByZone[zoneID] = self.pendingPASoundsByZone[zoneID] or {}
-						self.pendingPASoundsByZone[zoneID][#self.pendingPASoundsByZone[zoneID] + 1] = {auraspellId, pairedVoice, pairedVoiceVersion, pairedSoundType, difficultyVoices, throttleSeconds, subType, unit}
+						self.pendingPASoundsByZone[zoneID][#self.pendingPASoundsByZone[zoneID] + 1] = {auraspellId, pairedVoice, pairedVoiceVersion, pairedSoundType, difficultyVoices, throttleSeconds, subType, unit, optionKey}
 					end
 				else
 					invalidRegistration = true
