@@ -1086,7 +1086,7 @@ do
 		logPowerBar("UNIT_POWER_BAR_HIDE", uId)
 	end
 
-	local nameplateFrame, targetCastFrame, activeNameplates, nameplateCastEvents, targetCastEventsRegistered
+	local nameplateFrame, targetCastFrame, activeNameplates, nameplateCastEvents, nameplateUnitEvents, targetCastEventsRegistered
 
 	local function logObservedCast(event, uId, _, spellId, sentSpellId)
 		local isChannelBoundary = event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_CHANNEL_STOP"
@@ -1106,11 +1106,9 @@ do
 
 	local function logNameplateEvent(_, event, uId, ...)
 		if not activeNameplates[uId] or UnitLevel(uId) ~= -1 or not UnitCanAttack("player", uId) then return end
-		if event == "UNIT_FLAGS" then
-			local inCombat = private.getInCombat()
-			if #inCombat == 0 then return end
+		if nameplateUnitEvents[event] then
 			if UnitIsUnit(uId, "target") or isDuplicateFocus(uId) then return end
-			module:UNIT_FLAGS(uId)
+			module[event](module, uId, ...)
 			return
 		end
 		if targetCastEventsRegistered[event] and UnitIsUnit(uId, "target") then return end
@@ -1213,8 +1211,18 @@ do
 							end
 						end
 					end
-					if not nameplateFrame:RegisterEvent("UNIT_FLAGS") then
-						DBM:Debug("Failed to register UNIT_FLAGS for nameplates", 1, nil, nil, true, true)
+					nameplateUnitEvents = nameplateUnitEvents or {
+						UNIT_FLAGS = true,
+						UNIT_FACTION = true,
+						UNIT_MODEL_CHANGED = true,
+						UNIT_DISPLAYPOWER = true,
+						UNIT_POWER_BAR_SHOW = true,
+						UNIT_POWER_BAR_HIDE = true,
+					}
+					for event in pairs(nameplateUnitEvents) do
+						if not nameplateFrame:RegisterEvent(event) then
+							DBM:Debug("Failed to register "..event.." for nameplates", 1, nil, nil, true, true)
+						end
 					end
 					self:RegisterShortTermEvents("UNIT_FLAGS target focus", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED")
 					for i = 1, 40 do
