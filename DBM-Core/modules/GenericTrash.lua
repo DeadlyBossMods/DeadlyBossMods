@@ -26,6 +26,7 @@ local lastTargetTime, lastTargetKind, lastTargetUnit
 -- Forever: per-token START/CHANNEL state (true while casting, GetTime() when it stopped) and SUCCEEDED times.
 local castStates, succeededTimes
 
+--[[
 local function debugCast(unit, reason)
 	DBM:Debug("GenericTrash " .. unit .. ": " .. reason, 3, nil, nil, true, true)
 end
@@ -37,6 +38,7 @@ end
 local function debugBarID(castBarID)
 	return DBM:issecretvalue(castBarID) and "secret" or tostring(castBarID)
 end
+]]
 
 local function cancelTimers(timers)
 	for timer in pairs(timers) do
@@ -79,9 +81,9 @@ end
 
 function module:Deactivate()
 	if registered then
-		if private.isForever and DBM.Options.DebugMode then
-			DBM:Debug("GenericTrash: unregistering cast events", 3, nil, nil, true, true)
-		end
+		--if private.isForever and DBM.Options.DebugMode then
+		--	DBM:Debug("GenericTrash: unregistering cast events", 3, nil, nil, true, true)
+		--end
 		self:UnregisterShortTermEvents()
 		registered = false
 	end
@@ -127,9 +129,9 @@ function module:CheckZone()
 			)
 		end
 		registered = true
-		if private.isForever and DBM.Options.DebugMode then
-			DBM:Debug("GenericTrash: registering cast events (" .. optionPrefix .. ")", 3, nil, nil, true, true)
-		end
+		--if private.isForever and DBM.Options.DebugMode then
+		--	DBM:Debug("GenericTrash: registering cast events (" .. optionPrefix .. ")", 3, nil, nil, true, true)
+		--end
 	end
 end
 
@@ -220,33 +222,33 @@ local function resolveFilter(isLieutenant, isNonElite)
 end
 
 function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried)
-	local debug = debugUnit(unit)
-	if debug then
-		debugCast(unit, (succeeded and "succeeded" or channel and "channel" or "cast") .. (retried and " retry received" or " received") .. " (cast bar ID: " .. debugBarID(castBarID) .. ")")
-	end
+	--local debug = debugUnit(unit)
+	--if debug then
+	--	debugCast(unit, (succeeded and "succeeded" or channel and "channel" or "cast") .. (retried and " retry received" or " received") .. " (cast bar ID: " .. debugBarID(castBarID) .. ")")
+	--end
 	if not registered then
-		if debug then debugCast(unit, "rejected: events inactive") end
+		--if debug then debugCast(unit, "rejected: events inactive") end
 		return
 	end
 	if not DBM:IsEnabled() then
-		if debug then debugCast(unit, "rejected: DBM disabled") end
+		--if debug then debugCast(unit, "rejected: DBM disabled") end
 		return
 	end
 	local permission = bossPermission()
-	if debug then debugCast(unit, "boss permission: " .. tostring(permission)) end
+	--if debug then debugCast(unit, "boss permission: " .. tostring(permission)) end
 	if not eligible(permission) then
-		if debug then debugCast(unit, "rejected: zone/options ineligible") end
+		--if debug then debugCast(unit, "rejected: zone/options ineligible") end
 		self:Deactivate()
 		return
 	end
 	if permission == false then
-		if debug then debugCast(unit, "rejected: boss permission denied") end
+		--if debug then debugCast(unit, "rejected: boss permission denied") end
 		return
 	end
 	-- Event unit tokens are public; spell/cast identities may be opaque.
 	-- During enrolled Forever bosses, SUCCEEDED events reaching here with a cast bar had no START/CHANNEL on this token.
 	if succeeded and (DBM:issecretvalue(castBarID) or (not (private.isForever and permission == true) and castBarID ~= nil and castBarID ~= false)) then
-		if debug then debugCast(unit, "rejected: succeeded event has a cast bar ID") end
+		--if debug then debugCast(unit, "rejected: succeeded event has a cast bar ID") end
 		return
 	end
 	local classification = UnitClassification(unit)
@@ -257,11 +259,11 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 	if private.isForever then
 		--Filter alerts for mobs that are 15 or more levels less than player, to avoid spam when farming low level dungeons
 		if not isBossLevel and level <= private.playerLevel - 15 then
-			if debug then debugCast(unit, "rejected: unit level too low") end
+			--if debug then debugCast(unit, "rejected: unit level too low") end
 			return
 		end
 		if not isNonElite and classification ~= "elite" and classification ~= "rareelite" and classification ~= "worldboss" then
-			if debug then debugCast(unit, "rejected: unsupported classification") end
+			--if debug then debugCast(unit, "rejected: unsupported classification") end
 			return
 		end
 		isLieutenant = not isNonElite
@@ -269,19 +271,19 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 		local playerLevel = private.playerLevel
 		isLieutenant = level == playerLevel + 1 or level == playerLevel + 2 or isBossLevel
 		if (level < playerLevel - 3 or level > playerLevel) and not isLieutenant then
-			if debug then debugCast(unit, "rejected: unsupported unit level") end
+			--if debug then debugCast(unit, "rejected: unsupported unit level") end
 			return
 		end
 		-- Raid trash uses standard settings regardless of supported mob level.
 		isLieutenant = isLieutenant and instanceType ~= 3
 		if not isNonElite and classification ~= "elite" and classification ~= "rareelite" then
-			if debug then debugCast(unit, "rejected: unsupported classification") end
+			--if debug then debugCast(unit, "rejected: unsupported classification") end
 			return
 		end
 	end
 	local filter = resolveFilter(isLieutenant, isNonElite)
 	if filter == "off" then
-		if debug then debugCast(unit, "rejected: unit filter off") end
+		--if debug then debugCast(unit, "rejected: unit filter off") end
 		return
 	end
 	-- Unfiltered cast events report a soft-targeted unit as softenemy instead of target/nameplate.
@@ -290,34 +292,34 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 	if not bossPriority and not (permission == true and unit:find("^boss%d+$")) then
 		if filter == "target" then
 			if unit ~= "target" and not (softEnemy and UnitIsUnit("target", unit)) then
-				if debug then debugCast(unit, "rejected: target-only unit filter") end
+				--if debug then debugCast(unit, "rejected: target-only unit filter") end
 				return
 			end
 		elseif not softEnemy and not unit:find("^nameplate") then
-			if debug then debugCast(unit, "rejected: nameplate-only unit filter") end
+			--if debug then debugCast(unit, "rejected: nameplate-only unit filter") end
 			return
 		end
 	end
 	local category = optionPrefix .. (channel and "Channel" or isLieutenant and (private.isForever and "Elite" or "Lieutenant") or "Cast")
 	if not DBM.Options[category] then
-		if debug then debugCast(unit, "rejected: category disabled (" .. category .. ")") end
+		--if debug then debugCast(unit, "rejected: category disabled (" .. category .. ")") end
 		return
 	end
 	if DBM.Options.DontShowBossAnnounces or DBM.Options.HideDBMWarnings then
-		if debug then debugCast(unit, "rejected: global warnings disabled") end
+		--if debug then debugCast(unit, "rejected: global warnings disabled") end
 		return
 	end
 	if not UnitIsEnemy("player", unit) then
-		if debug then debugCast(unit, "rejected: unit is not an enemy") end
+		--if debug then debugCast(unit, "rejected: unit is not an enemy") end
 		return
 	end
 	-- Private core modules do not inherit DBMMod helpers; use its restricted unit-token path.
 	if not bossModPrototype:CheckBossDistance(unit, nil, nil, 48, false, true) then
-		if debug then debugCast(unit, "rejected: range check failed") end
+		--if debug then debugCast(unit, "rejected: range check failed") end
 		return
 	end
 	if not UnitAffectingCombat(unit) then
-		if debug then debugCast(unit, retried and "rejected: unit still not in combat after retry" or "deferred: unit not in combat; queuing retry") end
+		--if debug then debugCast(unit, retried and "rejected: unit still not in combat after retry" or "deferred: unit not in combat; queuing retry") end
 		if not retried then
 			local timer
 			timer = C_Timer.NewTimer(0.05, function()
@@ -340,7 +342,7 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 	if unitIsTarget then
 		-- The target may also arrive as softenemy; suppress the second token's report of the same cast.
 		if lastTargetTime == now and lastTargetKind == castKind and lastTargetUnit ~= unit then
-			if debug then debugCast(unit, "rejected: duplicate target token") end
+			--if debug then debugCast(unit, "rejected: duplicate target token") end
 			return
 		end
 		lastTargetTime, lastTargetKind, lastTargetUnit = now, castKind, unit
@@ -348,16 +350,16 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 	local targetPriority = unitIsTarget or bossPriority
 	local shouldAlert = targetPriority or now - (previous[category] or -math.huge) > duration
 	if not shouldAlert and DBM.Options[optionPrefix .. "ThrottleType"] ~= "sounds" then
-		if debug then debugCast(unit, "rejected: message throttle") end
+		--if debug then debugCast(unit, "rejected: message throttle") end
 		return
 	end
 	if shouldAlert and not targetPriority then
 		previous[category] = now
 	end
 	local useSound = shouldAlert and (targetPriority or filter ~= "messagesAllSoundsTarget")
-	if debug then debugCast(unit, useSound and "warning dispatch: with sound" or "warning dispatch: silent") end
+	--if debug then debugCast(unit, useSound and "warning dispatch: with sound" or "warning dispatch: silent") end
 	DBM:AddSecretGenericWarning(unit, spellID, channel and 3 or isLieutenant and 4 or 2, useSound, DBM.Options[optionPrefix .. "ShowTargets"])
-	if debug then debugCast(unit, "warning dispatch completed") end
+	--if debug then debugCast(unit, "warning dispatch completed") end
 end
 
 -- Track events by token and receipt frame without comparing cast-bar IDs.
@@ -367,7 +369,7 @@ local function beginCast(unit, castBarID)
 	castStates = castStates or {}
 	castStates[unit] = true
 	if succeededTimes and succeededTimes[unit] == now then
-		if debugUnit(unit) then debugCast(unit, "rejected: start follows same-frame succeeded (cast bar ID: " .. debugBarID(castBarID) .. ")") end
+		--if debugUnit(unit) then debugCast(unit, "rejected: start follows same-frame succeeded (cast bar ID: " .. debugBarID(castBarID) .. ")") end
 		return true
 	end
 end
@@ -391,7 +393,7 @@ function module:UNIT_SPELLCAST_SUCCEEDED_UNFILTERED(unit, _, spellID, castBarID)
 		-- STOP can precede SUCCEEDED in the same frame when a cast completes.
 		if state == true or state == now then
 			castStates[unit] = nil
-			if debugUnit(unit) then debugCast(unit, "rejected: succeeded completes a reported cast (cast bar ID: " .. debugBarID(castBarID) .. ")") end
+			--if debugUnit(unit) then debugCast(unit, "rejected: succeeded completes a reported cast (cast bar ID: " .. debugBarID(castBarID) .. ")") end
 			return
 		end
 		succeededTimes = succeededTimes or {}
@@ -406,22 +408,22 @@ function module:UNIT_SPELLCAST_CHANNEL_START_UNFILTERED(unit, _, spellID, castBa
 end
 
 function module:UNIT_SPELLCAST_STOP_UNFILTERED(unit, _, _, castBarID)
-	if debugUnit(unit) and castStates and castStates[unit] == true and bossPermission() == true then
-		debugCast(unit, "stop received (cast bar ID: " .. debugBarID(castBarID) .. ")")
-	end
+	--if debugUnit(unit) and castStates and castStates[unit] == true and bossPermission() == true then
+	--	debugCast(unit, "stop received (cast bar ID: " .. debugBarID(castBarID) .. ")")
+	--end
 	endCast(unit)
 end
 
 function module:UNIT_SPELLCAST_INTERRUPTED_UNFILTERED(unit, _, _, _, castBarID)
-	if debugUnit(unit) and castStates and castStates[unit] == true and bossPermission() == true then
-		debugCast(unit, "interrupted received (cast bar ID: " .. debugBarID(castBarID) .. ")")
-	end
+	--if debugUnit(unit) and castStates and castStates[unit] == true and bossPermission() == true then
+	--	debugCast(unit, "interrupted received (cast bar ID: " .. debugBarID(castBarID) .. ")")
+	--end
 	endCast(unit)
 end
 
 function module:UNIT_SPELLCAST_CHANNEL_STOP_UNFILTERED(unit, _, _, _, castBarID)
-	if debugUnit(unit) and castStates and castStates[unit] == true and bossPermission() == true then
-		debugCast(unit, "channel stop received (cast bar ID: " .. debugBarID(castBarID) .. ")")
-	end
+	--if debugUnit(unit) and castStates and castStates[unit] == true and bossPermission() == true then
+	--	debugCast(unit, "channel stop received (cast bar ID: " .. debugBarID(castBarID) .. ")")
+	--end
 	endCast(unit)
 end
