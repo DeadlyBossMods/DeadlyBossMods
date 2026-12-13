@@ -355,8 +355,8 @@ function timerPrototype:Start(timer, ...)
 			timer = (DBT.Options.VarianceEnabled3 and maxTimer or minTimer) + timer
 		end
 	end
-	if DBM.Options.DebugMode and self.mod.id ~= "TestMod" then
-		self.keep = hasVariance -- keep variance timers for debug purposes
+	if DBM.Options.DebugMode and DBM.Options.DebugLevel == 3 and self.mod.id ~= "TestMod" then
+		self.keep = hasVariance -- keep variance timers for level 3 debugging
 	end
 	if timer and type(timer) ~= "number" then
 		return self:Start(nil, timer, ...) -- first argument is optional!
