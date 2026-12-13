@@ -40,6 +40,7 @@ local mt = {__index = bossModPrototype}
 ---@field isTrashModBossFightAllowed boolean? Used to flag a trash mod that is continue firing events during a boss fight (should be true in all M+ mods)
 ---@field respawnTime number? Time until the boss respawns after ENCOUNTER_END event
 ---@field noStatistics boolean? Used in modules that should not have stats panels such as trash mods
+---@field logsNeeded boolean? Show a contribution link when combat ends.
 ---@field statTypes string?
 ---@field upgradedMPlus boolean? Used to flag a dungeon that used to be a challenge mode in MoP or WoD but has since upgraded to M+
 ---@field onlyHighest boolean?

@@ -2,6 +2,7 @@ if GetLocale() ~= "ruRU" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
+L.LOGS_NEEDED = "Для этого босса нужны журналы, записанные встроенным инструментом захвата журналов DBM. |Haddon:DBM:logsneeded|h|cff3588ff[Узнать, как помочь]|r|h"
 L.DEBUG_LOG_BINARY = "Двоичный шрифт записи"
 L.DEBUG_LOG_TEXT = "Обычный шрифт"
 L.DEBUG_LOG_FONT_ERROR = "Не удалось загрузить двоичный шрифт отладки. Восстановлен обычный шрифт."

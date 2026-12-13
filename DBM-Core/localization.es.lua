@@ -2,6 +2,7 @@ if GetLocale() ~= "esES" and GetLocale() ~= "esMX" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
+L.LOGS_NEEDED = "Se necesitan registros de este jefe capturados con la herramienta de captura de registros integrada de DBM. |Haddon:DBM:logsneeded|h|cff3588ff[Descubre cómo ayudar]|r|h"
 L.DEBUG_LOG_BINARY = "Fuente de captura binaria"
 L.DEBUG_LOG_TEXT = "Fuente legible"
 L.DEBUG_LOG_FONT_ERROR = "No se pudo cargar la fuente binaria de depuración. Se ha restaurado la fuente legible."
