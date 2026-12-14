@@ -86,7 +86,7 @@ DBT.DefaultOptions = {
 	Bar7ForceLarge = true,
 	Bar7CustomInline = true,
 	-- Variance
-	VarianceEnabled2 = wowTOC < 120000 and true or false,
+	VarianceEnabled3 = wowTOC < 120000 and true or false,
 	VarColorR = 1,
 	VarColorG = 1,
 	VarColorB = 1,
@@ -426,7 +426,7 @@ do
 				updateInterval = 0.25
 			elseif obj.enlarged or obj.moving == "move" or obj.moving == "enlarge" then
 				updateInterval = 0.01
-			elseif not obj.isHidden and not obj.paused and (obj.totalTime <= 15 or obj.timer - delta - (DBT.Options.VarianceEnabled2 and obj.hasVariance and obj.varianceDuration or 0) <= (DBT.Options.EnlargeBarTime or 11)) then
+			elseif not obj.isHidden and not obj.paused and (obj.totalTime <= 15 or obj.timer - delta - (DBT.Options.VarianceEnabled3 and obj.hasVariance and obj.varianceDuration or 0) <= (DBT.Options.EnlargeBarTime or 11)) then
 				updateInterval = 0.01
 			else
 				updateInterval = 0.04
@@ -577,7 +577,7 @@ do
 		local varianceMaxTimer, varianceMinTimer, varianceDuration
 		varianceMaxTimer, varianceMinTimer, varianceDuration = parseTimer(timer)
 		if varianceMaxTimer then
-			if DBT.Options.VarianceEnabled2 then
+			if DBT.Options.VarianceEnabled3 then
 				timer = varianceMaxTimer
 			else
 				timer = varianceMinTimer or varianceMaxTimer
@@ -1307,7 +1307,7 @@ function barPrototype:SetVariance()
 	local frame_name = self.frame:GetName()
 	local varianceTex = _G[frame_name.."BarVariance"]
 	local varianceTexBorder = _G[frame_name.."BarVarianceBorder"]
-	if DBT.Options.VarianceEnabled2 and self.hasVariance then
+	if DBT.Options.VarianceEnabled3 and self.hasVariance then
 		local varianceWidth = self.frame:GetWidth() * (self.varianceDuration / self.totalTime)
 		varianceTex:SetWidth(varianceWidth)
 
@@ -1419,9 +1419,9 @@ function barPrototype:Update(elapsed)
 	local hiddenBarTime = barOptions.HiddenBarTime or 60
 	local fillUpBars = isEnlarged and barOptions.FillUpLargeBars or not isEnlarged and barOptions.FillUpBars
 	local ExpandUpwards = isEnlarged and barOptions.ExpandUpwardsLarge or not isEnlarged and barOptions.ExpandUpwards
-	local VarianceEnabled2 = barOptions.VarianceEnabled2
---	local varianceBehaviorZeroMax = VarianceEnabled2 self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMaxTimer"
-	local varianceBehaviorNeg = VarianceEnabled2 and self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMinTimerAndNeg"
+	local VarianceEnabled3 = barOptions.VarianceEnabled3
+--	local varianceBehaviorZeroMax = VarianceEnabled3 self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMaxTimer"
+	local varianceBehaviorNeg = VarianceEnabled3 and self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMinTimerAndNeg"
 	local timerCorrectedNegative = varianceBehaviorNeg and timerLowestValueFromVariance or timerValue
 	local r, g, b
 	local updateNeeded, sortingNeeded = false, false
@@ -1574,14 +1574,14 @@ function barPrototype:Update(elapsed)
 			updateNeeded = true
 		end
 	end
-	if (DBM.Options.fixBlizzApi or barOptions.HideLongBars) and not isHidden and ((barOptions.VarianceEnabled2 and timerLowestValueFromVariance or timerValue) > hiddenBarTime) then
+	if (DBM.Options.fixBlizzApi or barOptions.HideLongBars) and not isHidden and ((barOptions.VarianceEnabled3 and timerLowestValueFromVariance or timerValue) > hiddenBarTime) then
 		self:RemoveFromList()
 		self.isHidden = true
 		self.moving = nil
 		self.enlarged = false
 		self:ResetAnimations()
 		updateNeeded = true
-	elseif isHidden and ((barOptions.VarianceEnabled2 and timerLowestValueFromVariance or timerValue) <= hiddenBarTime) then
+	elseif isHidden and ((barOptions.VarianceEnabled3 and timerLowestValueFromVariance or timerValue) <= hiddenBarTime) then
 		self:RemoveFromList()
 		self.isHidden = nil
 		self.moving = nil
@@ -1590,7 +1590,7 @@ function barPrototype:Update(elapsed)
 		sortingNeeded = true
 		updateNeeded = true
 	--This line looks iffy. isn't this checking if a small bar should enlarge? why is it checking not self.small instead of self.huge?
-	elseif not paused and ((barOptions.VarianceEnabled2 and timerLowestValueFromVariance or timerValue) <= enlargeTime) and not self.small and not isEnlarged and isMoving ~= "enlarge" and enlargeEnabled and not isHidden then
+	elseif not paused and ((barOptions.VarianceEnabled3 and timerLowestValueFromVariance or timerValue) <= enlargeTime) and not self.small and not isEnlarged and isMoving ~= "enlarge" and enlargeEnabled and not isHidden then
 		self:RemoveFromList()
 		self:Enlarge()
 		sortingNeeded = true

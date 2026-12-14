@@ -158,6 +158,7 @@ L.CustomOptions						= "This category contains custom options for an ability or 
 --
 
 -- Panel: Common Trash
+L.GenericTrashBossTargetNote		= "Boss-level enemies (-1) are treated like your target for filtering, sound, and throttling; disabled categories still apply."
 L.GenericTrashForeverDungeonDescription = "Generic cast warnings, enabled by default for dungeon trash of all levels. Boss alerts require an active, enabled boss module explicitly enrolled for generic warnings. Dungeon and raid settings are independent and saved in core profiles. Uses the normal warning sound. Your selected target bypasses throttling."
 L.GenericTrashForeverRaidDescription = "Generic cast warnings, enabled by default for raid trash of all levels. Boss alerts require an active, enabled boss module explicitly enrolled for generic warnings. Dungeon and raid settings are independent and saved in core profiles. Uses the normal warning sound. Your selected target bypasses throttling."
 L.GenericTrashForeverEnabled		= "Enable in all dungeons"

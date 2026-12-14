@@ -6,6 +6,7 @@ if GetLocale() ~= "zhCN" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
+L.LOGS_NEEDED = "需要使用 DBM 内置日志捕获工具记录此首领的日志。|Haddon:DBM:logsneeded|h|cff3588ff[了解如何提供帮助]|r|h"
 L.DEBUG_LOG_BINARY = "二进制截图字体"
 L.DEBUG_LOG_TEXT = "普通可读字体"
 L.DEBUG_LOG_FONT_ERROR = "无法加载二进制调试字体，已恢复普通可读字体。"

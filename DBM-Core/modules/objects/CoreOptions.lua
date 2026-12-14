@@ -59,6 +59,18 @@ local function ResetAuraDurationEmphasizeThreshold(options)
 	end
 end
 
+local function ResetGenericTrashDefaults(options)
+	if not options.GenericTrashDefaultsMigrated_4 then
+		options.GenericTrashRaidCast = false
+		options.GenericTrashRaidThrottleDuration = 4
+		options.GenericTrashForeverDungeonCast = false
+		options.GenericTrashForeverDungeonThrottleDuration = 4
+		options.GenericTrashForeverRaidCast = false
+		options.GenericTrashForeverRaidThrottleDuration = 4
+		options.GenericTrashDefaultsMigrated_4 = true
+	end
+end
+
 DBM.DefaultOptions = {
 	WarningColors = {
 		{r = 0.41, g = 0.80, b = 0.94}, -- Color 1 - #69CCF0 - Turquoise
@@ -199,6 +211,7 @@ DBM.DefaultOptions = {
 	FilterCrowdControl = true,
 	FilterTrashWarnings2 = true,
 	-- Generic trash warnings (core profile).
+	GenericTrashDefaultsMigrated_4 = true,
 	GenericTrashDungeonEnabled = true,
 	GenericTrashDungeonAllDungeons = false,
 	GenericTrashDungeonCast = true,
@@ -211,13 +224,13 @@ DBM.DefaultOptions = {
 	GenericTrashDungeonThrottleType = "both",
 	GenericTrashDungeonThrottleDuration = 3,
 	GenericTrashRaidEnabled = true,
-	GenericTrashRaidCast = true,
+	GenericTrashRaidCast = false,
 	GenericTrashRaidChannel = false,
 	GenericTrashRaidShowTargets = true,
 	GenericTrashRaidStandardFilter = "target",
 	GenericTrashRaidNonEliteFilter = "off",
 	GenericTrashRaidThrottleType = "both",
-	GenericTrashRaidThrottleDuration = 3,
+	GenericTrashRaidThrottleDuration = 4,
 	GenericTrashDelveEnabled = true,
 	GenericTrashDelveCast = true,
 	GenericTrashDelveLieutenant = true,
@@ -230,23 +243,23 @@ DBM.DefaultOptions = {
 	GenericTrashDelveThrottleDuration = 3,
 	-- Forever uses classification, not level, including during boss encounters.
 	GenericTrashForeverDungeonEnabled = true,
-	GenericTrashForeverDungeonCast = true,
+	GenericTrashForeverDungeonCast = false,
 	GenericTrashForeverDungeonElite = true,
 	GenericTrashForeverDungeonChannel = false,
 	GenericTrashForeverDungeonShowTargets = true,
 	GenericTrashForeverDungeonStandardFilter = "target",
 	GenericTrashForeverDungeonEliteFilter = "target",
 	GenericTrashForeverDungeonThrottleType = "both",
-	GenericTrashForeverDungeonThrottleDuration = 3,
+	GenericTrashForeverDungeonThrottleDuration = 4,
 	GenericTrashForeverRaidEnabled = true,
-	GenericTrashForeverRaidCast = true,
+	GenericTrashForeverRaidCast = false,
 	GenericTrashForeverRaidElite = true,
 	GenericTrashForeverRaidChannel = false,
 	GenericTrashForeverRaidShowTargets = true,
 	GenericTrashForeverRaidStandardFilter = "target",
 	GenericTrashForeverRaidEliteFilter = "target",
 	GenericTrashForeverRaidThrottleType = "both",
-	GenericTrashForeverRaidThrottleDuration = 3,
+	GenericTrashForeverRaidThrottleDuration = 4,
 	FilterVoidFormSay2 = false,
 	AutologBosses = false,
 	AdvancedAutologBosses = false,
@@ -450,7 +463,7 @@ DBM.DefaultOptions = {
 	DebugLogMaxSegments = 10,
 	DebugLogOpenMode = "auto",
 	DebugLevel = 1,
-	LogFilterLevel = private.isForever and 3 or 2,
+	LogFilterLevel2 = private.isForever and 3 or 1,
 	DebugSound = true,
 	AutoSetRole = playerClass ~= "DRUID",
 	RoleSpecAlert = true,
@@ -1200,6 +1213,7 @@ do
 		for _, options in pairs(DBM_AllSavedOptions) do
 			RepairAuraIconZoomOption(options)
 			ResetAuraDurationEmphasizeThreshold(options)
+			ResetGenericTrashDefaults(options)
 		end
 		usedProfile = DBM_UsedProfile or usedProfile
 		if not usedProfile or (usedProfile ~= "Default" and not DBM_AllSavedOptions[usedProfile]) then

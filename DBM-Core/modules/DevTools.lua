@@ -49,7 +49,7 @@ do
 	end
 
 	local function getSelectedIndices()
-		return selectedSegment and selectedSegment.indices[DBM.Options.LogFilterLevel]
+		return selectedSegment and selectedSegment.indices[DBM.Options.LogFilterLevel2]
 	end
 
 	local function getVisibleLineCount()
@@ -250,7 +250,7 @@ do
 			local limit = DBM.Options.DebugLogMaxSegments
 			limitButton:SetText(limit == 0 and DBM_CORE_L.DEBUG_LOG_LIMIT_UNLIMITED or DBM_CORE_L.DEBUG_LOG_LIMIT_COUNT:format(limit))
 		end
-		if levelButton then levelButton:SetText(DBM_CORE_L.DEBUG_LOG_LEVEL:format(DBM.Options.LogFilterLevel)) end
+		if levelButton then levelButton:SetText(DBM_CORE_L.DEBUG_LOG_LEVEL:format(DBM.Options.LogFilterLevel2)) end
 		if openingButton then openingButton:SetText(openingLabel(DBM.Options.DebugLogOpenMode)) end
 		if captureButton then
 			local indices = getSelectedIndices()
@@ -366,7 +366,7 @@ do
 	local function openLevelMenu(owner)
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 		local function selectLevel(level)
-			DBM.Options.LogFilterLevel = level
+			DBM.Options.LogFilterLevel2 = level
 			module:OnLogFilterLevelChanged()
 		end
 		if private.isWrath or private.isBCC then
@@ -790,7 +790,7 @@ do
 
 	startCapture = function(segment, automatic)
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
-		local indices = segment.indices[DBM.Options.LogFilterLevel]
+		local indices = segment.indices[DBM.Options.LogFilterLevel2]
 		if #indices == 0 then return end
 		selectedSegment = segment
 		showDebugLog()
@@ -874,7 +874,7 @@ do
 			local indices = currentSegment.indices[level]
 			indices[#indices + 1] = #lines
 		end
-		if debugLogFrame and debugLogFrame:IsShown() and selectedSegment == currentSegment and not captureLog and (logLevel or 1) <= DBM.Options.LogFilterLevel then
+		if debugLogFrame and debugLogFrame:IsShown() and selectedSegment == currentSegment and not captureLog and (logLevel or 1) <= DBM.Options.LogFilterLevel2 then
 			if #getSelectedIndices() == 1 then updateSelection() end
 			refreshDebugLog(wasAtBottom)
 		end
@@ -920,7 +920,7 @@ do
 
 	function module:OnLogFilterLevelChanged()
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
-		appliedLogFilterLevel = DBM.Options.LogFilterLevel
+		appliedLogFilterLevel = DBM.Options.LogFilterLevel2
 		debugLogTopVisibleLine, pageNextIndex = 1, nil
 		updateSelection()
 		refreshDebugLog(false)
@@ -931,7 +931,7 @@ do
 		if captureActive then cancelCapture(DBM_CORE_L.DEBUG_LOG_CAPTURE_INTERRUPTED) end
 		if DBM.Options.DebugMode then
 			pruneSegments()
-			if appliedLogFilterLevel ~= DBM.Options.LogFilterLevel then self:OnLogFilterLevelChanged() end
+			if appliedLogFilterLevel ~= DBM.Options.LogFilterLevel2 then self:OnLogFilterLevelChanged() end
 			if debugLogFrame then
 				autoScreenshotCheck:SetChecked(DBM.Options.DebugLogAutoScreenshot)
 				updateSelection()
@@ -960,16 +960,41 @@ do
 		return uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5"))
 	end
 
+	local function isDuplicateFocus(uId)
+		return C_Secrets.CanCompareUnitTokens(uId, "focus") and not C_Secrets.ShouldUnitComparisonBeSecret(uId, "focus") and UnitIsUnit(uId, "focus")
+	end
+
+	local function unitDetails(uId)
+		local details = " [Level:"..(UnitLevel(uId) or "?").."] [Classification:"..(UnitClassification(uId) or "?").." CanAttack:"..tostring(UnitCanAttack("player", uId)).." Dead:"..tostring(UnitIsDead(uId)).."]"
+		local inCombat = private.getInCombat()
+		if #inCombat > 0 then
+			if C_RestrictedActions and C_RestrictedActions.IsAddOnRestrictionActive and Enum and Enum.AddOnRestrictionType and Enum.AddOnRestrictionType.PvPMatch and C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType.PvPMatch) then
+				return details.." [PowerType:restricted]"
+			end
+			local powerType, powerToken = UnitPowerType(uId)
+			return details.." [PowerType:"..(powerType or "?").."/"..(powerToken or "?").."]"
+		end
+		return details
+	end
+
 	function module:UNIT_TARGETABLE_CHANGED(uId)
 		local inCombat = private.getInCombat()
 		if #inCombat == 0 then return end
-		DBM:Debug("|c00D8B4FEUTC|r fired for "..uId..": "..(UnitName(uId) or "?").." [CanAttack:"..tostring(UnitCanAttack("player", uId)).." IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]", 3, nil, nil, true, true)
+		DBM:Debug("|c00D8B4FEUTC|r fired for "..uId..": "..(UnitName(uId) or "?").." [IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 3, nil, nil, true, true)
 	end
 
 	function module:UNIT_FLAGS(uId)
 		local inCombat = private.getInCombat()
 		if #inCombat == 0 then return end
-		DBM:Debug("|c00D8B4FEUF|r fired for "..uId..": "..(UnitName(uId) or "?").." [CanAttack:"..tostring(UnitCanAttack("player", uId)).." IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]", 3, nil, nil, true, true, 2)
+		if private.isForever and uId == "focus" and UnitIsUnit("focus", "target") then return end
+		DBM:Debug("|c00D8B4FEUF|r fired for "..uId..": "..(UnitName(uId) or "?").." [IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 3, nil, nil, true, true)
+	end
+
+	function module:UNIT_COMBAT(uId, action, flagText, amount, schoolMask)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
+		if private.isForever and uId == "focus" and UnitIsUnit("focus", "target") then return end
+		DBM:Debug(string.format("|c00D8B4FEUNIT_COMBAT|r fired for %s: %s [Action:%s FlagText:%s Amount:%s SchoolMask:%s]%s", uId, UnitName(uId) or "?", action, flagText, amount, schoolMask, unitDetails(uId)), 3, nil, nil, true, true, 3)
 	end
 
 	function module:INSTANCE_ENCOUNTER_ENGAGE_UNIT()
@@ -980,7 +1005,7 @@ do
 			local unit = bossUnits[i]
 			if UnitExists(unit) then
 				hasBossUnits = true
-				DBM:Debug("|c00D8B4FEIEEU|r fired for "..unit..": "..(UnitName(unit) or "?").." ("..(UnitGUID(unit) or "?")..") [CanAttack:"..tostring(UnitCanAttack("player", unit)).." IsFriend:"..tostring(UnitIsFriend("player", unit)).." Exists:"..tostring(UnitExists(unit)).." IsVisible:"..tostring(UnitIsVisible(unit)).."]", 3, nil, nil, true, true)
+				DBM:Debug("|c00D8B4FEIEEU|r fired for "..unit..": "..(UnitName(unit) or "?").." ("..(UnitGUID(unit) or "?")..") [IsFriend:"..tostring(UnitIsFriend("player", unit)).." Exists:"..tostring(UnitExists(unit)).." IsVisible:"..tostring(UnitIsVisible(unit)).."]"..unitDetails(unit), 3, nil, nil, true, true)
 			end
 		end
 		if not hasBossUnits then
@@ -991,49 +1016,73 @@ do
 	function module:UNIT_SPELLCAST_START(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId) or "?"
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_START|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 4, nil, nil, true, true, 3)
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_START|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 4, nil, nil, true, true, 2)
 	end
 	function module:UNIT_SPELLCAST_STOP(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId) or "?"
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_STOP|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 4, nil, nil, true, true, 3)
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_STOP|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 4, nil, nil, true, true, 2)
 	end
 
 	function module:UNIT_SPELLCAST_SUCCEEDED(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
+		if private.isForever and uId == "focus" and UnitIsUnit("focus", "target") then return end
 		local spellName = DBM:GetSpellName(spellId) or "?"
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_SUCCEEDED|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 4, nil, nil, true, true, 3)
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_SUCCEEDED|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 4, nil, nil, true, true, 2)
 	end
 
 	function module:UNIT_SPELLCAST_CHANNEL_START(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId) or "?"
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_START|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 3, nil, nil, true, true, uId == "target" and 3 or 2)
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_START|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 3, nil, nil, true, true, uId == "target" and 2 or 1)
 	end
 
 	function module:UNIT_SPELLCAST_CHANNEL_STOP(uId, _, spellId)
 		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId) or "?"
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_STOP|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:"..UnitLevel(uId).."]", 3, nil, nil, true, true, uId == "target" and 3 or 2)
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_STOP|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 3, nil, nil, true, true, uId == "target" and 2 or 1)
+	end
+
+	local function logInterruptibility(event, uId)
+		if isDuplicateTarget(uId) then return end
+		if private.isForever and uId == "focus" and UnitIsUnit("focus", "target") then return end
+		DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?")..unitDetails(uId), 3, nil, nil, true, true, 2)
+	end
+
+	function module:UNIT_SPELLCAST_INTERRUPTIBLE(uId)
+		logInterruptibility("UNIT_SPELLCAST_INTERRUPTIBLE", uId)
+	end
+
+	function module:UNIT_SPELLCAST_NOT_INTERRUPTIBLE(uId)
+		logInterruptibility("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", uId)
 	end
 
 	function module:UNIT_FACTION(uId)
 		local inCombat = private.getInCombat()
 		if #inCombat == 0 then return end
 		if isDuplicateTarget(uId) then return end
-		DBM:Debug("|c00D8B4FEUNIT_FACTION|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [CanAttack:"..tostring(UnitCanAttack("player", uId)).." IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]", 2, nil, nil, true, true, uId == "target" and 3 or 2)
+		DBM:Debug("|c00D8B4FEUNIT_FACTION|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 2, nil, nil, true, true, 2)
 	end
 
 	function module:UNIT_MODEL_CHANGED(uId)
 		local inCombat = private.getInCombat()
 		if #inCombat == 0 then return end
 		if isDuplicateTarget(uId) then return end
-		DBM:Debug("|c00D8B4FEUNIT_MODEL_CHANGED|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [CanAttack:"..tostring(UnitCanAttack("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).." Level:"..UnitLevel(uId).."]", 2, nil, nil, true, true, uId == "target" and 3 or 2)
+		DBM:Debug("|c00D8B4FEUNIT_MODEL_CHANGED|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 2, nil, nil, true, true, 2)
+	end
+
+	function module:UNIT_DISPLAYPOWER(uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
+		if isDuplicateTarget(uId) then return end
+		DBM:Debug("|c00D8B4FEUNIT_DISPLAYPOWER|r fired for "..uId..": "..(UnitName(uId) or "?")..unitDetails(uId), 2, nil, nil, true, true, 2)
 	end
 
 	local function logPowerBar(event, uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
 		if isDuplicateTarget(uId) then return end
-		DBM:Debug("|c00D8B4FE"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [BarID:"..UnitPowerBarID(uId).." AltPower:"..UnitPower(uId, 10).."/"..UnitPowerMax(uId, 10).."]", 3, nil, nil, true, true, 3)
+		DBM:Debug("|c00D8B4FE"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [BarID:"..UnitPowerBarID(uId).." AltPower:"..UnitPower(uId, 10).."/"..UnitPowerMax(uId, 10).."]", 3, nil, nil, true, true, 2)
 	end
 
 	function module:UNIT_POWER_BAR_SHOW(uId)
@@ -1044,41 +1093,52 @@ do
 		logPowerBar("UNIT_POWER_BAR_HIDE", uId)
 	end
 
-	local nameplateFrames, activeNameplates, nameplateCastEvents
+	local nameplateFrame, targetCastFrame, activeNameplates, nameplateCastEvents, nameplateUnitEvents, targetCastEventsRegistered
 
-	local function logNameplateCast(_, event, uId, _, spellId, sentSpellId)
-		if UnitLevel(uId) ~= -1 or not UnitCanAttack("player", uId) then return end
+	local function logObservedCast(event, uId, _, spellId, sentSpellId)
 		local isChannelBoundary = event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_CHANNEL_STOP"
 		if event == "UNIT_SPELLCAST_INTERRUPTIBLE" or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" then
-			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").." [Level:-1]", 4, nil, nil, true, true, 3)
+			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?")..unitDetails(uId), 4, nil, nil, true, true, 2)
 		else
 			if event == "UNIT_SPELLCAST_SENT" then spellId = sentSpellId end
 			local spellName = DBM:GetSpellName(spellId) or "?"
-			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..") [Level:-1]", isChannelBoundary and 3 or 4, nil, nil, true, true, isChannelBoundary and 2 or 3)
+			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), isChannelBoundary and 3 or 4, nil, nil, true, true, isChannelBoundary and 1 or 2)
 		end
 	end
 
-	function module:NAME_PLATE_UNIT_ADDED(uId)
-		if activeNameplates[uId] then return end
-		local frame = nameplateFrames[uId]
-		if not frame then
-			frame = CreateFrame("Frame")
-			frame:SetScript("OnEvent", logNameplateCast)
-			nameplateFrames[uId] = frame
+	local function logTargetCast(_, event, uId, ...)
+		if UnitLevel(uId) ~= -1 or not UnitCanAttack("player", uId) then return end
+		logObservedCast(event, uId, ...)
+	end
+
+	local function logNameplateEvent(_, event, uId, ...)
+		if not activeNameplates[uId] or UnitLevel(uId) ~= -1 or not UnitCanAttack("player", uId) then return end
+		if nameplateUnitEvents[event] then
+			if UnitIsUnit(uId, "target") or isDuplicateFocus(uId) then return end
+			module[event](module, uId, ...)
+			return
 		end
-		for i = 1, #nameplateCastEvents do
-			local event = nameplateCastEvents[i]
-			if not frame:RegisterUnitEvent(event, uId) then
-				DBM:Debug("Failed to register "..event.." for "..uId, 1, nil, nil, true, true)
-			end
-		end
+		if targetCastEventsRegistered[event] and UnitIsUnit(uId, "target") then return end
+		if (event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_INTERRUPTIBLE" or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE") and isDuplicateFocus(uId) then return end
+		logObservedCast(event, uId, ...)
+	end
+
+	local function logNameplateChange(event, uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
+		local details = UnitExists(uId) and (": "..(UnitName(uId) or "?")..unitDetails(uId)) or ": unit unavailable"
+		DBM:Debug("|c00D8B4FE"..event.."|r fired for "..uId..details, 3, nil, nil, true, true, 3)
+	end
+
+	function module:NAME_PLATE_UNIT_ADDED(uId, initializing)
+		if not initializing then logNameplateChange("NAME_PLATE_UNIT_ADDED", uId) end
+		if not private.isForever then return end
 		activeNameplates[uId] = true
 	end
 
 	function module:NAME_PLATE_UNIT_REMOVED(uId)
-		if not activeNameplates[uId] then return end
-		nameplateFrames[uId]:UnregisterAllEvents()
-		activeNameplates[uId] = nil
+		logNameplateChange("NAME_PLATE_UNIT_REMOVED", uId)
+		if activeNameplates then activeNameplates[uId] = nil end
 	end
 
 	--Spammy events that core doesn't otherwise need are now dynamically registered/unregistered based on whether or not user is actually debugging
@@ -1086,8 +1146,9 @@ do
 		if DBM.Options.DebugMode then
 			if eventsRegistered then
 				self:UnregisterShortTermEvents()
-				if activeNameplates then
-					for uId in pairs(activeNameplates) do self:NAME_PLATE_UNIT_REMOVED(uId) end
+				if nameplateFrame then
+					nameplateFrame:UnregisterAllEvents()
+					targetCastFrame:UnregisterAllEvents()
 				end
 				eventsRegistered = false
 			end
@@ -1098,26 +1159,45 @@ do
 					"UNIT_SPELLCAST_SUCCEEDED boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_SPELLCAST_CHANNEL_START boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_SPELLCAST_CHANNEL_STOP boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_SPELLCAST_INTERRUPTIBLE boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_SPELLCAST_NOT_INTERRUPTIBLE boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_FACTION boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_MODEL_CHANGED boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_DISPLAYPOWER boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_POWER_BAR_SHOW boss1 boss2 boss3 boss4 boss5 target player",
 					"UNIT_POWER_BAR_HIDE boss1 boss2 boss3 boss4 boss5 target player",
 					"INSTANCE_ENCOUNTER_ENGAGE_UNIT",
+					"NAME_PLATE_UNIT_ADDED",
+					"NAME_PLATE_UNIT_REMOVED",
 					"UNIT_TARGETABLE_CHANGED",
-					"UNIT_FLAGS boss1 boss2 boss3 boss4 boss5"
+					"UNIT_FLAGS boss1 boss2 boss3 boss4 boss5",
+					"UNIT_COMBAT boss1 boss2 boss3 boss4 boss5"
 				)
 			else--No Boss unit Ids in classic, register backups
 				self:RegisterShortTermEvents(
 					"UNIT_SPELLCAST_SUCCEEDED target focus",
+					"UNIT_SPELLCAST_INTERRUPTIBLE target focus",
+					"UNIT_SPELLCAST_NOT_INTERRUPTIBLE target focus",
 					"UNIT_FACTION target focus",
 					"UNIT_MODEL_CHANGED target focus",
+					"UNIT_DISPLAYPOWER target focus",
 					"UNIT_POWER_BAR_SHOW target focus player",
 					"UNIT_POWER_BAR_HIDE target focus player",
 					"UNIT_TARGETABLE_CHANGED"
 				)
 				if private.isForever then
-					nameplateFrames = nameplateFrames or {}
-					activeNameplates = activeNameplates or {}
+					if not nameplateFrame then
+						nameplateFrame = CreateFrame("Frame")
+						nameplateFrame:SetScript("OnEvent", logNameplateEvent)
+						targetCastFrame = CreateFrame("Frame")
+						targetCastFrame:SetScript("OnEvent", logTargetCast)
+					end
+					activeNameplates = {}
+					targetCastEventsRegistered = {
+						UNIT_SPELLCAST_SUCCEEDED = true,
+						UNIT_SPELLCAST_INTERRUPTIBLE = true,
+						UNIT_SPELLCAST_NOT_INTERRUPTIBLE = true,
+					}
 					nameplateCastEvents = nameplateCastEvents or {
 						"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_SUCCEEDED",
 						"UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_CHANNEL_UPDATE",
@@ -1126,10 +1206,37 @@ do
 						"UNIT_SPELLCAST_EMPOWER_START", "UNIT_SPELLCAST_EMPOWER_STOP", "UNIT_SPELLCAST_EMPOWER_UPDATE",
 						"UNIT_SPELLCAST_RETICLE_CLEAR", "UNIT_SPELLCAST_RETICLE_TARGET", "UNIT_SPELLCAST_SENT",
 					}
-					self:RegisterShortTermEvents("NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED")
+					for i = 1, #nameplateCastEvents do
+						local event = nameplateCastEvents[i]
+						if not nameplateFrame:RegisterEvent(event) then
+							DBM:Debug("Failed to register "..event.." for nameplates", 1, nil, nil, true, true)
+						end
+						if not targetCastEventsRegistered[event] then
+							if targetCastFrame:RegisterUnitEvent(event, "target") then
+								targetCastEventsRegistered[event] = true
+							else
+								DBM:Debug("Failed to register "..event.." for target", 1, nil, nil, true, true)
+							end
+						end
+					end
+					nameplateUnitEvents = nameplateUnitEvents or {
+						UNIT_FLAGS = true,
+						UNIT_COMBAT = true,
+						UNIT_FACTION = true,
+						UNIT_MODEL_CHANGED = true,
+						UNIT_DISPLAYPOWER = true,
+						UNIT_POWER_BAR_SHOW = true,
+						UNIT_POWER_BAR_HIDE = true,
+					}
+					for event in pairs(nameplateUnitEvents) do
+						if not nameplateFrame:RegisterEvent(event) then
+							DBM:Debug("Failed to register "..event.." for nameplates", 1, nil, nil, true, true)
+						end
+					end
+					self:RegisterShortTermEvents("UNIT_FLAGS target focus", "UNIT_COMBAT target focus", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED")
 					for i = 1, 40 do
 						local uId = "nameplate"..i
-						if UnitExists(uId) then self:NAME_PLATE_UNIT_ADDED(uId) end
+						if UnitExists(uId) then self:NAME_PLATE_UNIT_ADDED(uId, true) end
 					end
 				end
 			end
@@ -1137,8 +1244,11 @@ do
 		elseif eventsRegistered then
 			eventsRegistered = false
 			self:UnregisterShortTermEvents()
-			if activeNameplates then
-				for uId in pairs(activeNameplates) do self:NAME_PLATE_UNIT_REMOVED(uId) end
+			if nameplateFrame then
+				nameplateFrame:UnregisterAllEvents()
+				targetCastFrame:UnregisterAllEvents()
+				activeNameplates = nil
+				targetCastEventsRegistered = nil
 			end
 		end
 		self:UpdateDebugLogStateFromDebugMode()
@@ -1162,7 +1272,7 @@ do
 			DBM:FireEvent("DBM_Debug", text, level)
 		end
 		if not DBM.Options or not DBM.Options.DebugMode then return end
-		if combatFiltered and InCombatLockdown() then return end
+		if combatFiltered and (InCombatLockdown() or #private.getInCombat() > 0) then return end
 		if (level or 1) <= DBM.Options.DebugLevel then
 			local frame = _G[tostring(DBM.Options.ChatFrame)]
 			frame = frame and frame:IsShown() and frame or DEFAULT_CHAT_FRAME

@@ -1250,6 +1250,9 @@ do
 			local usedDifficultyModifier = mod.engagedDiffModifier or difficulties.difficultyModifier or 0
 			local name = mod.combatInfo.name
 			local modId = mod.combatInfo.eId or mod.id
+			if mod.logsNeeded then
+				self:AddMsg(L.LOGS_NEEDED, nil, true)
+			end
 			if wipe and mod.stats and not mod.noStatistics then
 				mod.lastWipeTime = GetTime()
 				--Fix for "attempt to perform arithmetic on field 'pull' (a nil value)" (which was actually caused by stats being nil, so we never did getTime on pull, fixing one SHOULD fix the other)
