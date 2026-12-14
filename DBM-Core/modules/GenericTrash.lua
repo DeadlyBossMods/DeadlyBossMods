@@ -251,6 +251,8 @@ function module:HandleCast(unit, spellID, channel, castBarID, succeeded, retried
 		--if debug then debugCast(unit, "rejected: succeeded event has a cast bar ID") end
 		return
 	end
+	-- Unfiltered events may include compound tokens whose comparisons are secret.
+	if unit ~= "target" and unit ~= "softenemy" and not unit:find("^nameplate%d+$") and not unit:find("^boss%d+$") then return end
 	local classification = UnitClassification(unit)
 	local isNonElite = classification == "normal" or classification == "rare" or classification == "minus"
 	local level = UnitLevel(unit)
