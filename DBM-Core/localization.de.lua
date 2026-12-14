@@ -246,6 +246,7 @@ L.PIZZA_CONFIRM_IGNORE			= "Willst du wirklich DBM-Timer von %s für diese Sitzu
 L.PIZZA_ERROR_USAGE				= "Benutzung: /dbm [broadcast] timer <Sekunden> <Text>. <Sekunden> muss größer als 1 sein."
 
 L.MINIMAP_TOOLTIP_FOOTER		= "Shift gedrückt halten und Ziehen zum Bewegen"
+L.DEVELOPER_TOOLTIP			= "DBM-Entwickler"
 
 L.RANGE_TEST_READY			= "Gegenstandsreichweitentest (%s): Daten für %d Gegenstände werden angefordert. Behalte die Einheit ausgewählt und bleibe außerhalb des Kampfes."
 L.RANGE_TEST_INVALID		= "Der Gegenstandsreichweitentest benötigt eine lebende, sichtbare freundliche oder feindliche Einheit und muss außerhalb des Kampfes ausgeführt werden."

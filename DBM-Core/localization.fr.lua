@@ -255,6 +255,7 @@ L.PIZZA_CONFIRM_IGNORE			= "Voulez-vous réellement ignorer les délais " .. L.D
 L.PIZZA_ERROR_USAGE				= "Utilisation: /dbm [broadcast] timer <durée> <texte>"
 
 L.MINIMAP_TOOLTIP_FOOTER		= "Maintenez Maj et glissez pour déplacer"
+L.DEVELOPER_TOOLTIP			= "Développeur de DBM"
 
 L.RANGE_TEST_READY				= "Test de portée des objets (%s) : demande des données de %d objets. Gardez l'unité sélectionnée et restez hors combat."
 L.RANGE_TEST_INVALID			= "Le test de portée des objets nécessite une unité amicale ou hostile vivante et visible, et doit être exécuté hors combat."

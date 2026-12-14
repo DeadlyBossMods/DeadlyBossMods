@@ -270,6 +270,7 @@ L.PIZZA_ERROR_USAGE		= "Uso: /dbm [broadcast] timer <time> <text>"
 
 L.MINIMAP_TOOLTIP_HEADER	= L.DEADLY_BOSS_MODS -- (Identico all'Inglese)
 L.MINIMAP_TOOLTIP_FOOTER	= "Tieni premuto Shift per trascinare liberamente"
+L.DEVELOPER_TOOLTIP		= "Sviluppatore di DBM"
 
 L.RANGE_TEST_READY				= "Test della portata degli oggetti (%s): richiesta dei dati per %d oggetti. Mantieni l'unità selezionata e resta fuori dal combattimento."
 L.RANGE_TEST_INVALID			= "Il test della portata degli oggetti richiede un'unità amichevole o ostile viva e visibile e deve essere eseguito fuori dal combattimento."

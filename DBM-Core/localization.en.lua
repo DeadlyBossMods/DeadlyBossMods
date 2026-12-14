@@ -264,6 +264,7 @@ L.PIZZA_ERROR_USAGE						= "Usage: /dbm [broadcast] timer <time> <text>. <time> 
 
 L.MINIMAP_TOOLTIP_HEADER				= L.DEADLY_BOSS_MODS --Technically redundant -- OPTIONAL
 L.MINIMAP_TOOLTIP_FOOTER				= "Hold shift and drag to move"
+L.DEVELOPER_TOOLTIP					= "DBM Developer"
 
 L.RANGE_TEST_READY						= "Item range test (%s): requesting data for %d items. Keep the unit selected and stay out of combat."
 L.RANGE_TEST_INVALID					= "Item range test requires a living, visible friendly or hostile unit and must run out of combat."

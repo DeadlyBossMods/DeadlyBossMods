@@ -257,6 +257,7 @@ L.PIZZA_ERROR_USAGE				= "Uso: /dbm [broadcast] timer <seg> <texto>. <seg> debe 
 
 L.MINIMAP_TOOLTIP_HEADER		= L.DEADLY_BOSS_MODS
 L.MINIMAP_TOOLTIP_FOOTER		= "Mantén Mayús y arrastra para mover"
+L.DEVELOPER_TOOLTIP			= "Desarrollador de DBM"
 
 L.RANGE_TEST_READY				= "Prueba de alcance de objetos (%s): solicitando datos de %d objetos. Mantén la unidad seleccionada y permanece fuera de combate."
 L.RANGE_TEST_INVALID			= "La prueba de alcance de objetos requiere una unidad amistosa u hostil viva y visible, y debe ejecutarse fuera de combate."

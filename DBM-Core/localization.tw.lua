@@ -259,6 +259,7 @@ L.PIZZA_ERROR_USAGE				= "命令：/dbm [broadcast] timer <時間（秒）> <文
 
 --L.MINIMAP_TOOLTIP_HEADER				= L.DEADLY_BOSS_MODS --Technically redundant
 L.MINIMAP_TOOLTIP_FOOTER		= "按下Shift並拖曳即可移動"
+L.DEVELOPER_TOOLTIP			= "DBM 開發者"
 
 L.RANGE_TEST_READY				= "物品距離測試（%s）：正在請求 %d 件物品的資料。請保持選取該單位，並保持脫離戰鬥。"
 L.RANGE_TEST_INVALID			= "物品距離測試需要一個存活且可見的友方或敵方單位，且必須在非戰鬥狀態下執行。"

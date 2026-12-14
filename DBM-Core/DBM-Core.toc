@@ -96,6 +96,7 @@ modules\Loading.lua
 modules\Commands.lua
 modules\Hyperlinks.lua
 modules\MinimapButton.lua
+modules\DeveloperTooltip.lua
 modules\MidnightPopup.lua [AllowLoadGameType standard]
 modules\Notes.lua
 modules\objects\Sounds.lua

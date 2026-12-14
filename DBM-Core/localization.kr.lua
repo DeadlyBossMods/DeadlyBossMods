@@ -251,6 +251,7 @@ L.PIZZA_CONFIRM_IGNORE			= "정말 %s의 " .. L.DBM .. " 타이머를 차단하�
 L.PIZZA_ERROR_USAGE				= "사용법: /dbm [broadcast] timer <시간> <텍스트>. <시간>은 3초 이상이어야 합니다."
 
 L.MINIMAP_TOOLTIP_FOOTER		= "쉬프트 누르고 드래그로 이동"
+L.DEVELOPER_TOOLTIP			= "DBM 개발자"
 
 L.RANGE_TEST_READY			= "아이템 거리 테스트 (%s): 아이템 %d개의 데이터를 요청합니다. 선택한 유닛을 유지하고 전투에 들어가지 마세요."
 L.RANGE_TEST_INVALID		= "아이템 거리 테스트에는 살아 있고 화면에 보이는 우호적 또는 적대적 유닛이 필요하며, 비전투 상태에서 실행해야 합니다."

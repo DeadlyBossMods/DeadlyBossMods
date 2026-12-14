@@ -261,6 +261,7 @@ L.PIZZA_ERROR_USAGE					= "Использование: /dbm [broadcast] timer <�
 
 --L.MINIMAP_TOOLTIP_HEADER (Same as English locales)
 L.MINIMAP_TOOLTIP_FOOTER			= "[Shift+ЛКМ] - переместить значок " .. L.DBM
+L.DEVELOPER_TOOLTIP				= "Разработчик DBM"
 
 L.RANGE_TEST_READY					= "Тест дальности предметов (%s): запрашиваются данные для %d предметов. Держите выбранную цель и оставайтесь вне боя."
 L.RANGE_TEST_INVALID				= "Для теста дальности предметов нужна живая и видимая дружественная или враждебная цель. Тест должен выполняться вне боя."
