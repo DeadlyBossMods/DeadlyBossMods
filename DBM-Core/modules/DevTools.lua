@@ -990,6 +990,13 @@ do
 		DBM:Debug("|c00D8B4FEUF|r fired for "..uId..": "..(UnitName(uId) or "?").." [IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 3, nil, nil, true, true)
 	end
 
+	function module:UNIT_COMBAT(uId, action, flagText, amount, schoolMask)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
+		if private.isForever and uId == "focus" and UnitIsUnit("focus", "target") then return end
+		DBM:Debug(string.format("|c00D8B4FEUNIT_COMBAT|r fired for %s: %s [Action:%s FlagText:%s Amount:%s SchoolMask:%s]%s", uId, UnitName(uId) or "?", action, flagText, amount, schoolMask, unitDetails(uId)), 3, nil, nil, true, true, 3)
+	end
+
 	function module:INSTANCE_ENCOUNTER_ENGAGE_UNIT()
 		local inCombat = private.getInCombat()
 		if #inCombat == 0 then return end
@@ -1163,7 +1170,8 @@ do
 					"NAME_PLATE_UNIT_ADDED",
 					"NAME_PLATE_UNIT_REMOVED",
 					"UNIT_TARGETABLE_CHANGED",
-					"UNIT_FLAGS boss1 boss2 boss3 boss4 boss5"
+					"UNIT_FLAGS boss1 boss2 boss3 boss4 boss5",
+					"UNIT_COMBAT boss1 boss2 boss3 boss4 boss5"
 				)
 			else--No Boss unit Ids in classic, register backups
 				self:RegisterShortTermEvents(
@@ -1213,6 +1221,7 @@ do
 					end
 					nameplateUnitEvents = nameplateUnitEvents or {
 						UNIT_FLAGS = true,
+						UNIT_COMBAT = true,
 						UNIT_FACTION = true,
 						UNIT_MODEL_CHANGED = true,
 						UNIT_DISPLAYPOWER = true,
@@ -1224,7 +1233,7 @@ do
 							DBM:Debug("Failed to register "..event.." for nameplates", 1, nil, nil, true, true)
 						end
 					end
-					self:RegisterShortTermEvents("UNIT_FLAGS target focus", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED")
+					self:RegisterShortTermEvents("UNIT_FLAGS target focus", "UNIT_COMBAT target focus", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED")
 					for i = 1, 40 do
 						local uId = "nameplate"..i
 						if UnitExists(uId) then self:NAME_PLATE_UNIT_ADDED(uId, true) end
