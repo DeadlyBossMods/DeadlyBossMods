@@ -1390,6 +1390,7 @@ do
 
 	local currentSeasons = {}
 	local seasonCategory, seasonCategoryTab, seasonProfileText
+	local genericTrashCategory
 	local expansions = {"CLASSIC", "BC", "WOTLK", "CATA", "MOP", "WOD", "LEG", "BFA", "SHADOWLANDS", "DRAGONFLIGHT", "WARWITHIN", "MIDNIGHT"}
 
 	local function getAddonCategoryName(addon)
@@ -1399,11 +1400,11 @@ do
 		return _G["EXPANSION_NAME" .. (tIndexOf(expansions, addon.category:upper()) or 99) - 1] or addon.name or addon.modId
 	end
 
-	local function createGenericTrashPanel(parent, contentType, frameType, frameName)
+	local function createGenericTrashPanel(parent, contentType, displayName)
 		local isForever = DBM:IsForever()
 		local prefix = "GenericTrash" .. (isForever and "Forever" or "") .. contentType
 		local isRaid = contentType == "Raid"
-		local panel = parent:CreateNewPanel(frameName or "GenericTrash", frameType or "PARTY", false, L.GenericTrashTitle)
+		local panel = parent:CreateNewPanel("GenericTrash" .. contentType, "option", false, displayName)
 		local area = panel:CreateArea(L.GenericTrashTitle)
 		area:CreateText(L[prefix .. "Description"] .. (isForever and " " .. L.GenericTrashBossTargetNote or ""), nil, true)
 		local enabledLabel = isForever and (isRaid and L.GenericTrashForeverRaids or L.GenericTrashForeverEnabled) or isRaid and L.GenericTrashRaids or contentType == "Delve" and L.GenericTrashDelves or L.GenericTrashEnabled
@@ -1510,10 +1511,7 @@ do
 			---@diagnostic disable-next-line: inject-field
 			seasonCategory.frame.isLoaded = true
 		end
-		if DBM:IsRetail() and not currentSeasons.GenericTrash then
-			currentSeasons.GenericTrash = createGenericTrashPanel(seasonCategory, "Dungeon")
-		end
-		local hasAnyMod = currentSeasons.GenericTrash ~= nil
+		local hasAnyMod = false
 		local categoryNames, seenCategories = {}, {}
 		for _, challengeMap in ipairs(C_ChallengeMode.GetMapTable()) do
 			local challengeMode = challengeModeIds[challengeMap]
@@ -1554,9 +1552,6 @@ do
 		if #categoryNames > 0 then
 			profileInfo = profileInfo .. "\n\n" .. L.CurrentSeasonProfileCategories .. "\n" .. table.concat(categoryNames, "\n")
 		end
-		if currentSeasons.GenericTrash then
-			profileInfo = profileInfo .. "\n\n" .. L.CurrentSeasonCoreProfileInfo:format(L.GenericTrashTitle, L.OTabOptions, L.Panel_Profile)
-		end
 		if seasonProfileText:GetText() ~= profileInfo then
 			seasonProfileText:SetText(profileInfo)
 			_G["DBM_GUI_OptionsFrame"]:InvalidateSearchCache(seasonCategory.frame)
@@ -1565,6 +1560,16 @@ do
 	end
 
 	function DBM_GUI:UpdateModList()
+		if DBM:IsRestricted() and not genericTrashCategory then
+			genericTrashCategory = DBM_GUI:CreateNewPanel(L.GenericTrashTitle, "option")
+			local area = genericTrashCategory:CreateArea(L.GenericTrashTitle)
+			area:CreateText(L.CurrentSeasonCoreProfileInfo:format(L.GenericTrashTitle, L.OTabOptions, L.Panel_Profile), nil, true)
+			createGenericTrashPanel(genericTrashCategory, "Dungeon", L.OTabDungeons)
+			createGenericTrashPanel(genericTrashCategory, "Raid", L.OTabRaids)
+			if DBM:IsRetail() then
+				createGenericTrashPanel(genericTrashCategory, "Delve", L.GenericTrashDelveTitle)
+			end
+		end
 		for _, addon in ipairs(DBM.AddOns) do
 			local addonLoaded = C_AddOns.IsAddOnLoaded(addon.modId)
 			if not addon.panel then
@@ -1575,20 +1580,6 @@ do
 				end
 				-- Create a Panel for "Naxxramas" "Eye of Eternity" ...
 				addon.panel = DBM_GUI:CreateNewPanel(addon.name or "Error: No-modId", addon.type, false, customName, true, addon.modId)
-				if DBM:IsRetail() and (addon.type == "RAID" or addon.type == "LAIR") and addon.category:upper() == "MIDNIGHT" then
-					createGenericTrashPanel(addon.panel, "Raid", "RAID", "GenericTrashRaidsPanel")
-				elseif DBM:IsRetail() and addon.modId == "DBM-Delves-Midnight" then
-					createGenericTrashPanel(addon.panel, "Delve", "SCENARIO", "GenericTrashDelvesPanel")
-				elseif DBM:IsForever() and addon.modId == "DBM-Party-Forever" then
-					createGenericTrashPanel(addon.panel, "Dungeon", "PARTY", "GenericTrashForeverDungeonsPanel")
-				elseif DBM:IsForever() and addon.modId == "DBM-Party-Vanilla" then
-					createGenericTrashPanel(addon.panel, "Dungeon", "PARTY", "GenericTrashForeverVanillaDungeonsPanel")
-				elseif DBM:IsForever() and addon.modId == "DBM-Raids-Vanilla" then
-					createGenericTrashPanel(addon.panel, "Raid", "RAID", "GenericTrashForeverVanillaRaidsPanel")
-				elseif DBM:IsForever() and addon.modId == "DBM-Raids-Forever" then
-					createGenericTrashPanel(addon.panel, "Raid", "RAID", "GenericTrashForeverRaidsPanel")
-				end
-
 				if not addonLoaded then
 					local autoLoadFrame = CreateFrame("Frame", nil, addon.panel.frame)
 					autoLoadFrame:SetScript("OnShow", function()
