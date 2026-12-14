@@ -87,10 +87,10 @@ DBM.Revision = parseCurseDate("@project-date-integer@")
 private.fakeBWVersion, private.fakeBWHash = 427, "fe75de4"--427.7
 
 -- The string that is shown as version
-DBM.DisplayVersion = "12.1.19"--Core version
+DBM.DisplayVersion = "12.1.29"--Core version
 DBM.classicSubVersion = 0
 DBM.dungeonSubVersion = 0
-DBM.ReleaseRevision = releaseDate(2026, 11, 2) -- the date of the latest stable version that is available, optionally pass hours, minutes, and seconds for multiple releases in one day
+DBM.ReleaseRevision = releaseDate(2026, 12, 12) -- the date of the latest stable version that is available, optionally pass hours, minutes, and seconds for multiple releases in one day
 DBM.HighestRelease = DBM.ReleaseRevision --Updated if newer version is detected, used by update nags to reflect critical fixes user is missing on boss pulls
 
 -- support for github downloads, which doesn't support curse keyword expansion
@@ -144,7 +144,7 @@ private:RegisterPlayerNameCallback(function(_, name) playerName = name end)
 local playerGUID = UnitGUID("player")
 private.playerLevel = UnitLevel("player")
 private.LastInstanceType = nil
-local playerRealm = GetRealmName()
+local playerRealm = private.isForever and "" or GetRealmName()
 local normalizedPlayerRealm = playerRealm:gsub("[%s-]+", "")
 private.chatPrefixShort = "<" .. L.DBM .. "> "
 local dbmIsEnabled = true
@@ -1773,9 +1773,11 @@ do
 			if not self.Options.HasShownMidnightPopup then
 				DBM.MidnightPopup:ShowMidnightPopup()
 			end
-			--GetSpecialization can be unavailable during the initial reload-time aura update, leaving a fallback spec cached.
-			--Refresh it here and rebuild anchors so Auto co-tank auras use the now-available tank role.
-			self:SetCurrentSpecInfo()
+		end
+		--GetSpecialization can be unavailable during the initial reload-time aura update, leaving a fallback spec cached.
+		--Refresh it here and rebuild anchors so Auto co-tank auras use the now-available tank role.
+		self:SetCurrentSpecInfo()
+		if private.isRetail or private.isForever then
 			self:UpdateZoneAuraAnchors(2)
 		end
 		difficulties:RefreshCache()
@@ -1794,7 +1796,7 @@ do
 		if modname == "DBM-Core" and not isLoaded then
 			--Establish a classic sub mod version for version checks and out of date notification/checking
 			if not private.isRetail then
-				local checkedRaidmodule = private.isMop and "DBM-Raids-MoP" or private.isCata and "DBM-Raids-Cata" or private.isWrath and "DBM-Raids-WoTLK" or private.isBCC and "DBM-Raids-BC" or private.isClassic and "DBM-Raids-Vanilla"
+				local checkedRaidmodule = private.isMop and "DBM-Raids-MoP" or private.isCata and "DBM-Raids-Cata" or private.isWrath and "DBM-Raids-WoTLK" or private.isBCC and "DBM-Raids-BC" or (private.isClassic or private.isForever) and "DBM-Raids-Vanilla"
 				if checkedRaidmodule and C_AddOns.DoesAddOnExist(checkedRaidmodule) then
 					local version = C_AddOns.GetAddOnMetadata(checkedRaidmodule, "Version") or "r0"
 					DBM.classicSubVersion = tonumber(string.sub(version, 2, 4)) or 0
@@ -1886,7 +1888,7 @@ do
 					local timerStartRed, timerStartGreen, timerStartBlue = DBT:GetColorForType(0)
 					local timerEndRed, timerEndGreen, timerEndBlue = DBT:GetColorForType(0, true)
 					--https://wago.tools/db2/EncounterEvent?page=25
-					for i = 1, 850 do
+					for i = 1, 1282 do
 						DBM:EE_SetEventColor(i, timerStartRed, timerStartGreen, timerStartBlue, timerEndRed, timerEndGreen, timerEndBlue)
 					end
 				end
@@ -1957,6 +1959,7 @@ do
 								minExpansion	= tonumber(C_AddOns.GetAddOnMetadata(i, "X-DBM-Mod-MinExpansion") or 0),
 								minToc			= minToc,
 								modId			= addonName,
+								announcePrefix	= C_AddOns.GetAddOnMetadata(i, "X-DBM-Mod-AnnouncePrefix"), -- shown when sharing its timers to chat
 							})
 							if self.AddOns[#self.AddOns].subTabs then
 								local subTabs = self.AddOns[#self.AddOns].subTabs
@@ -2507,8 +2510,8 @@ do
 				if dbmIsEnabled and not IsTrialAccount() then
 					private.sendBWSync("Q", ("%d^%s"):format(0, private.fakeBWHash), IsInGroup(2) and "INSTANCE_CHAT" or "RAID", "NORMAL")
 				end
-				if private.isRetail or private.isCata or private.isMop then
-					self:Schedule(2, self.RoleCheck, false, self)
+				if private.isRetail or private.isCata or private.isMop or private.isForever then
+					self:Schedule(2, self.RoleCheck, self, false)
 				end
 				fireEvent("DBM_raidJoin", playerName)
 			end
@@ -2597,8 +2600,8 @@ do
 				if dbmIsEnabled and not IsTrialAccount() then
 					private.sendBWSync("Q", ("%d^%s"):format(0, private.fakeBWHash), IsInGroup(2) and "INSTANCE_CHAT" or "RAID", "NORMAL")
 				end
-				if private.isRetail or private.isCata or private.isMop then
-					self:Schedule(2, self.RoleCheck, false, self)
+				if private.isRetail or private.isCata or private.isMop or private.isForever then
+					self:Schedule(2, self.RoleCheck, self, false)
 				end
 				fireEvent("DBM_partyJoin", playerName)
 			end
@@ -2999,6 +3002,7 @@ do
         if CustomNames then
             name = CustomNames.Get(name)
         end
+        if private.isForever then return name end
         local shortName, serverName = string.split("-", name)
         if serverName and serverName ~= playerRealm and serverName ~= normalizedPlayerRealm then
             return shortName .. "*"
@@ -3362,7 +3366,7 @@ do
 		end
 		if currentSpecID ~= lastSpecID then--Don't fire specchanged unless spec actually has changed.
 			self:SpecChanged()
-			if (private.isRetail or private.isCata or private.isMop) and IsInGroup() then
+			if (private.isRetail or private.isCata or private.isMop or private.isForever) and IsInGroup() then
 				self:RoleCheck(false)
 			end
 		end
@@ -3479,7 +3483,9 @@ do
 		["WARLOCK"] = 11629,
 	}
 
+	---@return boolean specDetected Whether the current lookup identified a spec without using a fallback.
 	function DBM:SetCurrentSpecInfo()
+		local specDetected = false
 		if private.isRetail or private.isMop then
 			currentSpecGroup = GetSpecialization()
 			if currentSpecGroup then
@@ -3487,6 +3493,8 @@ do
 				currentSpecID = tonumber(currentSpecID)
 				if not currentSpecID or currentSpecID == 0 then
 					currentSpecID, currentSpecName = fallbackClassToRole[playerClass], playerClass
+				else
+					specDetected = true
 				end
 			else
 				currentSpecID, currentSpecName = fallbackClassToRole[playerClass], playerClass--give temp first spec id for non-specialization char. no one should use dbm with no specialization, below level 10, should not need dbm.
@@ -3495,13 +3503,18 @@ do
 		elseif private.isForever then
 			--Each class has only one specialization; the library selects the talent group with the most points.
 			currentSpecGroup = GetSpecialization() or 1
-			currentSpecID = LibSpec and LibSpec.MySpecialization() or foreverFallbackClassToRole[playerClass]
+			currentSpecID = LibSpec and LibSpec.MySpecialization()
+			specDetected = type(currentSpecID) == "number" and currentSpecID > 0
+			if not specDetected then
+				currentSpecID = foreverFallbackClassToRole[playerClass]
+			end
 			currentSpecName = tostring(currentSpecID)
 		elseif private.isCata then
 			currentSpecGroup = GetPrimaryTalentTree()
 			if currentSpecGroup and GetTalentTabInfo(currentSpecGroup) then
 				currentSpecID, currentSpecName = GetTalentTabInfo(currentSpecGroup)
 				currentSpecID = tonumber(currentSpecID)
+				specDetected = currentSpecID ~= nil and currentSpecID > 0
 			else
 				currentSpecID, currentSpecName = catafallbackClassToRole[playerClass], playerClass--give temp first spec id for non-specialization char. no one should use dbm with no specialization, below level 10, should not need dbm.
 			end
@@ -3519,6 +3532,7 @@ do
 							currentSpecGroup = i
 							currentSpecID = playerClass .. tostring(i)--Associate specID with class name and tabnumber (class is used because spec name is shared in some spots like "holy")
 							currentSpecName = currentSpecID
+							specDetected = true
 						end
 					end
 				end
@@ -3531,6 +3545,7 @@ do
 			--Refresh entire spec table if not in combat and it's still missing for some reason
 			DBMExtraGlobal:rebuildSpecTable()
 		end
+		return specDetected
 	end
 
 	function DBM:GetCurrentSpecInfo()
@@ -4527,13 +4542,33 @@ DBT:SetAnnounceHook(function(bar)
 	elseif bar.color and bar.color.r == 0 and bar.color.g == 0 and bar.color.b == 1 then
 		prefix = FACTION_ALLIANCE
 	end
-	if prefix then
-		return ("%s: %s  %d:%02d"):format(prefix, _G[bar.frame:GetName() .. "BarName"]:GetText(), floor(bar.timer / 60), bar.timer % 60)
+	-- Addons can name themselves in their shared timers with ## X-DBM-Mod-AnnouncePrefix, e.g. "[DBM-PvP] Alliance: Stables 1:15"
+	local addonPrefix
+	if bar.modId then
+		for _, addon in ipairs(DBM.AddOns) do
+			if addon.modId == bar.modId then
+				addonPrefix = addon.announcePrefix
+				break
+			end
+		end
+	end
+	local text = _G[bar.frame:GetName() .. "BarName"]:GetText()
+	if addonPrefix then
+		return ("[%s] %s%s %d:%02d"):format(addonPrefix, prefix and prefix .. ": " or "", (text:gsub("|T.-|t", "")), floor(bar.timer / 60), bar.timer % 60)
+	elseif prefix then
+		return ("%s: %s  %d:%02d"):format(prefix, text, floor(bar.timer / 60), bar.timer % 60)
 	end
 end)
 
 --copied from big wigs with permission from funkydude. Modified by MysticalOS
+local roleSetByDBM = false
+local lastRoleSetByDBM
+
 function DBM:RoleCheck(ignoreLoot)
+	if not self:SetCurrentSpecInfo() then
+		self:Debug("Skipping role check: specialization data unavailable", 2)
+		return
+	end
 	local role
 	if private.isRetail or private.isMop then
 		local spec = GetSpecialization()
@@ -4546,25 +4581,38 @@ function DBM:RoleCheck(ignoreLoot)
 		if not ignoreLoot and lootrole and (role ~= lootrole) and self.Options.RoleSpecAlert then
 			self:AddMsg(L.LOOT_SPEC_REMINDER:format(_G[role] or CL.UNKNOWN, _G[lootrole]))
 		end
-	else--Cata
-		if (not currentSpecID or currentSpecID == 0) then
-			DBM:SetCurrentSpecInfo()
-		end
+	else--Cata and Forever
+		--Note: Forever will be iffy for hybrid specs since specIds are more or less guessed
 		if currentSpecID and private.specRoleTable[currentSpecID] then
 			if private.specRoleTable[currentSpecID]["Healer"] then
 				role = "HEALER"
 			elseif private.specRoleTable[currentSpecID]["Tank"] then
 				role = "TANK"
-			else
+			elseif private.specRoleTable[currentSpecID]["Dps"] then
 				role = "DAMAGER"
 			end
-		else--By some miracle, despite excessive redundancy, it still failed because classic spagetti code.
-			role = "DAMAGER"--Set default role (which is what cataclysm does btw, it sets everyone to damager on raid join unless changed by our mod)
 		end
 	end
+	if role ~= "TANK" and role ~= "HEALER" and role ~= "DAMAGER" then
+		self:Debug("Skipping role check: specialization role unavailable", 2)
+		return
+	end
 	if not InCombatLockdown() and not IsFalling() and ((IsPartyLFG() and (difficulties.difficultyIndex == 14 or difficulties.difficultyIndex == 15)) or not IsPartyLFG()) then
-		if UnitGroupRolesAssigned("player") ~= role then
+		local currentRole = UnitGroupRolesAssigned("player")
+		local lessAccurateRoleClient = private.isForever or private.isClassic or private.isBCC or private.isWrath
+		local roleWasSetByDBM = roleSetByDBM and currentRole == lastRoleSetByDBM
+		if roleSetByDBM and not roleWasSetByDBM then
+			roleSetByDBM = false
+			lastRoleSetByDBM = nil
+		end
+		--Blizzard can assign DAMAGER on group join, so only preserve non-DBM tank/healer roles.
+		local roleCanBeUpdated = not lessAccurateRoleClient or (self.Options.AutoSetRole and (currentRole == "NONE" or currentRole == "DAMAGER" or roleWasSetByDBM))
+		if roleCanBeUpdated and currentRole ~= role then
 			UnitSetRole("player", role)
+			if lessAccurateRoleClient then
+				roleSetByDBM = true
+				lastRoleSetByDBM = role
+			end
 		end
 	end
 end
@@ -4928,15 +4976,24 @@ do
 	bossModPrototype.IsTank = DBM.IsTank
 end
 
+---NOTE: This check is VERY problematic in classic if raid doesn't set main tanks correctly cause it'll also flag most tanks as dps
 ---@param uId playerUUIDs? Used for querying external unit. If nil, queries "player"
 ---@return boolean
 function bossModPrototype:IsDps(uId)
 	if uId then--External unit call.
-		--no SpecID checks because SpecID is only availalbe with DBM/Bigwigs, but both DBM/Bigwigs auto set DAMAGER/HEALER/TANK roles anyways so it'd be redundant
-		--This check is VERY problematic in classic if raid doesn't set main tanks correctly cause it'll also flag tanks as dps without question
-		if private.isRetail or private.isMop then
+		--Check role first if available (retail and mop auto set it with DBM/BW, Forever and non boss mod users are only manually set by players)
+		if private.isRetail or private.isMop or private.isForever then
 			return not self:issecretunit(uId) and UnitGroupRolesAssigned(uId) == "DAMAGER"
 		end
+		if private.isRetail or private.isCata or private.isMop or private.isForever then
+			--We check if we have access to specID as provided by libspecialization (libspec) for the remote unit
+			local name = GetUnitName(uId, true)
+			if (private.isRetail or private.isCata or private.isMop or private.isForever) and raid[name] and raid[name].specID then--We know their specId
+				local specID = raid[name].specID
+				return private.specRoleTable[specID]["Dps"]
+			end
+		end
+		--Finish off on a last ditch old api tank check
 		return not self:issecretunit(uId) and not GetPartyAssignment("MAINTANK", uId, true)
 	end
 	if (not currentSpecID or currentSpecID == 0) then
@@ -4954,16 +5011,25 @@ end
 ---@return boolean
 function DBM:IsHealer(uId)
 	if uId then--External unit call.
-		if not private.isRetail and not private.isMop then
-			print("bossModPrototype:IsHealer should not be called in classic, report this message")
-			return false
+		--Check role first if available (retail and mop auto set it with DBM/BW, Forever and non boss mod users are only manually set by players)
+		if private.isRetail or private.isMop or private.isForever then
+			return not self:issecretunit(uId) and UnitGroupRolesAssigned(uId) == "HEALER"
 		end
-		--no SpecID checks because SpecID is only availalbe with DBM/Bigwigs, but both DBM/Bigwigs auto set DAMAGER/HEALER/TANK roles anyways so it'd be redundant
-		return not self:issecretunit(uId) and UnitGroupRolesAssigned(uId) == "HEALER"
+		if private.isRetail or private.isCata or private.isMop or private.isForever then
+			--We check if we have access to specID as provided by libspecialization (libspec) for the remote unit
+			local name = GetUnitName(uId, true)
+			if (private.isRetail or private.isCata or private.isMop or private.isForever) and raid[name] and raid[name].specID then--We know their specId
+				local specID = raid[name].specID
+				return private.specRoleTable[specID]["Healer"]
+			end
+		end
+		--Return false if we couldn't determine their role from specID or role assignment
+		return false
 	end
 	if (not currentSpecID or currentSpecID == 0) then
 		DBM:SetCurrentSpecInfo()
 	end
+	--Use specID for "player"/self when role isn't autoset
 	if not private.isRetail and not private.isMop then
 		if private.specRoleTable[currentSpecID]["Healer"] then
 			if playerClass == "DRUID" then
@@ -5073,7 +5139,7 @@ function bossModPrototype:GetNumAliveTanks()
 	local uId = (IsInRaid() and "raid") or "party"
 	for i = 1, DBM:GetNumRealGroupMembers() do
 		local unitId = uId .. i
-		local isTank = private.isRetail and UnitGroupRolesAssigned(unitId) == "TANK" or GetPartyAssignment("MAINTANK", unitId, true)
+		local isTank = (private.isForever or private.isRetail or private.isMop) and UnitGroupRolesAssigned(unitId) == "TANK" or GetPartyAssignment("MAINTANK", unitId, true)
 		if isTank and not UnitIsDeadOrGhost(unitId) then
 			count = count + 1
 		end

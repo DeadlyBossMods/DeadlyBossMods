@@ -2,6 +2,30 @@ if GetLocale() ~= "deDE" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
+L.DEBUG_LOG_BINARY = "Binäre Aufnahmeschrift"
+L.DEBUG_LOG_TEXT = "Menschenlesbare Schrift"
+L.DEBUG_LOG_FONT_ERROR = "Die binäre Debug-Schrift konnte nicht geladen werden. Die lesbare Schrift wurde wiederhergestellt."
+L.DEBUG_LOG_AUTO_CAPTURE = "Automatische Screenshots"
+L.DEBUG_LOG_CAPTURE = "Aufnehmen"
+L.DEBUG_LOG_CLEAR_ALL = "Alles löschen"
+L.DEBUG_LOG_CLEAR_PULL = "Versuch löschen"
+L.DEBUG_LOG_CLEAR_SEGMENT = "Abschnitt löschen"
+L.DEBUG_LOG_GENERAL = "Allgemein"
+L.DEBUG_LOG_PULL = "Versuch %d (Schwierigkeit %d)"
+L.DEBUG_LOG_SEGMENT = "Abschnitt %d"
+L.DEBUG_LOG_LIMIT_COUNT = "Bis zu %d Abschnitte speichern"
+L.DEBUG_LOG_OPEN_AUTO = "Beim Öffnen: Automatisch"
+L.DEBUG_LOG_OPEN_PULL = "Beim Öffnen: Letzter Versuch"
+L.DEBUG_LOG_OPEN_ANY = "Beim Öffnen: Letzter Abschnitt"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "Keine Speicherbegrenzung"
+L.DEBUG_LOG_LEVEL = "Logfilter: Stufe %d"
+L.DEBUG_LOG_CAPTURE_INTERRUPTED = "Automatische Debug-Screenshots unterbrochen. Bitte Screenshots und Debug-Log prüfen."
+L.DEBUG_LOG_CAPTURE_FAILED = "Automatische Debug-Screenshots fehlgeschlagen oder Zeitüberschreitung. Das erfasste Log bleibt zur manuellen Prüfung geöffnet."
+L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Automatische Debug-Screenshots gestoppt: PNG ist nicht verfügbar oder das Screenshot-Format wurde geändert. Das Log bleibt geöffnet."
+L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Das vorherige Screenshot-Format konnte nicht wiederhergestellt werden. Bitte screenshotFormat prüfen."
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Die Screenshot-Qualität konnte nicht auf 10 gesetzt werden. Die PNG-Aufnahme wird fortgesetzt."
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Die vorherige Screenshot-Qualität konnte nicht wiederhergestellt werden. Bitte screenshotQuality prüfen."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Automatische Screenshots beginnen in 4 Sekunden. Bitte den Mauszeiger vom Debug-Log wegbewegen."
 L.CONSUMABLES_SHAMAN_IMBUES = {"Windzorn", "Flammenzunge", "Lebensgeister"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Ritus der Heiligung", "Ritus der Vereidigung"}
 L.AURA_FONT_RESET = "Ungültige Aura-Text-Schrifteinstellungen wurden erkannt und auf die Standardeinstellungen zurückgesetzt."
@@ -15,6 +39,7 @@ end
 
 L.HOW_TO_USE_MOD			= "Willkommen bei "..L.DBM..". Tippe /dbm help für eine Liste unterstützter Kommandos. Für den Zugriff auf Einstellungen tippe /dbm in den Chat um die Konfiguration zu beginnen. Lade gewünschte Zonen manuell um jegliche Boss-spezifische Einstellungen nach deinen Wünschen zu konfigurieren. "..L.DBM.." setzt Standardeinstellungen für deine Spezialisierung, die du aber noch genauer anpassen kannst."
 L.SILENT_REMINDER			= "Erinnerung: "..L.DBM.." befindet sich noch im Lautlos-Modus."
+L.LOGS_NEEDED = "Für diesen Boss werden Logs benötigt, die mit dem integrierten Log-Erfassungstool von DBM aufgenommen wurden. |Haddon:DBM:logsneeded|h|cff3588ff[So kannst du helfen]|r|h"
 L.NEWS_UPDATE				= "|h|c11ff1111Neuigkeiten|r|h: DBM wurde um eine Funktion zum Umbenennen von Fähigkeiten erweitert. Gib einfach /dbm ein, gehe zur Mod-Kategorie (Schlachtzüge, Dungeons usw.) und öffne das Mod, bei dem du Fähigkeiten umbenennen möchtest."
 L.COPY_URL_DIALOG_NEWS		= "Die aktuellsten Meldungen findest du immer unter dem unten stehenden Link"
 
@@ -69,7 +94,7 @@ L.SCENARIO_COMPLETE_L		= "%s abgeschlossen nach %s! Dein letzter Abschluss hat %
 L.SCENARIO_COMPLETE_NR		= "%s abgeschlossen nach %s! Das ist ein neuer Rekord! (Der alte Rekord war %s.) Das war dein %d. Abschluss."
 L.COMBAT_ENDED_AT			= "Kampf gegen %s (%s) hat nach %s aufgehört."
 L.COMBAT_ENDED_AT_LONG		= "Kampf gegen %s (%s) hat nach %s aufgehört. Das war deine %d. Niederlage auf diesem Schwierigkeitsgrad."
-L.GUILD_COMBAT_ENDED_AT		= "Die Gildengruppe von %s ist bei %s (%s) nach %s gewiped."
+L.GUILD_COMBAT_ENDED_AT		= "Die Gildengruppe von %s erlitt bei %s (%s) nach %s eine Niederlage."
 L.SCENARIO_ENDED_AT			= "%s abgebrochen nach %s."
 L.SCENARIO_ENDED_AT_LONG	= "%s abgebrochen nach %s. Das war dein %d. Abbruch auf diesem Schwierigkeitsgrad."
 L.COMBAT_STATE_RECOVERED	= "Kampf gegen %s hat vor %s begonnen, Neukalibrierung der Timer erfolgt..."
@@ -318,6 +343,7 @@ L.DBT_DEBUG_HEADER			= "DBT-Diagnosen (bereinigt; keine Begegnungs- oder Geheimt
 L.DBT_DEBUG_EMPTY			= "Seit dem Neuladen des Interfaces wurden keine DBT-Stilaktualisierungen erfasst."
 L.DBT_DEBUG_DISABLED			= "Die Erfassung ist deaktiviert. Aktiviere den DBM-Debug-Modus, bevor du das Problem reproduzierst."
 L.DBT_DEBUG_NOTICE			= "Bitte füge diese Chat-Ausgabe deinem Fehlerbericht bei."
+L.DBT_ANNOUNCE_IN_COMBAT		= "Timer können im Kampf nicht im Chat geteilt werden."
 L.TIMER_USAGE	= {
 	L.DBM .. "-Timer Kommandos:",
 	"-----------------",
@@ -640,6 +666,11 @@ L.AUTO_INFO_FRAME_OPTION_TEXT3	= "Zeige Infofenster für $spell:%s (falls der Sc
 L.AUTO_READY_CHECK_OPTION_TEXT	= "Spiele \"Bereitschaftscheck\"-Sound, wenn der Boss angegriffen wird (auch wenn er nicht als Ziel gesetzt ist)"
 L.AUTO_SPEEDCLEAR_OPTION_TEXT	= "Zeige Timer für den schnellsten Clear dieser Zone"
 L.AUTO_PRIVATEAURA_OPTION_TEXT	= "Spiele DBM-Soundwarnungen für die Private Auren von $spell:%s in diesem Kampf ab."
+L.AUTO_AURASOUND_BOSS			= "Spiele Aura-Soundwarnungen für $spell:%s auf jeder Bosseinheit."
+L.AUTO_AURASOUND_COTANK			= "Spiele Aura-Soundwarnungen für $spell:%s auf konfigurierten Co-Tanks."
+L.AUTO_AURASOUND_NAMEPLATE		= "Spiele Aura-Soundwarnungen für $spell:%s auf Namensplaketten, einschließlich freundlicher."
+L.AUTO_AURASOUND_UNIT			= "Spiele Aura-Soundwarnungen für $spell:%s auf Einheit %s."
+L.AUTO_GOSSIP_QUESTS				= "Gesammelte Questgegenstände automatisch abgeben (Umschalt gedrückt halten zum Überspringen)"
 
 -- New special warnings
 L.MOVE_WARNING_BAR			= "bewegbare Schlachtzugwarnung"
@@ -703,7 +734,7 @@ L.DBM_INSTALL_PACKAGE_DUNGEON	= "Dungeons, Delves und Events Paket"
 L.TOOLTIP_DBM					= L.DBM .. " Info"
 L.TOOLTIP_ENRAGE_TIMER			= "Enrage Timer"
 L.TOOLTIP_KILLS					= "Kills (%s)"
-L.TOOLTIP_WIPES					= "Wipes (%s)"
+L.TOOLTIP_WIPES					= "Niederlagen (%s)"
 L.TOOLTIP_FASTEST				= "Schnellster Kill (%s)"
 
 -- Difficulty info not found in normal globals, used by both GUI and tooltip
@@ -719,3 +750,10 @@ L.TOOLTIP_FASTEST				= "Schnellster Kill (%s)"
 --L.KEYSTONE_NAMES[505] = 'DAWN' -- The Dawnbreaker
 --L.KEYSTONE_NAMES[525] = 'FLOOD' -- Operation Floodgate
 --L.KEYSTONE_NAMES[542] = 'DOME' -- Eco-Dome Al'dani
+
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand

@@ -2,6 +2,31 @@ if GetLocale() ~= "ptBR" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
+L.LOGS_NEEDED = "São necessários registros deste chefe capturados com a ferramenta de captura de registros integrada do DBM. |Haddon:DBM:logsneeded|h|cff3588ff[Saiba como ajudar]|r|h"
+L.DEBUG_LOG_BINARY = "Fonte de captura binária"
+L.DEBUG_LOG_TEXT = "Fonte legível"
+L.DEBUG_LOG_FONT_ERROR = "Não foi possível carregar a fonte binária de depuração. A fonte legível foi restaurada."
+L.DEBUG_LOG_AUTO_CAPTURE = "Capturas automáticas"
+L.DEBUG_LOG_CAPTURE = "Capturar"
+L.DEBUG_LOG_CLEAR_ALL = "Limpar tudo"
+L.DEBUG_LOG_CLEAR_PULL = "Limpar tentativa"
+L.DEBUG_LOG_CLEAR_SEGMENT = "Limpar segmento"
+L.DEBUG_LOG_GENERAL = "Geral"
+L.DEBUG_LOG_PULL = "Tentativa %d (dificuldade %d)"
+L.DEBUG_LOG_SEGMENT = "Segmento %d"
+L.DEBUG_LOG_LIMIT_COUNT = "Guardar até %d segmentos"
+L.DEBUG_LOG_OPEN_AUTO = "Ao abrir: Automático"
+L.DEBUG_LOG_OPEN_PULL = "Ao abrir: Última tentativa"
+L.DEBUG_LOG_OPEN_ANY = "Ao abrir: Último segmento"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "Sem limite de armazenamento"
+L.DEBUG_LOG_LEVEL = "Filtro do registro: nível %d"
+L.DEBUG_LOG_CAPTURE_INTERRUPTED = "Capturas automáticas de depuração interrompidas. Verifique as capturas e o registro."
+L.DEBUG_LOG_CAPTURE_FAILED = "Falha ou tempo esgotado nas capturas automáticas de depuração. O registro permanece aberto para revisão manual."
+L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Capturas automáticas interrompidas: PNG indisponível ou formato alterado. O registro permanece aberto."
+L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Não foi possível restaurar o formato anterior. Verifique screenshotFormat."
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Não foi possível definir a qualidade da captura como 10. A captura PNG continuará."
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Não foi possível restaurar a qualidade anterior. Verifique screenshotQuality."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "As capturas automáticas começam em 4 segundos. Afaste o cursor do registro de depuração."
 L.CONSUMABLES_SHAMAN_IMBUES = {"Fúria dos Ventos", "Labaredas", "Terraviva"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Rito da Santificação", "Rito da Adjuração"}
 L.AURA_FONT_RESET = "Configurações de fonte de texto de aura inválidas detectadas e redefinidas para os padrões."
@@ -328,6 +353,7 @@ L.DBT_DEBUG_HEADER					= "Diagnósticos DBT (sanitizados; sem texto de encontro 
 L.DBT_DEBUG_EMPTY					= "Nenhuma atualização de estilo do DBT foi capturada desde que a interface foi recarregada."
 L.DBT_DEBUG_DISABLED					= "A captura está desativada. Ative o Modo de Depuração do DBM antes de reproduzir o problema."
 L.DBT_DEBUG_NOTICE					= "Inclua esta saída do chat no seu relatório de erro."
+L.DBT_ANNOUNCE_IN_COMBAT				= "Os cronômetros não podem ser compartilhados no bate-papo em combate."
 --Translate all of these
 L.TIMER_USAGE						= {
 	"Comandos de cronômetro do DBM:",
@@ -671,11 +697,16 @@ L.AUTO_INFO_FRAME_OPTION_TEXT3 			= "Exibir quadro de informações para $spell:
 L.AUTO_READY_CHECK_OPTION_TEXT 			= "Reproduzir som de verificação de prontidão quando o chefe for puxado (mesmo que não seja direcionado)"
 L.AUTO_SPEEDCLEAR_OPTION_TEXT 			= "Exibir cronômetro para limpeza mais rápida desta zona"
 L.AUTO_PRIVATEAURA_OPTION_TEXT			= "Reproduzir alertas sonoros do DBM para $spell:%s neste encontro"
+L.AUTO_AURASOUND_BOSS					= "Reproduzir alertas sonoros de aura de $spell:%s em qualquer chefe."
+L.AUTO_AURASOUND_COTANK					= "Reproduzir alertas sonoros de aura de $spell:%s nos tanques secundários configurados."
+L.AUTO_AURASOUND_NAMEPLATE				= "Reproduzir alertas sonoros de aura de $spell:%s nas placas de nome, incluindo as amigáveis."
+L.AUTO_AURASOUND_UNIT					= "Reproduzir alertas sonoros de aura de $spell:%s na unidade %s."
 L.AUTO_PRIVATEAURA_OPTION_TARGET_TEXT	= "Reproduzir alertas sonoros do DBM quando você for alvo de $spell:%s"
 L.AUTO_PRIVATEAURA_OPTION_GTFO_TEXT		= "Reproduzir alertas sonoros do DBM quando você precisar se afastar de $spell:%s"
 L.AUTO_PRIVATEAURA_OPTION_POST_TEXT   	= "Reproduzir alertas sonoros do DBM para efeitos persistentes de $spell:%s."
 L.AUTO_CUSTOMTIMER_OPTION_TEXT        	= "Exibir cronômetro para $spell:%s"
 L.AUTO_CUSTOMALERT_OPTION_TEXT        	= "Definir alerta sonoro quando $spell:%s estiver prestes a ser lançado"
+L.AUTO_GOSSIP_QUESTS				= "Entregar automaticamente itens de missão coletados (segure Shift para ignorar)"
 
 -- New special warnings
 L.MOVE_WARNING_BAR 						= "Anúncio móvel"
@@ -780,6 +811,13 @@ L.DUOS						= "Duetos"
 --L.KEYSTONE_NAMES[505] = 'DAWN' -- The Dawnbreaker
 --L.KEYSTONE_NAMES[525] = 'FLOOD' -- Operation Floodgate
 --L.KEYSTONE_NAMES[542] = 'DOME' -- Eco-Dome Al'dani
+
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
 
 -- Midnight
 L.MN_TIMELINE_HEADER   = "Deseja usar a linha temporal da Blizzard ou as barras do DBM?"

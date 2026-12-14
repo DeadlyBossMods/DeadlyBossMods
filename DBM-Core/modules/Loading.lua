@@ -20,10 +20,9 @@ local UnitGUID, UnitIsDead, UnitIsFriend = UnitGUID, UnitIsDead, UnitIsFriend
 local InCombatLockdown = InCombatLockdown
 local C_TimerAfter = C_Timer.After
 local GetCVar, SetCVar = GetCVar, SetCVar
-local PlayMusic, StopMusic = PlayMusic, StopMusic
+local StopMusic = StopMusic
 local GetRealZoneText = GetRealZoneText
 local GetInstanceInfo = GetInstanceInfo
-local fastrandom = fastrandom
 local inCombat = private.combatDetectionState.inCombat ---@type DBMMod[]
 local DBMScheduler = private:GetModule("DBMScheduler")
 
@@ -42,8 +41,11 @@ end
 
 ---@param priority number?
 function DBM:UpdateZoneAuraAnchors(priority)
-	if not private.isRetail then
+	if not private.isRetail and not private.isForever then
 		return
+	end
+	if private.refreshCoTankAuraSounds then
+		private.refreshCoTankAuraSounds()
 	end
 	local auraHandler = DBM.Auras
 	if auraHandler then
@@ -102,12 +104,12 @@ do
 					end
 				end
 			--Classic raid Handling
-			elseif classicZones[mapID] or ((mapID == 249 or mapID == 533) and private.isClassic) then
+			elseif classicZones[mapID] or ((mapID == 249 or mapID == 533) and (private.isClassic or private.isForever)) then
 				if not C_AddOns.DoesAddOnExist("DBM-Raids-Vanilla") then
-					AddMsg(self, L.MOD_AVAILABLE:format("DBM Vanilla/SoD mods"), nil, private.isClassic)--Play sound only in Vanilla
+					AddMsg(self, L.MOD_AVAILABLE:format("DBM Vanilla/SoD mods"), nil, private.isClassic or private.isForever)--Play sound only in Vanilla
 				end
 				--Show extra annoying popup in current content that's non trivial in classic or BRD raild on retail
-				if private.isClassic or mapID == 2792 then
+				if private.isClassic or private.isForever or mapID == 2792 then
 					self:AnnoyingPopupCheckZone(mapID, "Vanilla")
 				end
 			--TBC raid Handling
@@ -118,7 +120,7 @@ do
 					self:AnnoyingPopupCheckZone(mapID, "BCC") -- Show extra annoying popup in current content that's non trivial in classic or BRD raild on retail
 				end
 			--Wrath raid Handling
-			elseif wrathZones[mapID] and not private.isClassic then
+			elseif wrathZones[mapID] and not private.isClassic and not private.isForever then
 				if not C_AddOns.DoesAddOnExist("DBM-Raids-WoTLK") then
 					AddMsg(self, L.MOD_AVAILABLE:format("DBM Wrath of the Lich King mods"), nil, private.isWrath)--Play sound only in wrath
 				end
@@ -334,6 +336,18 @@ function DBM:LoadModByName(modName, force)
 	end
 end
 
+local worldBossDeathFrame
+
+local function onWorldBossDeath(_, _, guid)
+	if not DBM:IsEnabled() or #inCombat == 0 or IsInInstance() or DBM:issecretvalue(guid) then return end
+	if DBM:IsCreatureGUID(guid) then
+		local cId = DBM:GetCIDFromGUID(guid)
+		if cId and cId > 0 then
+			DBM:OnMobKill(cId)
+		end
+	end
+end
+
 do
 	local function loadModByUnit(uId)
 		if IsInInstance() or not UnitIsFriend("player", uId) and UnitIsDead("player") or UnitIsDead(uId) then return end--If you're in an instance no reason to waste cpu. If THE BOSS dead, no reason to load a mod for it. To prevent rare lua error, needed to filter on player dead.
@@ -381,6 +395,7 @@ do
 	function DBM:TransitionToDungeonBGM(force, cleanup)
 		if cleanup then
 			self:Unschedule(self.TransitionToDungeonBGM)
+			self:CancelEventMusicRotation()
 			if self.Options.RestoreSettingCustomMusic then
 				SetCVar("Sound_EnableMusic", self.Options.RestoreSettingCustomMusic)
 				self.Options.RestoreSettingCustomMusic = nil
@@ -407,29 +422,14 @@ do
 					self.Options.RestoreSettingCustomMusic = nil--Don't actually need it
 				end
 			end
-			local path = "MISSING"
-			if self.Options.EventSoundDungeonBGM == "Random" then
-				local usedTable = self.Options.EventSoundMusicCombined and self:GetMusic() or self:GetDungeonMusic()
-				if #usedTable >= 3 then
-					local random = fastrandom(3, #usedTable)
-					---@diagnostic disable-next-line: cast-local-type
-					path = usedTable[random].value
-				end
-			else
-				path = self.Options.EventSoundDungeonBGM
-			end
-			if path ~= "MISSING" then
-				PlayMusic(path)
-				self.Options.musicPlaying = true
-				self:Debug("Starting Dungeon music with file: " .. path)
-			end
+			self:PlayEventMusic(self.Options.EventSoundDungeonBGM, true)
 		end
 	end
 
 	---@param self DBM
 	---@param mapID number
 	local function syncZoneAuraSounds(self, mapID)
-		if not private.isRetail then
+		if not private.isRetail and not private.isForever then
 			return
 		end
 		if InCombatLockdown() or #inCombat > 0 then
@@ -453,11 +453,16 @@ do
 
 	---@param self DBM
 	function private.onZonePlayerRegenEnabled(self)
-		if not private.isRetail then
+		if not private.isRetail and not private.isForever then
 			return
 		end
+		local zoneSoundsSynced = false
 		if pendingPASoundZoneSync then
 			syncZoneAuraSounds(self, pendingPASoundZoneSync)
+			zoneSoundsSynced = not pendingPASoundZoneSync
+		end
+		if not zoneSoundsSynced and private.refreshCoTankAuraSounds then
+			private.refreshCoTankAuraSounds()
 		end
 		if pendingPAAnchorCheck > 0 then
 			local auraHandler = DBM.Auras
@@ -493,12 +498,22 @@ do
 			private.LastInstanceType = "none"
 			if not targetEventsRegistered then
 				self:RegisterShortTermEvents("UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "UNIT_TARGET player")
+				if private.isRetail or private.isForever then
+					if not worldBossDeathFrame then
+						worldBossDeathFrame = CreateFrame("Frame")
+						worldBossDeathFrame:SetScript("OnEvent", onWorldBossDeath)
+					end
+					worldBossDeathFrame:RegisterEvent("UNIT_DIED")
+				end
 				targetEventsRegistered = true
 			end
 		else
 			private.LastInstanceType = instanceType
 			if targetEventsRegistered then
 				self:UnregisterShortTermEvents()
+				if worldBossDeathFrame then
+					worldBossDeathFrame:UnregisterEvent("UNIT_DIED")
+				end
 				targetEventsRegistered = false
 			end
 			if difficulties.savedDifficulty == "worldboss" then
@@ -521,7 +536,7 @@ do
 		if self.BattleRezTimer then
 			self.BattleRezTimer:CheckSupported()
 		end
-		if private.isRetail then
+		if private.isRetail or private.isForever then
 			--Handle private aura sounds and anchors
 			syncZoneAuraSounds(self, mapID)
 			self:UpdateZoneAuraAnchors(1)

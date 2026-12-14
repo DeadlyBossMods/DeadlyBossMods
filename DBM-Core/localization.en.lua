@@ -1,5 +1,29 @@
 ---@class DBMLocale
 local L = {}
+L.DEBUG_LOG_BINARY = "Binary capture font"
+L.DEBUG_LOG_TEXT = "Human-readable font"
+L.DEBUG_LOG_FONT_ERROR = "The binary debug font could not be loaded. Restored the human-readable font."
+L.DEBUG_LOG_AUTO_CAPTURE = "Automatic screenshots"
+L.DEBUG_LOG_CAPTURE = "Capture"
+L.DEBUG_LOG_CLEAR_ALL = "Clear All"
+L.DEBUG_LOG_CLEAR_PULL = "Clear Pull"
+L.DEBUG_LOG_CLEAR_SEGMENT = "Clear Segment"
+L.DEBUG_LOG_GENERAL = "General"
+L.DEBUG_LOG_PULL = "Pull %d (difficulty %d)"
+L.DEBUG_LOG_SEGMENT = "Segment %d"
+L.DEBUG_LOG_LIMIT_COUNT = "Store up to %d segments"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "No storage limit"
+L.DEBUG_LOG_LEVEL = "Log filter: Level %d"
+L.DEBUG_LOG_OPEN_AUTO = "On Open: Auto"
+L.DEBUG_LOG_OPEN_PULL = "On Open: Most recent pull"
+L.DEBUG_LOG_OPEN_ANY = "On Open: Most recent segment"
+L.DEBUG_LOG_CAPTURE_INTERRUPTED = "Automatic debug screenshots interrupted. Check the screenshots and debug log."
+L.DEBUG_LOG_CAPTURE_FAILED = "Automatic debug screenshots failed or timed out. The captured log remains open for manual review."
+L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Automatic debug screenshots stopped: PNG screenshot format is unavailable or changed. The captured log remains open."
+L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Could not restore the previous screenshot format. Check your screenshotFormat setting."
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Could not set screenshot quality to 10. PNG capture will continue."
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Could not restore the previous screenshot quality. Check your screenshotQuality setting."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Automatic screenshots start in 4 seconds. Move your cursor away from the debug log."
 L.AURA_FONT_RESET = "Invalid aura text font settings were detected and reset to defaults."
 
 DBM_CORE_L = L
@@ -19,6 +43,7 @@ end
 
 L.HOW_TO_USE_MOD						= "Welcome to " .. L.DBM .. ". Type /dbm help for a list of supported commands. To access options type /dbm in your chat to begin configuration. Load specific zones manually to configure any boss specific settings to your liking as well. " .. L.DBM .. " will setup defaults for your spec, but you may want to fine tune these."
 L.SILENT_REMINDER						= "Reminder: " .. L.DBM .. " is still in silent mode."
+L.LOGS_NEEDED							= "Logs captured with DBM's built-in log capture tool are needed for this boss. |Haddon:DBM:logsneeded|h|cff3588ff[Learn how to help]|r|h"
 L.NEWS_UPDATE							= "|h|c11ff1111News|r|h: DBM has been updated with ability rename feature. Just do /dbm and go to mods category (raids, dungeons, etc) and navigate to the mod you want to rename abilities for."
 L.NEWS_UPDATE_REPEAT					= "|h|c11ff1111News|r|h: DBM has been updated with changes to mod structure so classic and mainline can now use unified (same) modules. This means that Vanilla (including SoD), TBC, Wrath, and Cata raid modules now need to be downloaded separately using same packages as retail. You are currently in a raid that has a missing module. This message will keep showing (and you'll have no functional alerts for this zone) until you've installed missing raid module."
 
@@ -349,6 +374,7 @@ L.DBT_DEBUG_HEADER						= "DBT diagnostics (sanitized; no encounter or secret te
 L.DBT_DEBUG_EMPTY						= "No DBT style refreshes have been captured since this UI reload."
 L.DBT_DEBUG_DISABLED					= "Capture is disabled. Enable DBM Debug Mode before reproducing the problem."
 L.DBT_DEBUG_NOTICE						= "Please include this chat output with your bug report."
+L.DBT_ANNOUNCE_IN_COMBAT					= "Timers cannot be shared to chat in combat."
 L.TIMER_USAGE							= {
 	L.DBM .. " timer commands:",
 	"-----------------",
@@ -716,6 +742,10 @@ L.AUTO_INFO_FRAME_OPTION_TEXT3			= "Show info frame for $spell:%s (when threshol
 L.AUTO_READY_CHECK_OPTION_TEXT			= "Play ready check sound when boss is pulled (even if it's not targeted)"
 L.AUTO_SPEEDCLEAR_OPTION_TEXT			= "Show timer for fastest clear of this zone"
 L.AUTO_PRIVATEAURA_OPTION_TEXT			= "Play DBM aura sound alerts for $spell:%s on this fight."--Generic (most common)
+L.AUTO_AURASOUND_BOSS					= "Play aura sound alerts for $spell:%s on any boss unit."
+L.AUTO_AURASOUND_COTANK					= "Play aura sound alerts for $spell:%s on configured co-tank units."
+L.AUTO_AURASOUND_NAMEPLATE				= "Play aura sound alerts for $spell:%s on nameplates, including friendly nameplates."
+L.AUTO_AURASOUND_UNIT					= "Play aura sound alerts for $spell:%s on specific unit %s."
 L.AUTO_PRIVATEAURA_OPTION_TARGET_TEXT	= "Play DBM aura sound alerts for when you are targeted by $spell:%s."
 L.AUTO_PRIVATEAURA_OPTION_GTFO_TEXT		= "Play DBM aura sound alerts for when you need to move away from $spell:%s."
 L.AUTO_PRIVATEAURA_OPTION_POST_TEXT		= "Play DBM aura sound alerts for lingering effects of $spell:%s."
@@ -725,6 +755,7 @@ L.AUTO_CUSTOMALERT_OPTION_TEXT			= "Set alert sound for when $spell:%s is about 
 L.AUTO_GOSSIP_BUFFS						= "Auto select gossip choice(s) for npc or profession buffs"
 L.AUTO_GOSSIP_PERFORM_ACTION			= "Auto select gossip choice(s) to perform actions (such as using transports)"
 L.AUTO_GOSSIP_START_ENCOUNTER			= "Auto select gossip choice to start encounter"--This will never need to be plural, since it won't be in a trash mod like other two
+L.AUTO_GOSSIP_QUESTS					= "Auto turn in quests for collected quest items (hold Shift to skip)"
 
 -- New special warnings
 L.MOVE_WARNING_BAR						= "Announce movable"
@@ -863,6 +894,13 @@ L.KEYSTONE_NAMES = {
 	[586] = 'DEN', -- Den of Nalorakk
 	[587] = 'MURDER', -- Murder Row
 	[588] = 'ALTAR', -- Altar of Fangs
+
+	[169] = 'DOCKS', -- Iron Docks
+	[251] = 'ROT', -- The Underrot
+	[316] = 'SC', -- The Stonecore
+	[382] = 'SANG', -- Sanguine Depths
+	[409] = 'ULD', -- Uldaman: Legacy of Tyr
+	[593] = 'TGS', -- Thraegar's Stand
 }
 
 -- Midnight jazz

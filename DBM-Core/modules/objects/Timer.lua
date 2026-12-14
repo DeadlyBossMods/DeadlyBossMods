@@ -239,7 +239,7 @@ local function detectEarlyTimerRefresh(self, bar, timer)
 	local deltaFromVarianceMinTimer = ("%.2f"):format(bar.hasVariance and bar.timer - bar.varianceDuration or bar.timer)
 	local phaseText = self.mod.vb.phase and " (" .. SCENARIO_STAGE:format(self.mod.vb.phase) .. ")" or ""
 
-	if bar.hasVariance and DBT.Options.VarianceEnabled2 then
+	if bar.hasVariance and DBT.Options.VarianceEnabled3 then
 		if DBM.Options.BadTimerAlert and bar.timer > correctWithVarianceDuration(1, bar) then
 			DBM:AddMsg("Timer " .. ttext .. phaseText .. " refreshed before expired, outside known variance window. Remaining time is : " .. remaining .. " (until variance minimum timer: " .. deltaFromVarianceMinTimer .. "). Please report this bug", nil, nil, nil, true)
 			DBM:FireEvent("DBM_Debug", "Timer " .. ttext .. phaseText .. " refreshed before expired, outside known variance window. Remaining time is : " .. remaining .. " (until variance minimum timer: " .. deltaFromVarianceMinTimer .. "). Please report this bug", 2)
@@ -345,18 +345,18 @@ function timerPrototype:Start(timer, ...)
 		hasVariance = true
 		timerStringWithVariance = timer -- cache timer string
 		maxTimer, minTimer = parseVarianceFromTimer(timer) -- use highest possible value as the actual End timer
-		timer = DBT.Options.VarianceEnabled2 and maxTimer or minTimer
+		timer = DBT.Options.VarianceEnabled3 and maxTimer or minTimer
 	end
 	if isDelayed then -- catch metavariant timers with delay, expressed like timer:Start(-delay)
 		if self.hasVariance then
 			hasVariance = self.hasVariance
 			maxTimer, minTimer = parseVarianceFromTimer(self.timerStringWithVariance) -- use highest possible value as the actual End timer
 			timerStringWithVariance = ("v%s-%s"):format(minTimer + timer, maxTimer + timer) -- rebuild timer string with delay applied
-			timer = (DBT.Options.VarianceEnabled2 and maxTimer or minTimer) + timer
+			timer = (DBT.Options.VarianceEnabled3 and maxTimer or minTimer) + timer
 		end
 	end
-	if DBM.Options.DebugMode and self.mod.id ~= "TestMod" then
-		self.keep = hasVariance -- keep variance timers for debug purposes
+	if DBM.Options.DebugMode and DBM.Options.DebugLevel == 3 and self.mod.id ~= "TestMod" then
+		self.keep = hasVariance -- keep variance timers for level 3 debugging
 	end
 	if timer and type(timer) ~= "number" then
 		return self:Start(nil, timer, ...) -- first argument is optional!
@@ -497,6 +497,7 @@ function timerPrototype:Start(timer, ...)
 		if not bar then
 			return false, "error" -- creating the timer failed somehow, maybe hit the hard-coded timer limit of 15
 		end
+		bar.modId = self.mod.modId -- for the addon's X-DBM-Mod-AnnouncePrefix when the bar is shared to chat
 	end
 	local msg
 	if self.type and not self.text then
@@ -854,7 +855,7 @@ function timerPrototype:Update(elapsed, totalTime, ...)
 			local total = totalTime
 			if type(total) == "string" and total:match("^v%d+%.?%d*-%d+%.?%d*$") then
 				local maximum, minimum = parseVarianceFromTimer(total)
-				total = DBT.Options.VarianceEnabled2 and maximum or minimum
+				total = DBT.Options.VarianceEnabled3 and maximum or minimum
 			end
 			if type(total) == "number" then return updateTextOnly(self, id, total - (elapsed or 0)) end
 			return
@@ -867,7 +868,7 @@ function timerPrototype:Update(elapsed, totalTime, ...)
 	local maxTimer, minTimer, correctedTimer
 	if type(totalTime) == "string" and totalTime:match("^v%d+%.?%d*-%d+%.?%d*$") then -- catch "timer variance" pattern, expressed like v10.5-20.5
 		maxTimer, minTimer = parseVarianceFromTimer(totalTime)
-		correctedTimer = DBT.Options.VarianceEnabled2 and maxTimer or minTimer
+		correctedTimer = DBT.Options.VarianceEnabled3 and maxTimer or minTimer
 	end
 	if bar then -- still need to check as :Start() can return nil instead of actually starting the timer
 		local guid

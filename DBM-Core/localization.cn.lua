@@ -6,6 +6,31 @@ if GetLocale() ~= "zhCN" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
+L.LOGS_NEEDED = "需要使用 DBM 内置日志捕获工具记录此首领的日志。|Haddon:DBM:logsneeded|h|cff3588ff[了解如何提供帮助]|r|h"
+L.DEBUG_LOG_BINARY = "二进制截图字体"
+L.DEBUG_LOG_TEXT = "普通可读字体"
+L.DEBUG_LOG_FONT_ERROR = "无法加载二进制调试字体，已恢复普通可读字体。"
+L.DEBUG_LOG_AUTO_CAPTURE = "自动截图"
+L.DEBUG_LOG_CAPTURE = "截图"
+L.DEBUG_LOG_CLEAR_ALL = "清除全部"
+L.DEBUG_LOG_CLEAR_PULL = "清除战斗"
+L.DEBUG_LOG_CLEAR_SEGMENT = "清除片段"
+L.DEBUG_LOG_GENERAL = "常规"
+L.DEBUG_LOG_PULL = "战斗 %d（难度 %d）"
+L.DEBUG_LOG_SEGMENT = "片段 %d"
+L.DEBUG_LOG_LIMIT_COUNT = "最多保存 %d 个片段"
+L.DEBUG_LOG_OPEN_AUTO = "打开时：自动"
+L.DEBUG_LOG_OPEN_PULL = "打开时：最近的战斗"
+L.DEBUG_LOG_OPEN_ANY = "打开时：最近的片段"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "存储无限制"
+L.DEBUG_LOG_LEVEL = "日志过滤：等级 %d"
+L.DEBUG_LOG_CAPTURE_INTERRUPTED = "自动调试截图已中断。请检查截图和日志。"
+L.DEBUG_LOG_CAPTURE_FAILED = "自动调试截图失败或超时。日志保持打开以供手动检查。"
+L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "PNG 格式不可用或截图格式已更改，自动截图已停止。日志保持打开。"
+L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "无法恢复之前的截图格式。请检查 screenshotFormat 设置。"
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "无法将截图质量设为 10。将继续进行 PNG 截图。"
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "无法恢复之前的截图质量。请检查 screenshotQuality 设置。"
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "自动截图将在 4 秒后开始。请将鼠标移出调试日志区域。"
 L.CONSUMABLES_SHAMAN_IMBUES = {"风怒", "火舌", "大地生命"}
 L.CONSUMABLES_PALADIN_IMBUES = {"圣言祭礼", "恳求祭礼"}
 L.AURA_FONT_RESET = "Invalid aura text font settings were detected and reset to defaults."
@@ -333,6 +358,7 @@ L.DBT_DEBUG_HEADER			= "DBT 诊断信息（已净化；不含首领战或保密�
 L.DBT_DEBUG_EMPTY			= "自界面重载后，未捕获到 DBT 样式刷新。"
 L.DBT_DEBUG_DISABLED			= "捕获已禁用。请在重现问题前启用 DBM 调试模式。"
 L.DBT_DEBUG_NOTICE			= "请在错误报告中附上此聊天输出。"
+L.DBT_ANNOUNCE_IN_COMBAT		= "战斗中无法将计时条分享到聊天频道。"
 L.TIMER_USAGE	= {
 	L.DBM .. "计时器可用命令:",
 	"-----------------",
@@ -665,9 +691,14 @@ L.AUTO_INFO_FRAME_OPTION_TEXT3		= "信息框：$spell:%s （当%%s阈值达到�
 L.AUTO_READY_CHECK_OPTION_TEXT		= "当首领开打时播放准备检查的音效（即使没有选定目标）"
 L.AUTO_SPEEDCLEAR_OPTION_TEXT		= "显示该区域的最快通关计时器"
 L.AUTO_PRIVATEAURA_OPTION_TEXT		= "在这场战斗中，为DBM的私人光环$spell:%s播放音效"
+L.AUTO_AURASOUND_BOSS				= "为任意首领单位上的$spell:%s光环播放音效。"
+L.AUTO_AURASOUND_COTANK				= "为配置的副坦克单位上的$spell:%s光环播放音效。"
+L.AUTO_AURASOUND_NAMEPLATE			= "为姓名板上的$spell:%s光环播放音效，包括友方姓名板。"
+L.AUTO_AURASOUND_UNIT				= "为$spell:%s光环在单位%s上播放音效。"
 L.AUTO_GOSSIP_BUFFS					= "自动选择NPC对话来开启专业增益"
 L.AUTO_GOSSIP_PERFORM_ACTION		= "自动选择NPC对话来执行动作（例如传送）"
 L.AUTO_GOSSIP_START_ENCOUNTER		= "自动选择NPC对话来开始战斗"--This will never need to be plural, since it won't be in a trash mod like other two
+L.AUTO_GOSSIP_QUESTS				= "自动交付收集的任务物品（按住Shift跳过）"
 
 -- New special warnings
 L.MOVE_WARNING_BAR				= "可拖动的团队警告"
@@ -774,16 +805,23 @@ L.KEYSTONE_NAMES[556] = '萨隆' -- Pit of Saron
 L.KEYSTONE_NAMES[557] = '风行' -- Windrunner Spire
 L.KEYSTONE_NAMES[558] = '魔导' -- Magister's Terrace
 L.KEYSTONE_NAMES[559] = '节点' -- Nexus-Point Xenas
-L.KEYSTONE_NAMES[560] = '迈萨拉' -- Maisara Caverns
+L.KEYSTONE_NAMES[560] = '洞窟' -- Maisara Caverns
 L.KEYSTONE_NAMES[583] = '执政' -- Seat of the Triumvirate
 L.KEYSTONE_NAMES[249] = '诸王' -- King's Rest
-L.KEYSTONE_NAMES[250] = '塞塔' -- Temple of Sethraliss
+L.KEYSTONE_NAMES[250] = '神庙' -- Temple of Sethraliss
 L.KEYSTONE_NAMES[399] = '红玉' -- Ruby Life Pools
-L.KEYSTONE_NAMES[584] = '眩光' -- The Blinding Vale
-L.KEYSTONE_NAMES[585] = '虚空' -- Voidscar Arena
-L.KEYSTONE_NAMES[586] = '纳洛' -- Den of Nalorakk
+L.KEYSTONE_NAMES[584] = '夺目谷' -- The Blinding Vale
+L.KEYSTONE_NAMES[585] = '竞技场' -- Voidscar Arena
+L.KEYSTONE_NAMES[586] = '洞穴' -- Den of Nalorakk
 L.KEYSTONE_NAMES[587] = '密谋' -- Murder Row
 L.KEYSTONE_NAMES[588] = '毒牙' -- Altar of Fangs
+
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "你想使用游戏自带的计时条还是DBM的计时条？"

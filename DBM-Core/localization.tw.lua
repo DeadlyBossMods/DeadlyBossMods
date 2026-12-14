@@ -2,6 +2,31 @@ if GetLocale() ~= "zhTW" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
+L.LOGS_NEEDED = "需要使用 DBM 內建的日誌擷取工具記錄此首領的日誌。|Haddon:DBM:logsneeded|h|cff3588ff[了解如何協助]|r|h"
+L.DEBUG_LOG_BINARY = "二進位擷取字型"
+L.DEBUG_LOG_TEXT = "一般可讀字型"
+L.DEBUG_LOG_FONT_ERROR = "無法載入二進位除錯字型，已還原一般可讀字型。"
+L.DEBUG_LOG_AUTO_CAPTURE = "自動截圖"
+L.DEBUG_LOG_CAPTURE = "擷取"
+L.DEBUG_LOG_CLEAR_ALL = "清除全部"
+L.DEBUG_LOG_CLEAR_PULL = "清除戰鬥"
+L.DEBUG_LOG_CLEAR_SEGMENT = "清除區段"
+L.DEBUG_LOG_GENERAL = "一般"
+L.DEBUG_LOG_PULL = "戰鬥 %d（難度 %d）"
+L.DEBUG_LOG_SEGMENT = "區段 %d"
+L.DEBUG_LOG_LIMIT_COUNT = "最多儲存 %d 個區段"
+L.DEBUG_LOG_OPEN_AUTO = "開啟時：自動"
+L.DEBUG_LOG_OPEN_PULL = "開啟時：最近的戰鬥"
+L.DEBUG_LOG_OPEN_ANY = "開啟時：最近的區段"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "儲存無限制"
+L.DEBUG_LOG_LEVEL = "記錄篩選：等級 %d"
+L.DEBUG_LOG_CAPTURE_INTERRUPTED = "自動除錯截圖已中斷。請檢查截圖和記錄。"
+L.DEBUG_LOG_CAPTURE_FAILED = "自動除錯截圖失敗或逾時。記錄保持開啟以供手動檢查。"
+L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "PNG 格式無法使用或截圖格式已變更，自動截圖已停止。記錄保持開啟。"
+L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "無法還原先前的截圖格式。請檢查 screenshotFormat 設定。"
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "無法將截圖品質設為 10。將繼續進行 PNG 截圖。"
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "無法還原先前的截圖品質。請檢查 screenshotQuality 設定。"
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "自動截圖將在 4 秒後開始。請將滑鼠移出除錯記錄區域。"
 L.CONSUMABLES_SHAMAN_IMBUES = {"風怒", "火舌", "大地生命武器"}
 L.CONSUMABLES_PALADIN_IMBUES = {"聖化儀式", "裁決儀式"}
 L.AURA_FONT_RESET = "Invalid aura text font settings were detected and reset to defaults."
@@ -332,6 +357,7 @@ L.DBT_DEBUG_HEADER			= "DBT 診斷資訊（已清理；不含首領戰或保密�
 L.DBT_DEBUG_EMPTY			= "自重新載入介面後，未擷取到 DBT 樣式更新。"
 L.DBT_DEBUG_DISABLED			= "擷取已停用。請在重現問題前啟用 DBM 偵錯模式。"
 L.DBT_DEBUG_NOTICE			= "請將此聊天輸出附在錯誤回報中。"
+L.DBT_ANNOUNCE_IN_COMBAT		= "戰鬥中無法將計時條分享到聊天頻道。"
 L.TIMER_USAGE	= {
 	L.DBM .. "計時器指令：",
 	"-----------------",
@@ -670,6 +696,10 @@ L.AUTO_INFO_FRAME_OPTION_TEXT3			= "為$spell:%s顯示訊息框架(當達到%%s�
 L.AUTO_READY_CHECK_OPTION_TEXT			= "當首領開打時撥放準備檢查的音效(即使沒有選定目標)"
 L.AUTO_SPEEDCLEAR_OPTION_TEXT			= "顯示此區域的最快清除計時器"
 L.AUTO_PRIVATEAURA_OPTION_TEXT			= "為這場戰鬥的$spell:%s播放DBM光環音效警告。"
+L.AUTO_AURASOUND_BOSS					= "為任何首領單位上的$spell:%s光環播放音效警報。"
+L.AUTO_AURASOUND_COTANK					= "為設定的副坦克單位上的$spell:%s光環播放音效警報。"
+L.AUTO_AURASOUND_NAMEPLATE				= "為名條上的$spell:%s光環播放音效警報，包括友方名條。"
+L.AUTO_AURASOUND_UNIT					= "為$spell:%s光環在單位%s上播放音效警報。"
 L.AUTO_PRIVATEAURA_OPTION_TARGET_TEXT	= "當您成為$spell:%s的目標時，播放DBM的光環音效警報。"
 L.AUTO_PRIVATEAURA_OPTION_GTFO_TEXT		= "當您需要遠離$spell:%s時，播放DBM的光環音效警報。"
 L.AUTO_PRIVATEAURA_OPTION_POST_TEXT		= "對於$spell:%s的持續影響，播放DBM的光環音效警報。"
@@ -679,6 +709,7 @@ L.AUTO_CUSTOMALERT_OPTION_TEXT			= "設定$spell:%s即將施放時的警報音�
 L.AUTO_GOSSIP_BUFFS						= "自動選擇npc的對話選項或專業增益"
 L.AUTO_GOSSIP_PERFORM_ACTION			= "自動選擇對話選項來執行動作 (例如使用傳送功能)"
 L.AUTO_GOSSIP_START_ENCOUNTER			= "自動選擇對話選項來開始遭遇戰"
+L.AUTO_GOSSIP_QUESTS				= "自動繳交收集的任務物品（按住Shift跳過）"
 
 -- New special warnings
 L.MOVE_WARNING_BAR			= "可移動提示"
@@ -811,6 +842,13 @@ L.KEYSTONE_NAMES[585] = '競技場' -- Voidscar Arena
 L.KEYSTONE_NAMES[586] = '納羅拉克' -- Den of Nalorakk
 L.KEYSTONE_NAMES[587] = '兇殺' -- Murder Row
 L.KEYSTONE_NAMES[588] = '毒牙' -- Altar of Fangs
+
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "您想使用暴雪時間線還是DBM計時條呢？"

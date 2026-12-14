@@ -822,6 +822,7 @@ do
 				end, cancel, isCurrent)
 			end
 		end, 70, nil, button, isTimer and L.BossModTColor or L.BossModColor)
+		if isTimer then dropdown.maxScrollExtent = 220 end
 		dropdown:IsSelectedCallback(function(_, v)
 			return v.value == selectedValue()
 		end)
@@ -892,17 +893,16 @@ do
 					colorDropdown:SetPoint("LEFT", button, "RIGHT", 2, 0)
 				end
 				frame = self:CreateDropdown(nil, specialWarningSounds, mod, modvar .. "SWSound", function(value)
-					if modvar:match("^PrivateAuraSound%d+$") then
-						local optionId = tonumber(modvar:match("^PrivateAuraSound(%d+)$"))
+					local auraOptionId = modvar:match("^PrivateAuraSound(%d+)$") or modvar:match("^PrivateAuraSound(%d+_[%a][%w_]*)$")
+					if auraOptionId then
+						local optionId = tonumber(auraOptionId) or auraOptionId
 						if InCombatLockdown() then
 							DBM:AddMsg(L.PrivateAuraSoundCombatLockdown, nil, true)
 							frame:SetSelectedValue(mod.Options[modvar .. "SWSound"])
 							return
 						end
 						mod.Options[modvar .. "SWSound"] = value
-						if optionId then
-							mod:RefreshAuraSound(optionId)
-						end
+						mod:RefreshAuraSound(optionId)
 						DBM:PlaySpecialWarningSound(value, true)
 						return
 					end

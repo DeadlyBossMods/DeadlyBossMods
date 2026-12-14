@@ -620,7 +620,7 @@ local function showSpecialWarning(self, secret, preview, ...)
 		if self.announceType == "taunt" and not self.mod:IsTank() then return end--Don't tell non tanks to taunt, ever.
 		local argTable
 		if not isSecretBlizzType then
-			-- Secret passthrough warnings avoid materializing arg tables from potentially secret args.
+			--The ordinary argument path performs operations that are unsafe for secrets.
 			argTable = {...}
 		end
 		-- add a default parameter for move away warnings

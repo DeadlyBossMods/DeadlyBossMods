@@ -37,9 +37,11 @@ do
 	LibSpec.RegisterGuild(playerSpecs, UpdateSpec)
 end
 
+-- DB2: [MapChallengeMode.ID] = {MapChallengeMode.MapID, Spell.ID, JournalInstance.ButtonFileDataID}
 -- [ChallengeModeID] = {MapID, TeleportID, bgImage}
 local teleportMap = {
 	[161] = {1209, 159898, 1041999}, -- Skyreach
+	[169] = {1195, 1325740, 1060548}, -- Iron Docks
 	[198] = {1466, 424163, 1411855}, -- Darkheart Thicket
 	[199] = {1501, 424153, 1411853}, -- Black Rook Hold
 	[200] = {1477, 393764, 1498158}, -- Halls of Valor
@@ -50,11 +52,15 @@ local teleportMap = {
 	[239] = {1753, 1254551, 1718213}, -- Seat of the Triumvirate
 	[249] = {1762, 1286831, 2178269}, -- King's Rest
 	[250] = {1877, 1286828, 2178273}, -- Temple of Sethraliss
+	[251] = {1841, 373190, 2178275}, -- The Underrot
+	[316] = {725, 1325742, 522360}, -- The Stonecore
 	[378] = {2287, 354465, 3759908}, -- Halls of Atonement
+	[382] = {1822, 354469, 3759912}, -- Sanguine Depths
 	[391] = {2441, 367416, 4182022}, -- Tazavesh: Streets of Wonder
 	[392] = {2441, 367416, 4182022}, -- Tazavesh: So'leah's Gambit
 	[399] = {2521, 393256, 4742927}, -- Ruby Life Pools
 	[402] = {2526, 393273, 4742929}, -- Algeth'ar Academy
+	[409] = {2451, 396127, 4742930}, -- Uldaman: Legacy of Tyr
 	[499] = {2649, 445444, 5912551}, -- Priority of the Sacred Flame
 	[503] = {2660, 445417, 5912546}, -- Ara-Kara, City of Echoes
 	[505] = {2662, 445414, 5912552}, -- The Dawnbreaker
@@ -70,6 +76,7 @@ local teleportMap = {
 	[586] = {2825, 1286807, 7478530}, -- Den Of Nalorakk
 	[587] = {2813, 1286809, 7467175}, -- Murder Row
 	[588] = {2993, 1286812, 7956179}, -- Altar of Fangs
+	[593] = {3062, 1325738, 8500169}, -- Thraegar's Stand
 }
 local teleports
 local function updateTeleports()

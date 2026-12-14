@@ -158,6 +158,7 @@ L.CustomOptions						= "This category contains custom options for an ability or 
 --
 
 -- Panel: Common Trash
+L.GenericTrashBossTargetNote		= "Boss-level enemies (-1) are treated like your target for filtering, sound, and throttling; disabled categories still apply."
 L.GenericTrashForeverDungeonDescription = "Generic cast warnings, enabled by default for dungeon trash of all levels. Boss alerts require an active, enabled boss module explicitly enrolled for generic warnings. Dungeon and raid settings are independent and saved in core profiles. Uses the normal warning sound. Your selected target bypasses throttling."
 L.GenericTrashForeverRaidDescription = "Generic cast warnings, enabled by default for raid trash of all levels. Boss alerts require an active, enabled boss module explicitly enrolled for generic warnings. Dungeon and raid settings are independent and saved in core profiles. Uses the normal warning sound. Your selected target bypasses throttling."
 L.GenericTrashForeverEnabled		= "Enable in all dungeons"
@@ -228,6 +229,7 @@ L.AutoReplySound					= "Play alert sound and flash application icon when receivi
 L.Area_CombatAlerts					= "Combat Alert Options"
 L.Area_CombatAlertsRetail			= "Combat Alert Options (outdoor only)"
 L.AFKHealthWarning					= "Play alert sound and flash application icon if you are losing health (at any percent) while AFK flag present"
+L.AFKCombatWarning					= "Play alert sound and flash application icon when entering combat while AFK (outside restricted content)"
 L.HealthWarningLow					= "Play alert sound and flash application icon if you are losing health (while below 35 percent)"
 L.EnteringCombatAlert				= "Play alert sound and flash application icon when you enter combat"
 L.LeavingCombatAlert				= "Play alert sound when you leave combat"
@@ -411,6 +413,9 @@ L.ShowGuildMessages 				= "Show engage/kill/wipe messages for guild raids in cha
 L.ShowGuildMessagesPlus				= "Also show Mythic+ engage/kill/wipe messages for guild groups (requires raid option)"
 
 L.Area_ChatAlerts					= "Additional Alert Options"
+L.AutoSetRole						= "Automatically set your group role"
+L.AutoSetRoleNote					= "Keep this enabled unless DBM detects your role incorrectly for your spec. Other addons may rely on your role to make deterministic decisions."
+L.GroupRoleSettings					= "Group Role Settings"
 L.RoleSpecAlert						= "Show alert message on raid join when your loot spec does not match current spec"
 L.CheckGear							= "Show gear alert message during pull (when your equipped ilvl is much lower than bag ilvl (40+) or main weapon is not equipped)"
 L.WorldBossAlert					= "Show alert message when world bosses might have been engaged on your realm by guildies or friends (inaccurate if sender is CRZed)"
@@ -466,6 +471,7 @@ L.EventEngageMusic					= "Set music played during encounters"
 L.Area_EventSoundsExtras			= "Event Sound Options"
 L.EventMusicCombined				= "Allow all music choices in dungeon and encounter selections (changing this option requires UIReload to reflect changes)"
 L.DisableBuiltInMusic				= "Disable built in event sounds music and only load 3rd party music packs"
+L.EventMusicRandomNext				= "Play a new song when the previous one finishes if 'Random' is selected. Only music with a supplied duration is eligible."
 L.Area_EventSoundsFilters			= "Event Sound Filter Conditions"
 L.EventFilterDungMythicMusic		= "Do not play dungeon music on Mythic/Mythic+ difficulty"
 L.EventFilterMythicMusic			= "Do not play encounter music on Mythic/Mythic+ difficulty"
@@ -588,7 +594,7 @@ L.FillUpBars						= "Fill up"
 L.ClickThrough						= "Disable mouse events (click through)"
 L.Bar_Decimal						= "Decimal shows below time"
 L.Bar_Alpha							= "Alpha"
-L.Bar_EnlargeTime					= "Bar enlarges below time"
+L.Bar_EnlargeTime					= "Enlarge / smooth small bars below"
 L.Bar_AppearTime					= "Bar are hidden above time"--Used for when hidden bars show on the small bar anchor
 L.Bar_HideLongBars					= "Hide bars until they are below above threshold"
 L.BarSpark							= "Bar spark"
@@ -758,7 +764,6 @@ L.TabFooter							= "All options in this panel only work if you are group leader
 
 -- Panel: Privacy
 L.Tab_Privacy 						= "Auto Reply & Privacy"
-L.Tab_PrivacyMidnight				= "Addon Comms Privacy"
 L.Area_WhisperMessages				= "Whisper Message Options"
 L.AutoRespond 						= "Auto-respond to whispers while fighting"
 L.WhisperStats 						= "Include kill/wipe stats in whisper responses"

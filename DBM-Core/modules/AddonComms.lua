@@ -15,14 +15,14 @@ local checkEntry, removeEntry = tableUtils.checkEntry, tableUtils.removeEntry
 local mrandom = math.random
 local SendChatMessage = C_ChatInfo.SendChatMessage or SendChatMessage -- Classic has C_ChatInfo but not C_ChatInfo.SendChatMessage, need to use global for classic
 local BNSendWhisper = C_BattleNet and C_BattleNet.SendWhisper or BNSendWhisper
-local playerName, playerRealm = private.playerName, GetRealmName()
+local playerName, playerRealm = private.playerName, private.isForever and "" or GetRealmName()
 private:RegisterPlayerNameCallback(function(_, name) playerName = name end)
 local normalizedPlayerRealm = playerRealm:gsub("[%s-]+", "")
 local cSyncSender, eeSyncSender = {}, {}
 local eeSyncReceived, cSyncReceived, updateSubNotificationDisplayed = 0, 0, 0
 local newerVersionPerson, newersubVersionPerson, forceDisablePerson, iconSetRevision, iconSetPerson = {}, {}, {}, {}, {}
 local handleSync
-local PForceDisable = 27--When this is incremented, trigger force disable regardless of major patch
+local PForceDisable = 29--When this is incremented, trigger force disable regardless of major patch
 -- Localize frequently accessed private namespace items for performance (avoid table lookups on hot paths)
 local DBMPrefix = private.DBMPrefix
 local DBMSyncProtocol = private.DBMSyncProtocol
@@ -63,13 +63,6 @@ function DBM:ResetVersionCheck(name)
 	end
 end
 
-local function getFullName()
-	if private.isForever then
-		return playerName--Realm names not used in forever
-	end
-	return playerName .. "-" .. normalizedPlayerRealm
-end
-
 local function getSendChannel()
 	if IsTrialAccount() then
 		return "SOLO"
@@ -84,6 +77,21 @@ local function getSendChannel()
 	return "SOLO"
 end
 
+local function getLocalizedBossName(modId, name)
+	local encounterId = tonumber(modId)
+	local mod
+	if not encounterId and modId then
+		mod = DBM:GetModByName(modId)
+	end
+	if not encounterId then
+		encounterId = mod and mod.encounterId
+		if type(encounterId) == "table" then
+			encounterId = encounterId[1]
+		end
+	end
+	return encounterId and ((EJ_GetEncounterInfo and EJ_GetEncounterInfo(encounterId)) or DBM:GetGeneratedLocales("encounter")[encounterId]) or name or CL.UNKNOWN
+end
+
 ---Automatically sends an addon message to the appropriate channel (INSTANCE_CHAT, RAID or PARTY)
 ---@param protocol number
 ---@param prefix string
@@ -94,15 +102,14 @@ local function sendSync(protocol, prefix, msg, priority, isLogged)
 	if DBM:MidRestrictionsActive(false, false, true) then return end--Block all in instance syncs in Midnight Alpha
 	if DBM:IsEnabled() or prefix == "V" or prefix == "H" then--Only show version checks if force disabled, nothing else
 		msg = msg or ""
-		local fullname = getFullName()
 		local sendChannel = getSendChannel()
 		if sendChannel == "SOLO" then
 			handleSync("SOLO", playerName, nil, (protocol or DBMSyncProtocol), prefix, strsplit("\t", msg))
 		else
 			if isLogged then
-				ChatThrottleLib:SendAddonMessageLogged(priority, DBMPrefix, fullname .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, sendChannel)
+				ChatThrottleLib:SendAddonMessageLogged(priority, DBMPrefix, "" .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, sendChannel)
 			else
-				ChatThrottleLib:SendAddonMessage(priority, DBMPrefix, fullname .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, sendChannel)
+				ChatThrottleLib:SendAddonMessage(priority, DBMPrefix, "" .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, sendChannel)
 			end
 		end
 	end
@@ -118,11 +125,10 @@ private.sendSync = sendSync
 ---@param isLogged boolean?
 local function sendWhisperSync(protocol, prefix, msg, whisperTarget, priority, isLogged)
 	if DBM:MidRestrictionsActive(false, false, true) then return end--Block all in instance syncs in Midnight Alpha
-	local fullname = getFullName()
 	if isLogged then
-		ChatThrottleLib:SendAddonMessageLogged(priority, DBMPrefix, fullname .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, "WHISPER", whisperTarget)
+		ChatThrottleLib:SendAddonMessageLogged(priority, DBMPrefix, "" .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, "WHISPER", whisperTarget)
 	else
-		ChatThrottleLib:SendAddonMessage(priority, DBMPrefix, fullname .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, "WHISPER", whisperTarget)
+		ChatThrottleLib:SendAddonMessage(priority, DBMPrefix, "" .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, "WHISPER", whisperTarget)
 	end
 end
 private.sendWhisperSync = sendWhisperSync
@@ -135,7 +141,7 @@ local function sendGuildSync(protocol, prefix, msg)
 	if DBM:MidRestrictionsActive(false, false, true) then return end--Block all in instance syncs in Midnight Alpha
 	if IsInGuild() and (DBM:IsEnabled() or prefix == "V" or prefix == "H") then--Only show version checks if force disabled, nothing else
 		msg = msg or ""
-		ChatThrottleLib:SendAddonMessage("NORMAL", DBMPrefix, getFullName() .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, "GUILD")--Even guild syncs send realm so we can keep antispam the same across realid as well.
+		ChatThrottleLib:SendAddonMessage("NORMAL", DBMPrefix, "" .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, "GUILD")--Even guild syncs send realm so we can keep antispam the same across realid as well.
 	end
 end
 private.sendGuildSync = sendGuildSync
@@ -150,17 +156,19 @@ local function SendWorldSync(self, protocol, prefix, msg, noBNet)
 	if not DBM:IsEnabled() then return end--Block all world syncs if force disabled
 	if DBM:MidRestrictionsActive(false, false, true) then return end--Block all in instance syncs in Midnight Alpha
 	DBM:Debug("SendWorldSync running for " .. prefix)
-	local fullname = getFullName()
+
 	local sendChannel = getSendChannel()
 	if sendChannel == "SOLO" then
 		handleSync("SOLO", playerName, nil, (protocol or DBMSyncProtocol), prefix, strsplit("\t", msg))
 	else
-		ChatThrottleLib:SendAddonMessage("ALERT", DBMPrefix, fullname .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, sendChannel)
+		ChatThrottleLib:SendAddonMessage("ALERT", DBMPrefix, "" .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, sendChannel)
 	end
 	if IsInGuild() then
-		ChatThrottleLib:SendAddonMessage("ALERT", DBMPrefix, fullname .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, "GUILD")--Even guild syncs send realm so we can keep antispam the same across realid as well.
+		ChatThrottleLib:SendAddonMessage("ALERT", DBMPrefix, "" .. "\t" .. (protocol or DBMSyncProtocol) .. "\t" .. prefix .. "\t" .. msg, "GUILD")--Even guild syncs send realm so we can keep antispam the same across realid as well.
 	end
-	if self.Options.EnableWBSharing and not noBNet then
+	if self.Options.EnableWBSharing and not noBNet and not private.isForever then
+		--Forever has too many layers, AND blizzard removed ability to detect game types to even prevent sending syncs to wrong game type
+		--So we skip bnet syncing entirely
 		local _, numBNetOnline = BNGetNumFriends()
 		local connectedServers = GetAutoCompleteRealms()
 		for i = 1, numBNetOnline do
@@ -705,8 +713,7 @@ do
 			if IsInInstance() then return end--Simple filter, if you are inside an instance, just filter it, if not in instance, good to go.
 			difficulty = tonumber(difficulty)
 			if not DBM.Options.ShowGuildMessagesPlus and difficulty == 8 then return end
-			modId = tonumber(modId)
-			local bossName = modId and (DBM:GetGeneratedLocales("encounter")[modId] or EJ_GetEncounterInfo and EJ_GetEncounterInfo(modId)) or name or CL.UNKNOWN
+			local bossName = getLocalizedBossName(modId, name)
 			if not isClassic and not isBCC then
 				local difficultyName
 				if difficulty == 8 then
@@ -745,8 +752,7 @@ do
 			difficulty = tonumber(difficulty)
 			time = DBM:strFromTime(tonumber(time))
 			if not DBM.Options.ShowGuildMessagesPlus and difficulty == 8 then return end
-			modId = tonumber(modId)
-			local bossName = modId and (DBM:GetGeneratedLocales("encounter")[modId] or EJ_GetEncounterInfo and EJ_GetEncounterInfo(modId)) or name or CL.UNKNOWN
+			local bossName = getLocalizedBossName(modId, name)
 			if not isClassic and not isBCC then
 				local difficultyName
 				if difficulty == 8 then
@@ -798,8 +804,7 @@ do
 		if private.lastBossEngage[modId .. realm] and (GetTime() - private.lastBossEngage[modId .. realm] < 30) then return end--We recently got a sync about this boss on this realm, so do nothing.
 		private.lastBossEngage[modId .. realm] = GetTime()
 		if (realm == playerRealm or realm == normalizedPlayerRealm) and DBM.Options.WorldBossAlert and not IsEncounterInProgress() then
-			modId = tonumber(modId)--If it fails to convert into number, this makes it nil
-			local bossName = modId and (DBM:GetGeneratedLocales("encounter")[modId] or EJ_GetEncounterInfo and EJ_GetEncounterInfo(modId)) or name or CL.UNKNOWN
+			local bossName = getLocalizedBossName(modId, name)
 			DBM:AddMsg(L.WORLDBOSS_ENGAGED:format(bossName, floor(health), sender))
 		end
 	end
@@ -809,8 +814,7 @@ do
 		if private.lastBossDefeat[modId .. realm] and (GetTime() - private.lastBossDefeat[modId .. realm] < 30) then return end
 		private.lastBossDefeat[modId .. realm] = GetTime()
 		if (realm == playerRealm or realm == normalizedPlayerRealm) and DBM.Options.WorldBossAlert and not IsEncounterInProgress() then
-			modId = tonumber(modId)--If it fails to convert into number, this makes it nil
-			local bossName = modId and (DBM:GetGeneratedLocales("encounter")[modId] or EJ_GetEncounterInfo and EJ_GetEncounterInfo(modId)) or name or CL.UNKNOWN
+			local bossName = getLocalizedBossName(modId, name)
 			DBM:AddMsg(L.WORLDBOSS_DEFEATED:format(bossName, sender))
 		end
 	end
@@ -838,8 +842,7 @@ do
 		if (realm == playerRealm or realm == normalizedPlayerRealm) and DBM.Options.WorldBossAlert and (isRetail and not IsEncounterInProgress() or not DBM:InCombat()) then
 			local gameAccountInfo = C_BattleNet.GetGameAccountInfoByID(sender)
 			local toonName = gameAccountInfo and gameAccountInfo.characterName or CL.UNKNOWN
-			modId = tonumber(modId)--If it fails to convert into number, this makes it nil
-			local bossName = modId and (DBM:GetGeneratedLocales("encounter")[modId] or EJ_GetEncounterInfo and EJ_GetEncounterInfo(modId)) or name or CL.UNKNOWN
+			local bossName = getLocalizedBossName(modId, name)
 			DBM:AddMsg(L.WORLDBOSS_ENGAGED:format(bossName, floor(health), toonName))
 		end
 	end
@@ -851,8 +854,7 @@ do
 		if (realm == playerRealm or realm == normalizedPlayerRealm) and DBM.Options.WorldBossAlert and (isRetail and not IsEncounterInProgress() or not DBM:InCombat()) then
 			local gameAccountInfo = C_BattleNet.GetGameAccountInfoByID(sender)
 			local toonName = gameAccountInfo and gameAccountInfo.characterName or CL.UNKNOWN
-			modId = tonumber(modId)--If it fails to convert into number, this makes it nil
-			local bossName = modId and (DBM:GetGeneratedLocales("encounter")[modId] or EJ_GetEncounterInfo and EJ_GetEncounterInfo(modId)) or name or CL.UNKNOWN
+			local bossName = getLocalizedBossName(modId, name)
 			DBM:AddMsg(L.WORLDBOSS_DEFEATED:format(bossName, toonName))
 		end
 	end

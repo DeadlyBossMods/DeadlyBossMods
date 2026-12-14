@@ -2,6 +2,31 @@ if GetLocale() ~= "itIT" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
+L.LOGS_NEEDED = "Sono necessari i log di questo boss acquisiti con lo strumento di cattura dei log integrato in DBM. |Haddon:DBM:logsneeded|h|cff3588ff[Scopri come aiutare]|r|h"
+L.DEBUG_LOG_BINARY = "Carattere binario"
+L.DEBUG_LOG_TEXT = "Carattere leggibile"
+L.DEBUG_LOG_FONT_ERROR = "Impossibile caricare il carattere binario di debug. Ripristinato il carattere leggibile."
+L.DEBUG_LOG_AUTO_CAPTURE = "Screenshot automatici"
+L.DEBUG_LOG_CAPTURE = "Cattura"
+L.DEBUG_LOG_CLEAR_ALL = "Cancella tutto"
+L.DEBUG_LOG_CLEAR_PULL = "Cancella tentativo"
+L.DEBUG_LOG_CLEAR_SEGMENT = "Cancella segmento"
+L.DEBUG_LOG_GENERAL = "Generale"
+L.DEBUG_LOG_PULL = "Tentativo %d (difficoltà %d)"
+L.DEBUG_LOG_SEGMENT = "Segmento %d"
+L.DEBUG_LOG_LIMIT_COUNT = "Conserva fino a %d segmenti"
+L.DEBUG_LOG_OPEN_AUTO = "All'apertura: Automatico"
+L.DEBUG_LOG_OPEN_PULL = "All'apertura: Ultimo tentativo"
+L.DEBUG_LOG_OPEN_ANY = "All'apertura: Ultimo segmento"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "Nessun limite di archiviazione"
+L.DEBUG_LOG_LEVEL = "Filtro registro: livello %d"
+L.DEBUG_LOG_CAPTURE_INTERRUPTED = "Screenshot di debug automatici interrotti. Controlla gli screenshot e il registro."
+L.DEBUG_LOG_CAPTURE_FAILED = "Screenshot di debug automatici non riusciti o scaduti. Il registro rimane aperto per la verifica manuale."
+L.DEBUG_LOG_CAPTURE_FORMAT_ERROR = "Screenshot automatici interrotti: PNG non disponibile o formato modificato. Il registro rimane aperto."
+L.DEBUG_LOG_CAPTURE_RESTORE_ERROR = "Impossibile ripristinare il formato precedente. Controlla screenshotFormat."
+L.DEBUG_LOG_CAPTURE_QUALITY_ERROR = "Impossibile impostare la qualità degli screenshot su 10. La cattura PNG continuerà."
+L.DEBUG_LOG_CAPTURE_QUALITY_RESTORE_ERROR = "Impossibile ripristinare la qualità precedente. Controlla screenshotQuality."
+L.DEBUG_LOG_CAPTURE_MOVE_CURSOR = "Gli screenshot automatici inizieranno tra 4 secondi. Sposta il cursore dal registro di debug."
 L.CONSUMABLES_SHAMAN_IMBUES = {"Furia del Vento", "Lingua di Fuoco", "Terra Benefica"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Rito della Santificazione", "Rito del Giuramento"}
 L.AURA_FONT_RESET	= "Sono state rilevate impostazioni non valide per il carattere del testo delle aure; sono state ripristinate a quelle predefinite."
@@ -343,6 +368,7 @@ L.DBT_DEBUG_HEADER		= "Diagnostica DBT (ripulita; nessun testo di incontro o seg
 L.DBT_DEBUG_EMPTY		= "Nessun aggiornamento di stile DBT è stato acquisito dal ricaricamento dell'interfaccia."
 L.DBT_DEBUG_DISABLED	= "L'acquisizione è disattivata. Abilita la modalità di debug di DBM prima di riprodurre il problema."
 L.DBT_DEBUG_NOTICE		= "Includi questo output della chat nella segnalazione di errore."
+L.DBT_ANNOUNCE_IN_COMBAT	= "I temporizzatori non possono essere condivisi in chat durante il combattimento."
 L.TIMER_USAGE			= {
 	"Comandi Temporizzatore "..L.DBM..":",
 	"-----------------",
@@ -661,8 +687,13 @@ L.AUTO_READY_CHECK_OPTION_TEXT			= "Riproduti il suono controllo gruppo al pull 
 L.AUTO_GOSSIP_BUFFS						= "Seleziona automaticamente la/le scelta/e di dialogo per i buff da NPC o da professione"
 L.AUTO_GOSSIP_PERFORM_ACTION			= "Seleziona automaticamente la/le scelta/e di dialogo per eseguire azioni (come usare i trasporti)"
 L.AUTO_GOSSIP_START_ENCOUNTER			= "Seleziona automaticamente la scelta di dialogo per iniziare l'incontro"
+L.AUTO_GOSSIP_QUESTS				= "Consegna automaticamente gli oggetti delle missioni raccolti (tieni premuto Maiusc per saltare)"
 L.AUTO_SPEEDCLEAR_OPTION_TEXT			= "Mostra temporizzatore per il completamento più veloce di questa zona"
 L.AUTO_PRIVATEAURA_OPTION_TEXT			= "Esegui avvisi sonori di aura DBM per $spell:%s in questo scontro."
+L.AUTO_AURASOUND_BOSS					= "Riproduci avvisi sonori dell'aura $spell:%s su qualsiasi boss."
+L.AUTO_AURASOUND_COTANK					= "Riproduci avvisi sonori dell'aura $spell:%s sui co-tank configurati."
+L.AUTO_AURASOUND_NAMEPLATE				= "Riproduci avvisi sonori dell'aura $spell:%s sulle targhette, incluse quelle alleate."
+L.AUTO_AURASOUND_UNIT					= "Riproduci avvisi sonori dell'aura $spell:%s sull'unità %s."
 L.AUTO_PRIVATEAURA_OPTION_TARGET_TEXT	= "Esegui avvisi sonori di aura DBM quando sei bersagliato da $spell:%s."
 L.AUTO_PRIVATEAURA_OPTION_GTFO_TEXT		= "Esegui avvisi sonori di aura DBM quando devi allontanarti da $spell:%s."
 L.AUTO_PRIVATEAURA_OPTION_POST_TEXT		= "Esegui avvisi sonori di aura DBM per gli effetti persistenti di $spell:%s."
@@ -731,6 +762,15 @@ L.SILENTMODE_IS		= "Modalità silente: "
 --L.WORLD_BUFFS.rendHead							= "The false Warchief, Rend Blackhand, has fallen!",
 --L.WORLD_BUFFS.blackfathomBoon						= "boon of Blackfathom"
 
+-- Tests
+
+-- Boss tooltip
+L.TOOLTIP_DBM			= L.DBM .. " info"
+L.TOOLTIP_ENRAGE_TIMER	= "Temporizzatore dell'Enrage"
+L.TOOLTIP_KILLS			= "Uccisioni (%s)"
+L.TOOLTIP_WIPES			= "Disfatte (%s)"
+L.TOOLTIP_FASTEST		= "Uccisione più veloce (%s)"
+
 -- Difficulty info not found in normal globals, used by both GUI and tooltip
 L.FOLLOWER	= "Seguace"--i.e. the new dungeon type in 10.2.5. I haven't found a translated string yet
 L.STORY		= PLAYER_DIFFICULTY_STORY_RAID or "Storia"--i.e. the new dungeon type in 11.0.0. I haven't found a translated string yet
@@ -747,14 +787,12 @@ L.DUOS		= "Duo"
 --L.KEYSTONE_NAMES[525] = 'FLOOD' -- Operation Floodgate
 --L.KEYSTONE_NAMES[542] = 'DOME' -- Eco-Dome Al'dani
 
--- Tests
-
--- Boss tooltip
-L.TOOLTIP_DBM			= L.DBM .. " info"
-L.TOOLTIP_ENRAGE_TIMER	= "Temporizzatore dell'Enrage"
-L.TOOLTIP_KILLS			= "Uccisioni (%s)"
-L.TOOLTIP_WIPES			= "Disfatte (%s)"
-L.TOOLTIP_FASTEST		= "Uccisione più veloce (%s)"
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "Vuoi usare la Timeline di Blizzard o le Barre di DBM?"

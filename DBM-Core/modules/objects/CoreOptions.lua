@@ -59,6 +59,18 @@ local function ResetAuraDurationEmphasizeThreshold(options)
 	end
 end
 
+local function ResetGenericTrashDefaults(options)
+	if not options.GenericTrashDefaultsMigrated_4 then
+		options.GenericTrashRaidCast = false
+		options.GenericTrashRaidThrottleDuration = 4
+		options.GenericTrashForeverDungeonCast = false
+		options.GenericTrashForeverDungeonThrottleDuration = 4
+		options.GenericTrashForeverRaidCast = false
+		options.GenericTrashForeverRaidThrottleDuration = 4
+		options.GenericTrashDefaultsMigrated_4 = true
+	end
+end
+
 DBM.DefaultOptions = {
 	WarningColors = {
 		{r = 0.41, g = 0.80, b = 0.94}, -- Color 1 - #69CCF0 - Turquoise
@@ -129,6 +141,7 @@ DBM.DefaultOptions = {
 	EventSoundDungeonBGM = "None",
 	EventSoundMusicCombined = false,
 	EventMusicNoBuiltIn = false,
+	EventMusicRandomNext = false,
 	EventDungMusicMythicFilter = true,
 	EventMusicMythicFilter = true,
 	Enabled = true,
@@ -198,6 +211,7 @@ DBM.DefaultOptions = {
 	FilterCrowdControl = true,
 	FilterTrashWarnings2 = true,
 	-- Generic trash warnings (core profile).
+	GenericTrashDefaultsMigrated_4 = true,
 	GenericTrashDungeonEnabled = true,
 	GenericTrashDungeonAllDungeons = false,
 	GenericTrashDungeonCast = true,
@@ -210,13 +224,13 @@ DBM.DefaultOptions = {
 	GenericTrashDungeonThrottleType = "both",
 	GenericTrashDungeonThrottleDuration = 3,
 	GenericTrashRaidEnabled = true,
-	GenericTrashRaidCast = true,
+	GenericTrashRaidCast = false,
 	GenericTrashRaidChannel = false,
 	GenericTrashRaidShowTargets = true,
 	GenericTrashRaidStandardFilter = "target",
 	GenericTrashRaidNonEliteFilter = "off",
 	GenericTrashRaidThrottleType = "both",
-	GenericTrashRaidThrottleDuration = 3,
+	GenericTrashRaidThrottleDuration = 4,
 	GenericTrashDelveEnabled = true,
 	GenericTrashDelveCast = true,
 	GenericTrashDelveLieutenant = true,
@@ -229,23 +243,23 @@ DBM.DefaultOptions = {
 	GenericTrashDelveThrottleDuration = 3,
 	-- Forever uses classification, not level, including during boss encounters.
 	GenericTrashForeverDungeonEnabled = true,
-	GenericTrashForeverDungeonCast = true,
+	GenericTrashForeverDungeonCast = false,
 	GenericTrashForeverDungeonElite = true,
 	GenericTrashForeverDungeonChannel = false,
 	GenericTrashForeverDungeonShowTargets = true,
 	GenericTrashForeverDungeonStandardFilter = "target",
 	GenericTrashForeverDungeonEliteFilter = "target",
 	GenericTrashForeverDungeonThrottleType = "both",
-	GenericTrashForeverDungeonThrottleDuration = 3,
+	GenericTrashForeverDungeonThrottleDuration = 4,
 	GenericTrashForeverRaidEnabled = true,
-	GenericTrashForeverRaidCast = true,
+	GenericTrashForeverRaidCast = false,
 	GenericTrashForeverRaidElite = true,
 	GenericTrashForeverRaidChannel = false,
 	GenericTrashForeverRaidShowTargets = true,
 	GenericTrashForeverRaidStandardFilter = "target",
 	GenericTrashForeverRaidEliteFilter = "target",
 	GenericTrashForeverRaidThrottleType = "both",
-	GenericTrashForeverRaidThrottleDuration = 3,
+	GenericTrashForeverRaidThrottleDuration = 4,
 	FilterVoidFormSay2 = false,
 	AutologBosses = false,
 	AdvancedAutologBosses = false,
@@ -444,8 +458,14 @@ DBM.DefaultOptions = {
 	HideMovieOnlyAfterSeen = true,
 	LastRevision = 0,
 	DebugMode = false,
+	DebugLogBinaryFont = false,
+	DebugLogAutoScreenshot = false,
+	DebugLogMaxSegments = 10,
+	DebugLogOpenMode = "auto",
 	DebugLevel = 1,
+	LogFilterLevel2 = private.isForever and 3 or 1,
 	DebugSound = true,
+	AutoSetRole = playerClass ~= "DRUID",
 	RoleSpecAlert = true,
 	CheckGear = true,
 	WorldBossAlert = not private.isRetail,
@@ -566,6 +586,7 @@ function DBM:CreateProfile(name)
 		self:AddMsg(L.PROFILE_CREATE_ERROR_D:format(self:GetLocalizedProfileName(name)))
 		return
 	end
+	self:CancelEventMusicRotation()
 	-- create profile
 	usedProfile = name
 	DBM_UsedProfile = usedProfile
@@ -576,6 +597,7 @@ function DBM:CreateProfile(name)
 		self.Options.SpellRenames = {}
 	end
 	self:RefreshSpellRenames()
+	private:GetModule("DevToolsModule"):OnDebugToggle()
 	-- rearrange position
 	DBT:CreateProfile("DBM")
 	self:RepositionFrames()
@@ -587,6 +609,7 @@ function DBM:ApplyProfile(name)
 		self:AddMsg(L.PROFILE_APPLY_ERROR:format(self:GetLocalizedProfileName(name) or CL.UNKNOWN))
 		return
 	end
+	self:CancelEventMusicRotation()
 	usedProfile = name
 	DBM_UsedProfile = usedProfile
 	self:AddDefaultOptions(DBM_AllSavedOptions[usedProfile], self.DefaultOptions)
@@ -595,6 +618,7 @@ function DBM:ApplyProfile(name)
 		self.Options.SpellRenames = {}
 	end
 	self:RefreshSpellRenames()
+	private:GetModule("DevToolsModule"):OnDebugToggle()
 	-- rearrange position
 	DBT:ApplyProfile("DBM", true)
 	self:RepositionFrames()
@@ -609,6 +633,7 @@ function DBM:CopyProfile(name)
 		self:AddMsg(L.PROFILE_COPY_ERROR_SELF)
 		return
 	end
+	self:CancelEventMusicRotation()
 	DBM_AllSavedOptions[usedProfile] = CopyTable(DBM_AllSavedOptions[name])
 	self:AddDefaultOptions(DBM_AllSavedOptions[usedProfile], self.DefaultOptions)
 	self.Options = DBM_AllSavedOptions[usedProfile]
@@ -616,6 +641,7 @@ function DBM:CopyProfile(name)
 		self.Options.SpellRenames = {}
 	end
 	self:RefreshSpellRenames()
+	private:GetModule("DevToolsModule"):OnDebugToggle()
 	-- rearrange position
 	DBT:CopyProfile(name, "DBM", true)
 	self:RepositionFrames()
@@ -630,6 +656,7 @@ function DBM:DeleteProfile(name)
 		self:AddMsg(L.PROFILE_CANNOT_DELETE:format(DEFAULT))
 		return
 	end
+	self:CancelEventMusicRotation()
 	--Delete
 	DBM_AllSavedOptions[name] = nil
 	usedProfile = "Default"--Restore to default
@@ -639,10 +666,12 @@ function DBM:DeleteProfile(name)
 		-- the default profile got lost somehow (maybe WoW crashed and the saved variables file got corrupted)
 		self:CreateProfile("Default")
 	else
+		self:AddDefaultOptions(self.Options, self.DefaultOptions)
 		if type(self.Options.SpellRenames) ~= "table" then
 			self.Options.SpellRenames = {}
 		end
 		self:RefreshSpellRenames()
+		private:GetModule("DevToolsModule"):OnDebugToggle()
 	end
 	-- rearrange position
 	DBT:DeleteProfile(name, "DBM")
@@ -663,7 +692,7 @@ function DBM:RepositionFrames()
 	if self.InfoFrame then
 		self.InfoFrame:SyncOptions()
 	end
-	if private.isRetail then
+	if private.isRetail or private.isForever then
 		self:UpdateZoneAuraAnchors(1)
 	end
 	self.Arrow:LoadPosition()
@@ -892,7 +921,7 @@ end
 function DBM:SpecChanged(force)
 	-- Co-tank aura visibility in Auto mode depends on the live player specialization.
 	-- Refresh it even when dual profiles are disabled; combat-restricted updates defer to PLAYER_REGEN_ENABLED.
-	if private.isRetail then
+	if private.isRetail or private.isForever then
 		self:UpdateZoneAuraAnchors(2)
 	end
 	if not force and not DBM_UseDualProfile then return end
@@ -1184,6 +1213,7 @@ do
 		for _, options in pairs(DBM_AllSavedOptions) do
 			RepairAuraIconZoomOption(options)
 			ResetAuraDurationEmphasizeThreshold(options)
+			ResetGenericTrashDefaults(options)
 		end
 		usedProfile = DBM_UsedProfile or usedProfile
 		if not usedProfile or (usedProfile ~= "Default" and not DBM_AllSavedOptions[usedProfile]) then

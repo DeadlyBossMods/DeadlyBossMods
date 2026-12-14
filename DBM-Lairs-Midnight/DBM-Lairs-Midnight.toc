@@ -1,4 +1,4 @@
-## Interface: 120105, 120107
+## Interface: 120107, 120200
 ## AllowLoadGameType: standard
 ## Version: @project-version@
 ## Category: DBM
@@ -18,23 +18,24 @@
 ## X-DBM-Mod-Type: LAIR
 ## X-DBM-Mod-Category: MIDNIGHT
 ## X-DBM-StatTypes: worldlair,normal,heroic,mythic
-## X-DBM-Mod-SubCategoriesID: 3095, 2987, 1592
+## X-DBM-Mod-SubCategoriesID: 3095, 2987, 1592, 3086
 ## X-DBM-Mod-Name: Lairs (Midnight)
 ## X-DBM-Mod-Name-koKR: 소굴 (한밤)
 ## X-DBM-Mod-Name-ruRU: Логова (Полночь)
 ## X-DBM-Mod-Name-zhTW: 巢穴 (至暗之夜)
 ## X-DBM-Mod-Name-zhCN: 巢穴（至暗之夜）
 ## X-DBM-Mod-Sort: 91
-## X-DBM-Mod-MapID: 3095, 2987, 1592
+## X-DBM-Mod-MapID: 3095, 2987, 1592, 3086
 ## X-DBM-Mod-MinCoreRevision: 20260522000000
 ## X-DBM-Mod-MinExpansion: 11
 ## X-Curse-Project-ID: 3358
 ## X-Wago-ID: qv633o6b
 
 localization.en.lua
-localization.kr.lua
-localization.ru.lua
+localization.kr.lua [AllowLoadTextLocale koKR]
+localization.ru.lua [AllowLoadTextLocale ruRU]
 
 UnbindingofKithix\Kithix.lua
 TideboundGrotto\NymrissaWavecaller.lua
 Sporefall\Rotmire.lua
+TheGearhold\Noctinaxx.lua

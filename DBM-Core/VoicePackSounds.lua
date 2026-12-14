@@ -97,8 +97,10 @@ function private:GetVoicePackSounds()
 		["colorchange"] = 19,--Neuro Done
 		["colorchangesoon"] = 19,--Neuro Done
 		["com_go"] = 0,
+		["cannonsactive"] = 21,--Neuro Done
 		["crowdcontrol"] = 3,
 		["crusher"] = 12,
+		["crystalyou"] = 21,--Neuro Done
 		["curseyou"] = 19,--Neuro Done
 		["darknessyou"] = 19,--Neuro Done
 		["dawncrystal"] = 19,--Neuro Done
@@ -263,6 +265,7 @@ function private:GetVoicePackSounds()
 		["movetoarrow"] = 19,
 		["movetobeam"] = 19,
 		["movetoboss"] = 14,
+		["movetocrystal"] = 21,--Neuro Done
 		["movetoegg"] = 17,
 		["movetogate"] = 20,--Neuro Done
 		["movetofire"] = 20,--Neuro Done
@@ -277,6 +280,7 @@ function private:GetVoicePackSounds()
 		["movetoweb"] = 17,
 		["movetoflamethrower"] = 17,
 		["movetotendrils"] = 17,
+		["movetovoid"] = 21,--Neuro Done
 		["movetoyelloworb"] = 18,
 		["mpurple"] = 0,
 		["myellow"] = 0,
@@ -360,6 +364,7 @@ function private:GetVoicePackSounds()
 		["speedup"] = 0,
 		["speedyou"] = 19,--Neuro Done
 		["stackhigh"] = 6,
+		["staggeredkicks"] = 21,--Neuro Done
 		["stepring"] = 0,
 		["stilldanger"] = 2,
 		["stompsoon"] = 0,

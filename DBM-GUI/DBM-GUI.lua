@@ -43,6 +43,7 @@ StaticPopupDialogs["DBM_IMPORT_INSTANCE_FROM_MOD"] = {
 	preferredIndex = 3,
 }
 
+-- DB2: [MapChallengeMode.ID] = MapChallengeMode.MapID, -- MapChallengeMode.Name_lang
 local challengeModeIds = {
 	[2] = 960, -- Temple of the Jade Serpent
 	[56] = 961, -- Stormstout Brewery
@@ -131,6 +132,8 @@ local challengeModeIds = {
 	[586] = 2825, -- Den of Nalorakk
 	[587] = 2813, -- Murder Row
 	[588] = 2993, -- Altar of Fangs
+	[592] = 644, -- Halls of Origination
+	[593] = 3062, -- Thraegar's Stand
 }
 
 do
@@ -1402,7 +1405,7 @@ do
 		local isRaid = contentType == "Raid"
 		local panel = parent:CreateNewPanel(frameName or "GenericTrash", frameType or "PARTY", false, L.GenericTrashTitle)
 		local area = panel:CreateArea(L.GenericTrashTitle)
-		area:CreateText(L[prefix .. "Description"], nil, true)
+		area:CreateText(L[prefix .. "Description"] .. (isForever and " " .. L.GenericTrashBossTargetNote or ""), nil, true)
 		local enabledLabel = isForever and (isRaid and L.GenericTrashForeverRaids or L.GenericTrashForeverEnabled) or isRaid and L.GenericTrashRaids or contentType == "Delve" and L.GenericTrashDelves or L.GenericTrashEnabled
 		area:CreateCheckButton(enabledLabel, true, nil, prefix .. "Enabled"):HookScript("OnClick", function() DBM:UpdateGenericTrashOptions() end)
 		if contentType == "Dungeon" and not isForever then
@@ -1582,9 +1585,8 @@ do
 					createGenericTrashPanel(addon.panel, "Dungeon", "PARTY", "GenericTrashForeverVanillaDungeonsPanel")
 				elseif DBM:IsForever() and addon.modId == "DBM-Raids-Vanilla" then
 					createGenericTrashPanel(addon.panel, "Raid", "RAID", "GenericTrashForeverVanillaRaidsPanel")
-				-- Enable when the Forever raid pack exists.
-				-- elseif DBM:IsForever() and addon.modId == "DBM-Raids-Forever" then
-				-- 	createGenericTrashPanel(addon.panel, "Raid", "RAID", "GenericTrashForeverRaidsPanel")
+				elseif DBM:IsForever() and addon.modId == "DBM-Raids-Forever" then
+					createGenericTrashPanel(addon.panel, "Raid", "RAID", "GenericTrashForeverRaidsPanel")
 				end
 
 				if not addonLoaded then
