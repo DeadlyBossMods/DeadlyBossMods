@@ -2,7 +2,7 @@ if GetLocale() ~= "frFR" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "Des journaux de ce boss capturés avec l'outil de capture intégré à DBM sont nécessaires. |Haddon:DBM:logsneeded|h|cff3588ff[Découvrez comment aider]|r|h"
+L.LOGS_NEEDED = "Ce module n'est pas encore complet. Des journaux supplémentaires pour ce combat nous aideraient à l'améliorer. Vous pouvez contribuer en partageant vos journaux en suivant ces instructions : |Haddon:DBM:logsneeded|h|cff3588ff[Découvrez comment aider]|r|h"
 L.DEBUG_LOG_BINARY = "Police de capture binaire"
 L.DEBUG_LOG_TEXT = "Police lisible"
 L.DEBUG_LOG_FONT_ERROR = "Impossible de charger la police binaire de débogage. La police lisible a été rétablie."

@@ -2,7 +2,7 @@ if GetLocale() ~= "ptBR" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "São necessários registros deste chefe capturados com a ferramenta de captura de registros integrada do DBM. |Haddon:DBM:logsneeded|h|cff3588ff[Saiba como ajudar]|r|h"
+L.LOGS_NEEDED = "Este módulo ainda está incompleto. Mais registros desta luta nos ajudariam a melhorá-lo. Se quiser, você pode contribuir com seus registros seguindo estas instruções: |Haddon:DBM:logsneeded|h|cff3588ff[Saiba como ajudar]|r|h"
 L.DEBUG_LOG_BINARY = "Fonte de captura binária"
 L.DEBUG_LOG_TEXT = "Fonte legível"
 L.DEBUG_LOG_FONT_ERROR = "Não foi possível carregar a fonte binária de depuração. A fonte legível foi restaurada."

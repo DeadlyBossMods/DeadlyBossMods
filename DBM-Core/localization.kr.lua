@@ -2,7 +2,7 @@ if GetLocale() ~= "koKR" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "DBM에 내장된 로그 캡처 도구로 캡처한 로그가 이 보스에서 필요합니다. |Haddon:DBM:logsneeded|h|cff3588ff[도움 주는 방법]|r|h"
+L.LOGS_NEEDED = "이 모듈은 아직 완성되지 않았습니다. 이 전투의 로그가 더 있으면 모듈을 개선하는 데 도움이 됩니다. 아래 안내를 따라 원하실 때 로그를 제공해 주세요: |Haddon:DBM:logsneeded|h|cff3588ff[도움 주는 방법]|r|h"
 L.DEBUG_LOG_BINARY = "이진 캡처 글꼴"
 L.DEBUG_LOG_TEXT = "일반 글꼴"
 L.DEBUG_LOG_FONT_ERROR = "이진 디버그 글꼴을 불러올 수 없어 일반 글꼴로 복원했습니다."

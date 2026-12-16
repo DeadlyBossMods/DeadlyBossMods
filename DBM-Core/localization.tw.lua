@@ -2,7 +2,7 @@ if GetLocale() ~= "zhTW" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "需要使用 DBM 內建的日誌擷取工具記錄此首領的日誌。|Haddon:DBM:logsneeded|h|cff3588ff[了解如何協助]|r|h"
+L.LOGS_NEEDED = "此模組尚未完善。我們需要更多這場戰鬥的日誌來改進它。你可以按照此處的說明自願提供日誌：|Haddon:DBM:logsneeded|h|cff3588ff[了解如何協助]|r|h"
 L.DEBUG_LOG_BINARY = "二進位擷取字型"
 L.DEBUG_LOG_TEXT = "一般可讀字型"
 L.DEBUG_LOG_FONT_ERROR = "無法載入二進位除錯字型，已還原一般可讀字型。"

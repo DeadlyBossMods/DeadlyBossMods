@@ -2,7 +2,7 @@ if GetLocale() ~= "itIT" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "Sono necessari i log di questo boss acquisiti con lo strumento di cattura dei log integrato in DBM. |Haddon:DBM:logsneeded|h|cff3588ff[Scopri come aiutare]|r|h"
+L.LOGS_NEEDED = "Questo modulo non è ancora completo. Altri log di questo scontro ci aiuterebbero a migliorarlo. Se vuoi, puoi contribuire inviando i log seguendo queste istruzioni: |Haddon:DBM:logsneeded|h|cff3588ff[Scopri come aiutare]|r|h"
 L.DEBUG_LOG_BINARY = "Carattere binario"
 L.DEBUG_LOG_TEXT = "Carattere leggibile"
 L.DEBUG_LOG_FONT_ERROR = "Impossibile caricare il carattere binario di debug. Ripristinato il carattere leggibile."
