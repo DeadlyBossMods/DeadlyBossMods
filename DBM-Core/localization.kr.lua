@@ -2,7 +2,7 @@ if GetLocale() ~= "koKR" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "이 모듈은 아직 완성되지 않았습니다. 이 전투의 로그가 더 있으면 모듈을 개선하는 데 도움이 됩니다. 아래 안내를 따라 원하실 때 로그를 제공해 주세요: |Haddon:DBM:logsneeded|h|cff3588ff[도움 주는 방법]|r|h"
+L.LOGS_NEEDED = "이 모듈은 아직 개발중입니다. 이 전투의 로그가 더 있으면 모듈을 개선하는 데 도움이 됩니다. 이 안내대로 하면 로그를 제공해 주실 수 있습니다: |Haddon:DBM:logsneeded|h|cff3588ff[도움 주는 방법]|r|h"
 L.DEBUG_LOG_BINARY = "이진 캡처 글꼴"
 L.DEBUG_LOG_TEXT = "일반 글꼴"
 L.DEBUG_LOG_FONT_ERROR = "이진 디버그 글꼴을 불러올 수 없어 일반 글꼴로 복원했습니다."
@@ -349,8 +349,8 @@ L.SLASHCMD_HELP_CLASSIC							= {
 L.SLASHCMD_HELP2						= {
 	"사용 가능한 슬래시 명령어:",
 	"-----------------",
-	"/dbm version: 보스 모드 버전을 확인합니다 (다른 명령어: ver).",
-	version2 = "/dbm version2: 보스 모드 버전 확인하고 구버전 사용자에게 귓속말을 보냅니다 (다른 명령어: ver2).",
+	"/dbm version: 보스 모드 버전을 확인합니다. (다른 명령어: ver)",
+	version2 = "/dbm version2: 보스 모드 버전을 확인하고 구버전 사용자에게 귓속말을 보냅니다. (다른 명령어: ver2)",
 	"/range <숫자> 또는 /distance <숫자>: 거리 창을 표시합니다. /rrange 또는 /rdistance로 색상을 반전시킵니다.",
 	"/dbm arrow: " .. L.DBM .. " 화살표를 표시합니다. 자세한 내용은 '/dbm arrow help'를 참조하세요.",
 	"/dbm hud: " .. L.DBM .. " HUD를 표시합니다. 자세한 내용은 '/dbm hud'를 참조하세요.",
