@@ -364,7 +364,7 @@ L.SLASHCMD_HELP2						= {
 	"Available slash commands:",
 	"-----------------",
 	"/dbm version: Performs a boss mod version check (alias: ver).",
-	"/dbm version2: Performs a boss mod version check that also whispers out of date users (alias: ver2).",
+	version2 = "/dbm version2: Performs a boss mod version check that also whispers out of date users (alias: ver2).",
 	"/range <number> or /distance <number>: Shows range frame. /rrange or /rdistance to reverse colors.",
 	"/dbm arrow: Shows the " .. L.DBM .. " arrow, see '/dbm arrow help' for details.",
 	"/dbm hud: Shows the " .. L.DBM .. " hud, see '/dbm hud' for details.",

@@ -358,7 +358,7 @@ L.SLASHCMD_HELP2	= {--AI translated (check me)
 	"Comandi slash disponibili:",
 	"-----------------",
 	"/dbm version: Controlla la versione del boss mod (alias: ver).",
-	"/dbm version2: Controlla la versione del boss mod e invia un messaggio agli utenti obsoleti (alias: ver2).",
+	version2 = "/dbm version2: Controlla la versione del boss mod e invia un messaggio agli utenti obsoleti (alias: ver2).",
 	"/range <numero> o /distance <numero>: Mostra il riquadro di distanza. /rrange o /rdistance per invertire i colori.",
 	"/dbm arrow: Mostra la freccia " .. L.DBM .. ", vedere '/dbm arrow help' per dettagli.",
 	"/dbm hud: Mostra l'HUD " .. L.DBM .. ", vedere '/dbm hud' per dettagli.",

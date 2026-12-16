@@ -332,7 +332,7 @@ L.SLASHCMD_HELP2				= {
 	"Verfügbare Slash-Kommandos:",
 	"-----------------",
 	"/dbm version: Führt eine Boss Mod Versionsprüfung durch (Alias: ver).",
-	"/dbm version2: Führt eine Boss Mod Versionsprüfung durch und flüstert Nutzer mit veralteten Versionen an (Alias: ver2).",
+	version2 = "/dbm version2: Führt eine Boss Mod Versionsprüfung durch und flüstert Nutzer mit veralteten Versionen an (Alias: ver2).",
 	"/range <number> oder /distance <number>: Zeige Abstandsfenster. /rrange oder /rdistance um die Farben zu invertieren.",
 	"/dbm arrow: Zeigt den DBM-Pfeil, siehe '/dbm arrow help' für Details.",
 	"/dbm hud: Zeige die DBM-HudMap, siehe '/dbm hud' für Details.",

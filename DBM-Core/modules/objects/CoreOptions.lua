@@ -516,6 +516,7 @@ DBM.DefaultOptions = {
 	PrivateAurasPlayerShowAuraGlow = false,
 	PrivateAurasShowCooldownSwipe = true,
 	PrivateAurasBossOrRoleAurasOnly = false,
+	PrivateAurasHideOnPartyFrames = false,
 	PrivateAurasPlayerAnchor = "CENTER",--NYI
 	PrivateAurasPlayerRelativeTo = "CENTER",--NYI
 	PrivateAurasPlayerXOffset = 185,--Partial (drag and drop only, no UI slider/editbox)

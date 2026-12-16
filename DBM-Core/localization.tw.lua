@@ -347,7 +347,7 @@ L.SLASHCMD_HELP2						= {--AI translated (check me)
 	"可用的斜線命令:",
 	"-----------------",
 	"/dbm version: 執行首領模組版本檢查（別名：ver）。",
-	"/dbm version2: 執行首領模組版本檢查，並私聊過期用戶（別名：ver2）。",
+	version2 = "/dbm version2: 執行首領模組版本檢查，並私聊過期用戶（別名：ver2）。",
 	"/range <number> 或 /distance <number>: 顯示範圍框架。/rrange 或 /rdistance 反轉顏色。",
 	"/dbm arrow: 顯示 " .. L.DBM .. " 箭頭，詳情請參見 '/dbm arrow help'。",
 	"/dbm hud: 顯示 " .. L.DBM .. " hud，詳情請參見 '/dbm hud'。",
