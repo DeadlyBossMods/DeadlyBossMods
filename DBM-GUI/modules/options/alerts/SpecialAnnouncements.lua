@@ -38,7 +38,7 @@ local color0 = specArea:CreateColorSelect(L.FontColor, function(_, r, g, b)
 end, function(self)
 	self:SetColorRGB(DBM.DefaultOptions.SpecialWarningFontCol[1], DBM.DefaultOptions.SpecialWarningFontCol[2], DBM.DefaultOptions.SpecialWarningFontCol[3], true)
 end)
-color0:SetPoint("TOPLEFT", specArea.frame, "TOPLEFT", 20, DBM:IsRestricted() and -122 or -220)
+color0:SetPoint("TOPLEFT", check6.textObj, "BOTTOMLEFT", -20, -30)
 color0:SetColorRGB(DBM.Options.SpecialWarningFontCol[1], DBM.Options.SpecialWarningFontCol[2], DBM.Options.SpecialWarningFontCol[3])
 color0.myheight = 74
 
@@ -66,7 +66,7 @@ local FontDropDown = specArea:CreateDropdown(L.FontType, Fonts, "DBM", "SpecialW
 	DBM:UpdateSpecialWarningOptions()
 	DBM:ShowTestSpecialWarning(nil, 1, nil, true)
 end)
-FontDropDown:SetPoint("TOPLEFT", specArea.frame, "TOPLEFT", 115, DBM:IsRestricted() and -110 or -220)
+FontDropDown:SetPoint("TOPLEFT", color0, "TOPLEFT", 95, 12)
 FontDropDown.myheight = 0
 
 local FontStyleDropDown = specArea:CreateFontDropdown(L.FontStyle, "DBM", "SpecialWarningFontStyle", function(value)
