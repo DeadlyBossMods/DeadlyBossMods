@@ -95,6 +95,16 @@ local RAID_CLASS_COLORS = _G["CUSTOM_CLASS_COLORS"] or RAID_CLASS_COLORS
 local AuraTracking = {}
 DBM.Auras = AuraTracking
 
+local wowTOC = DBM:GetTOC()
+local supportsPartyFrameFilter = (
+	private.isRetail and (wowTOC >= 120200)
+	or private.isForever and (wowTOC >= 16002)
+)
+
+function AuraTracking:SupportsPartyFrameFilter()
+	return supportsPartyFrameFilter and true or false
+end
+
 ---@class DBMAuraPreviewFrame: Frame
 ---@field Textures table<integer, Texture>
 ---@field OverlayFrames table<integer, Frame>
@@ -841,6 +851,9 @@ local function InitContainerState(state, settings, unit)
 		candidateFilters.isBossOrRoleAura = true
 	else
 		candidateFilters.isFromPlayerOrPlayerPet = false
+	end
+	if supportsPartyFrameFilter and DBM.Options.PrivateAurasHideOnPartyFrames then
+		candidateFilters.hideOnPartyFrames = false
 	end
 
 	local options = {

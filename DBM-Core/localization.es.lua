@@ -2,7 +2,7 @@ if GetLocale() ~= "esES" and GetLocale() ~= "esMX" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "Se necesitan registros de este jefe capturados con la herramienta de captura de registros integrada de DBM. |Haddon:DBM:logsneeded|h|cff3588ff[Descubre cómo ayudar]|r|h"
+L.LOGS_NEEDED = "Este módulo aún está incompleto. Contar con más registros de este combate nos ayudaría a mejorarlo. Si quieres, puedes contribuir con registros siguiendo estas instrucciones: |Haddon:DBM:logsneeded|h|cff3588ff[Descubre cómo ayudar]|r|h"
 L.DEBUG_LOG_BINARY = "Fuente de captura binaria"
 L.DEBUG_LOG_TEXT = "Fuente legible"
 L.DEBUG_LOG_FONT_ERROR = "No se pudo cargar la fuente binaria de depuración. Se ha restaurado la fuente legible."
@@ -345,7 +345,7 @@ L.SLASHCMD_HELP2						= {
 	"Comandos de barra disponibles:",
 	"-----------------",
 	"/dbm version: Realiza una verificación de versión del mod de jefe (alias: ver).",
-	"/dbm version2: Realiza una verificación de versión del mod de jefe que también susurra a los usuarios desactualizados (alias: ver2).",
+	version2 = "/dbm version2: Realiza una verificación de versión del mod de jefe que también susurra a los usuarios desactualizados (alias: ver2).",
 	"/range <número> o /distance <número>: Muestra el marco de distancia. /rrange o /rdistance para invertir colores.",
 	"/dbm arrow: Muestra la flecha de " .. L.DBM .. ", consulta '/dbm arrow help' para más detalles.",
 	"/dbm hud: Muestra el HUD de " .. L.DBM .. ", consulta '/dbm hud' para más detalles.",

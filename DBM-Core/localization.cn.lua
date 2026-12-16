@@ -6,7 +6,7 @@ if GetLocale() ~= "zhCN" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "需要使用 DBM 内置日志捕获工具记录此首领的日志。|Haddon:DBM:logsneeded|h|cff3588ff[了解如何提供帮助]|r|h"
+L.LOGS_NEEDED = "此模块尚未完善。我们需要更多这场战斗的日志来改进它。你可以按照此处的说明自愿提供日志：|Haddon:DBM:logsneeded|h|cff3588ff[了解如何提供帮助]|r|h"
 L.DEBUG_LOG_BINARY = "二进制截图字体"
 L.DEBUG_LOG_TEXT = "普通可读字体"
 L.DEBUG_LOG_FONT_ERROR = "无法加载二进制调试字体，已恢复普通可读字体。"
@@ -348,7 +348,7 @@ L.SLASHCMD_HELP2				= {
 	"可用命令:",
 	"-----------------",
 	"/dbm version: 进行团队范围的" .. L.DBM .. "版本检测(也可使用: ver)",
-	"/dbm version2: 进行团队范围的" .. L.DBM .. "版本检测并密语那些过期版本用户(也可使用: ver2)",
+	version2 = "/dbm version2: 进行团队范围的" .. L.DBM .. "版本检测并密语那些过期版本用户(也可使用: ver2)",
 	"/range <码> 或者 /distance <码>: 显示距离雷达窗体。使用 /rrange 或者 /rdistance 翻转颜色。",
 	"/dbm arrow: 显示" .. L.DBM .. "箭头，输入'/dbm arrow'查询更多信息。",
 	"/dbm hud: 显示DBM hud，输入'/dbm hud'查询更多信息。",

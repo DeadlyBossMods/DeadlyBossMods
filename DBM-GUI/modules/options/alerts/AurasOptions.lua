@@ -703,6 +703,14 @@ bossOrRoleAurasOnly:SetScript("OnClick", function()
 	DBM.Options.PrivateAurasBossOrRoleAurasOnly = not DBM.Options.PrivateAurasBossOrRoleAurasOnly
 	OnAuraSettingsChange()
 end)
+local hideOnPartyFrames
+if DBM.Auras:SupportsPartyFrameFilter() then
+	hideOnPartyFrames = coTankAdvancedArea:CreateCheckButton(L.HideOnPartyFramesFilter, true, nil, "PrivateAurasHideOnPartyFrames")
+	hideOnPartyFrames:SetScript("OnClick", function()
+		DBM.Options.PrivateAurasHideOnPartyFrames = not DBM.Options.PrivateAurasHideOnPartyFrames
+		OnAuraSettingsChange()
+	end)
+end
 ---@diagnostic disable-next-line: undefined-field
 local auraCooldownSwipe = coTankAdvancedArea:CreateCheckButton(L.AuraShowCooldownSwipe, true, nil, "PrivateAurasShowCooldownSwipe")
 auraCooldownSwipe:SetScript("OnClick", function()
@@ -809,9 +817,11 @@ coTankAdvancedReset:SetScript("OnClick", function()
 --		DBM.Options.AurasMaxDuration = DBM.DefaultOptions.AurasMaxDuration
 		DBM.Options.AlwaysShowPlayerAuras = DBM.DefaultOptions.AlwaysShowPlayerAuras
 		DBM.Options.PrivateAurasBossOrRoleAurasOnly = DBM.DefaultOptions.PrivateAurasBossOrRoleAurasOnly
+		DBM.Options.PrivateAurasHideOnPartyFrames = DBM.DefaultOptions.PrivateAurasHideOnPartyFrames
 		DBM.Options.PrivateAurasShowCooldownSwipe = DBM.DefaultOptions.PrivateAurasShowCooldownSwipe
 		alwaysShowPlayerAuras:SetChecked(DBM.Options.AlwaysShowPlayerAuras)
 		bossOrRoleAurasOnly:SetChecked(DBM.Options.PrivateAurasBossOrRoleAurasOnly)
+		if hideOnPartyFrames then hideOnPartyFrames:SetChecked(DBM.Options.PrivateAurasHideOnPartyFrames) end
 		auraCooldownSwipe:SetChecked(DBM.Options.PrivateAurasShowCooldownSwipe)
 --		auraMaxDuration:SetValue(DBM.Options.AurasMaxDuration)
 		coTankUseHealerInFiveMan:SetChecked(DBM.Options.PrivateAurasCoTankUseHealerInFiveMan)

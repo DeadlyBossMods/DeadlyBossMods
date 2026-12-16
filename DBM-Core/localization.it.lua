@@ -2,7 +2,7 @@ if GetLocale() ~= "itIT" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "Sono necessari i log di questo boss acquisiti con lo strumento di cattura dei log integrato in DBM. |Haddon:DBM:logsneeded|h|cff3588ff[Scopri come aiutare]|r|h"
+L.LOGS_NEEDED = "Questo modulo non è ancora completo. Altri log di questo scontro ci aiuterebbero a migliorarlo. Se vuoi, puoi contribuire inviando i log seguendo queste istruzioni: |Haddon:DBM:logsneeded|h|cff3588ff[Scopri come aiutare]|r|h"
 L.DEBUG_LOG_BINARY = "Carattere binario"
 L.DEBUG_LOG_TEXT = "Carattere leggibile"
 L.DEBUG_LOG_FONT_ERROR = "Impossibile caricare il carattere binario di debug. Ripristinato il carattere leggibile."
@@ -358,7 +358,7 @@ L.SLASHCMD_HELP2	= {--AI translated (check me)
 	"Comandi slash disponibili:",
 	"-----------------",
 	"/dbm version: Controlla la versione del boss mod (alias: ver).",
-	"/dbm version2: Controlla la versione del boss mod e invia un messaggio agli utenti obsoleti (alias: ver2).",
+	version2 = "/dbm version2: Controlla la versione del boss mod e invia un messaggio agli utenti obsoleti (alias: ver2).",
 	"/range <numero> o /distance <numero>: Mostra il riquadro di distanza. /rrange o /rdistance per invertire i colori.",
 	"/dbm arrow: Mostra la freccia " .. L.DBM .. ", vedere '/dbm arrow help' per dettagli.",
 	"/dbm hud: Mostra l'HUD " .. L.DBM .. ", vedere '/dbm hud' per dettagli.",

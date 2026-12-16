@@ -314,6 +314,7 @@ L.SetPAIconSpacing					= "Icon spacing"--Slider, Reused for personal and tank
 L.HidePATooltip						= "Disable on hover spell tooltip"--checkbox
 L.HidePABorder						= "Disable border"--checkbox
 L.OnlyBossOrRoleAuras				= "Mostra solo aure di boss/ruolo (Nota: selezionate da Blizzard, potrebbero non mostrare tutte le aure importanti)"
+L.HideOnPartyFramesFilter			= "Usa il filtro Blizzard per nascondere le aure nei riquadri del gruppo (potrebbe nascondere aure importanti)"
 L.Area_TankPrivateAuras				= "Co-Tank Private Aura Options"
 L.EnableTankPrivateAuraIcons		= "Mostra le icone dell'aura per il primo giocatore con ruolo da tank che non sei tu"--checkbox
 L.CoTankVisibility					= "Mostra il co-tank quando:"

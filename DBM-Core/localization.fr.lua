@@ -2,7 +2,7 @@ if GetLocale() ~= "frFR" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "Des journaux de ce boss capturés avec l'outil de capture intégré à DBM sont nécessaires. |Haddon:DBM:logsneeded|h|cff3588ff[Découvrez comment aider]|r|h"
+L.LOGS_NEEDED = "Ce module n'est pas encore complet. Des journaux supplémentaires pour ce combat nous aideraient à l'améliorer. Vous pouvez contribuer en partageant vos journaux en suivant ces instructions : |Haddon:DBM:logsneeded|h|cff3588ff[Découvrez comment aider]|r|h"
 L.DEBUG_LOG_BINARY = "Police de capture binaire"
 L.DEBUG_LOG_TEXT = "Police lisible"
 L.DEBUG_LOG_FONT_ERROR = "Impossible de charger la police binaire de débogage. La police lisible a été rétablie."
@@ -343,7 +343,7 @@ L.SLASHCMD_HELP2						= {--AI translated (check me)
 	"Commandes slash disponibles :",
 	"-----------------",
 	"/dbm version : Vérifie la version du mod de boss (alias : ver).",
-	"/dbm version2 : Vérifie la version du mod de boss et envoie un message aux utilisateurs obsolètes (alias : ver2).",
+	version2 = "/dbm version2 : Vérifie la version du mod de boss et envoie un message aux utilisateurs obsolètes (alias : ver2).",
 	"/range <nombre> ou /distance <nombre> : Affiche la fenêtre de portée. /rrange ou /rdistance pour inverser les couleurs.",
 	"/dbm arrow : Affiche la flèche " .. L.DBM .. ", voir '/dbm arrow help' pour plus de détails.",
 	"/dbm hud : Affiche le HUD " .. L.DBM .. ", voir '/dbm hud' pour plus de détails.",

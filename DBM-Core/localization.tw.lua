@@ -2,7 +2,7 @@ if GetLocale() ~= "zhTW" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "需要使用 DBM 內建的日誌擷取工具記錄此首領的日誌。|Haddon:DBM:logsneeded|h|cff3588ff[了解如何協助]|r|h"
+L.LOGS_NEEDED = "此模組尚未完善。我們需要更多這場戰鬥的日誌來改進它。你可以按照此處的說明自願提供日誌：|Haddon:DBM:logsneeded|h|cff3588ff[了解如何協助]|r|h"
 L.DEBUG_LOG_BINARY = "二進位擷取字型"
 L.DEBUG_LOG_TEXT = "一般可讀字型"
 L.DEBUG_LOG_FONT_ERROR = "無法載入二進位除錯字型，已還原一般可讀字型。"
@@ -347,7 +347,7 @@ L.SLASHCMD_HELP2						= {--AI translated (check me)
 	"可用的斜線命令:",
 	"-----------------",
 	"/dbm version: 執行首領模組版本檢查（別名：ver）。",
-	"/dbm version2: 執行首領模組版本檢查，並私聊過期用戶（別名：ver2）。",
+	version2 = "/dbm version2: 執行首領模組版本檢查，並私聊過期用戶（別名：ver2）。",
 	"/range <number> 或 /distance <number>: 顯示範圍框架。/rrange 或 /rdistance 反轉顏色。",
 	"/dbm arrow: 顯示 " .. L.DBM .. " 箭頭，詳情請參見 '/dbm arrow help'。",
 	"/dbm hud: 顯示 " .. L.DBM .. " hud，詳情請參見 '/dbm hud'。",

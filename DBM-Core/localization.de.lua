@@ -39,7 +39,7 @@ end
 
 L.HOW_TO_USE_MOD			= "Willkommen bei "..L.DBM..". Tippe /dbm help für eine Liste unterstützter Kommandos. Für den Zugriff auf Einstellungen tippe /dbm in den Chat um die Konfiguration zu beginnen. Lade gewünschte Zonen manuell um jegliche Boss-spezifische Einstellungen nach deinen Wünschen zu konfigurieren. "..L.DBM.." setzt Standardeinstellungen für deine Spezialisierung, die du aber noch genauer anpassen kannst."
 L.SILENT_REMINDER			= "Erinnerung: "..L.DBM.." befindet sich noch im Lautlos-Modus."
-L.LOGS_NEEDED = "Für diesen Boss werden Logs benötigt, die mit dem integrierten Log-Erfassungstool von DBM aufgenommen wurden. |Haddon:DBM:logsneeded|h|cff3588ff[So kannst du helfen]|r|h"
+L.LOGS_NEEDED = "Dieses Modul ist noch nicht vollständig. Weitere Kampflogs würden uns helfen, es zu verbessern. Du kannst freiwillig Logs beisteuern, indem du diese Anleitung befolgst: |Haddon:DBM:logsneeded|h|cff3588ff[So kannst du helfen]|r|h"
 L.NEWS_UPDATE				= "|h|c11ff1111Neuigkeiten|r|h: DBM wurde um eine Funktion zum Umbenennen von Fähigkeiten erweitert. Gib einfach /dbm ein, gehe zur Mod-Kategorie (Schlachtzüge, Dungeons usw.) und öffne das Mod, bei dem du Fähigkeiten umbenennen möchtest."
 L.COPY_URL_DIALOG_NEWS		= "Die aktuellsten Meldungen findest du immer unter dem unten stehenden Link"
 
@@ -332,7 +332,7 @@ L.SLASHCMD_HELP2				= {
 	"Verfügbare Slash-Kommandos:",
 	"-----------------",
 	"/dbm version: Führt eine Boss Mod Versionsprüfung durch (Alias: ver).",
-	"/dbm version2: Führt eine Boss Mod Versionsprüfung durch und flüstert Nutzer mit veralteten Versionen an (Alias: ver2).",
+	version2 = "/dbm version2: Führt eine Boss Mod Versionsprüfung durch und flüstert Nutzer mit veralteten Versionen an (Alias: ver2).",
 	"/range <number> oder /distance <number>: Zeige Abstandsfenster. /rrange oder /rdistance um die Farben zu invertieren.",
 	"/dbm arrow: Zeigt den DBM-Pfeil, siehe '/dbm arrow help' für Details.",
 	"/dbm hud: Zeige die DBM-HudMap, siehe '/dbm hud' für Details.",
