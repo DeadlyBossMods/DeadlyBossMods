@@ -156,10 +156,12 @@ L.CustomOptions						= "이 카테고리엔 주문이나 도감(journal) ID가 �
 --
 
 -- Panel: Common Trash
-L.GenericTrashForeverDungeonDescription = "일반 주문 시전 경고이며 기본적으로 모든 레벨의 던전 일반몹에서 활성화됩니다. 보스 경고에는 활성화된 보스 모듈이 필요하며 일반 경고가 명백히 등록되어 있어야 합니다. 던전과 공격대 설정은 개별적이며 따로 핵심 설정 프로필에 저장됩니다. 일반 경고 효과음을 사용합니다. 내가 선택한 대상에는 경고 도배 방지가 적용되지 않습니다."
-L.GenericTrashForeverRaidDescription	= "일반 주문 시전 경고이며 기본적으로 모든 레벨의 공격대 일반몹에서 활성화됩니다. 보스 경고에는 활성화된 보스 모듈이 필요하며 일반 경고가 명백히 등록되어 있어야 합니다. 던전과 공격대 설정은 개별적이며 따로 핵심 설정 프로필에 저장됩니다. 일반 경고 효과음을 사용합니다. 내가 선택한 대상에는 경고 도배 방지가 적용되지 않습니다."
+L.GenericTrashForeverDungeonDescription = "모든 레벨의 던전 일반몹에 대한 일반 주문 시전 경고입니다. 모든 던전(향후 추가되는 던전 포함)에서 활성화하거나 아래에서 던전별로 활성화할 수 있으며, 일부 던전은 기본적으로 활성화되어 있습니다. 보스 경고에는 활성화된 보스 모듈이 필요하며 일반 경고가 명백히 등록되어 있어야 합니다. 던전과 공격대 설정은 개별적이며 따로 핵심 설정 프로필에 저장됩니다. 일반 경고 효과음을 사용합니다. 내가 선택한 대상에는 경고 도배 방지가 적용되지 않습니다."
+L.GenericTrashForeverRaidDescription	= "모든 레벨의 공격대 일반몹에 대한 일반 주문 시전 경고입니다. 모든 공격대(향후 추가되는 공격대 포함)에서 활성화하거나 아래에서 공격대별로 활성화할 수 있으며, 일부 공격대는 기본적으로 활성화되어 있습니다. 보스 경고에는 활성화된 보스 모듈이 필요하며 일반 경고가 명백히 등록되어 있어야 합니다. 던전과 공격대 설정은 개별적이며 따로 핵심 설정 프로필에 저장됩니다. 일반 경고 효과음을 사용합니다. 내가 선택한 대상에는 경고 도배 방지가 적용되지 않습니다."
 L.GenericTrashForeverEnabled		= "모든 던전에서 활성화"
 L.GenericTrashForeverRaids			= "모든 공격대에서 활성화"
+L.GenericTrashForeverInstancesDungeon	= "던전별 활성화"
+L.GenericTrashForeverInstancesRaid	= "공격대별 활성화"
 L.GenericTrashStandardCast			= "일반몹 시전"
 L.GenericTrashElite					= "정예몹 시전"
 L.GenericTrashEliteFilter			= "정예몹"

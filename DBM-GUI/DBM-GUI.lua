@@ -1400,6 +1400,67 @@ do
 		return _G["EXPANSION_NAME" .. (tIndexOf(expansions, addon.category:upper()) or 99) - 1] or addon.name or addon.modId
 	end
 
+	-- Forever addons whose instances get per-instance toggles, by content type.
+	local genericTrashInstanceAddons = {
+		Dungeon = {"DBM-Party-Forever", "DBM-Party-Vanilla"},
+		Raid = {"DBM-Raids-Forever", "DBM-Raids-Vanilla"},
+	}
+
+	-- Per-instance toggles for Forever, one per sub tab of the given addons.
+	-- Clicking stores an explicit choice; unset instances follow the .toc default. Greyed out while allKey is on;
+	-- selections are kept. Returns refresh and reset-to-defaults functions.
+	local function createGenericTrashInstanceArea(panel, modIds, isRaid, allKey)
+		local addons = {}
+		for _, addon in ipairs(DBM.AddOns) do
+			if addon.subTabMapIds and tContains(modIds, addon.modId) then
+				addons[#addons + 1] = addon
+			end
+		end
+		if #addons == 0 then return end
+		local area = panel:CreateArea(isRaid and L.GenericTrashForeverInstancesRaid or L.GenericTrashForeverInstancesDungeon)
+		local buttons = {} -- button -> instance ID
+		local seen = {}
+		local function refreshButton(button)
+			local all = DBM.Options[allKey]
+			button:SetChecked((DBM:GetGenericTrashInstanceState(buttons[button])))
+			button:SetEnabled(not all)
+			button:SetAlpha(all and 0.5 or 1)
+		end
+		for _, addon in ipairs(addons) do
+			local mapIds = addon.subTabMapIds
+			for k, name in ipairs(addon.subTabs) do
+				local mapId = mapIds[k]
+				if mapId and not seen[mapId] then
+					seen[mapId] = true
+					local zoneName = GetRealZoneText(mapId)
+					local button = area:CreateCheckButton(zoneName and zoneName ~= "" and zoneName or name, true)
+					buttons[button] = mapId
+					button:SetScript("OnShow", refreshButton)
+					button:SetScript("OnClick", function(self)
+						DBM.Options.GenericTrashForeverInstances = DBM.Options.GenericTrashForeverInstances or {}
+						DBM.Options.GenericTrashForeverInstances[mapId] = self:GetChecked()
+						DBM:UpdateGenericTrashOptions()
+					end)
+				end
+			end
+		end
+		local function refresh()
+			for button in pairs(buttons) do
+				refreshButton(button)
+			end
+		end
+		local function resetToDefaults()
+			local instances = DBM.Options.GenericTrashForeverInstances
+			if instances then
+				for _, mapId in pairs(buttons) do
+					instances[mapId] = nil
+				end
+			end
+			refresh()
+		end
+		return refresh, resetToDefaults
+	end
+
 	local function createGenericTrashPanel(parent, contentType, displayName)
 		local isForever = DBM:IsForever()
 		local prefix = "GenericTrash" .. (isForever and "Forever" or "") .. contentType
@@ -1408,7 +1469,11 @@ do
 		local area = panel:CreateArea(L.GenericTrashTitle)
 		area:CreateText(L[prefix .. "Description"] .. (isForever and " " .. L.GenericTrashBossTargetNote or ""), nil, true)
 		local enabledLabel = isForever and (isRaid and L.GenericTrashForeverRaids or L.GenericTrashForeverEnabled) or isRaid and L.GenericTrashRaids or contentType == "Delve" and L.GenericTrashDelves or L.GenericTrashEnabled
-		area:CreateCheckButton(enabledLabel, true, nil, prefix .. "Enabled"):HookScript("OnClick", function() DBM:UpdateGenericTrashOptions() end)
+		local refreshInstances, resetInstances
+		area:CreateCheckButton(enabledLabel, true, nil, prefix .. "Enabled"):HookScript("OnClick", function()
+			DBM:UpdateGenericTrashOptions()
+			if refreshInstances then refreshInstances() end
+		end)
 		if contentType == "Dungeon" and not isForever then
 			area:CreateCheckButton(L.GenericTrashAllDungeons, true, nil, prefix .. "AllDungeons"):HookScript("OnClick", function() DBM:UpdateGenericTrashOptions() end)
 		end
@@ -1491,9 +1556,14 @@ do
 					if onShow then onShow(control) end
 				end
 			end
+			if resetInstances then resetInstances() end
+			DBM:UpdateGenericTrashOptions()
 		end)
 		reset.myheight = 35
 		reset:SetPoint("TOPLEFT", duration, "BOTTOMLEFT", -20, -35)
+		if isForever then
+			refreshInstances, resetInstances = createGenericTrashInstanceArea(panel, genericTrashInstanceAddons[contentType], isRaid, prefix .. "Enabled")
+		end
 		panel.frame.isLoaded = true
 		return panel
 	end

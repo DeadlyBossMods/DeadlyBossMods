@@ -1975,12 +1975,16 @@ do
 										end
 									end
 								end
+								-- Instance IDs by sub tab index, kept before the IDs below are replaced by zone names.
+								local subTabMapIds = {}
+								self.AddOns[#self.AddOns].subTabMapIds = subTabMapIds
 								for k, _ in ipairs(subTabs) do
 									--Ugly hack to inject custom string text into auto localized zone name sub cats
 									if subTabs[k]:find("|") then
 										local id, nameModifier = strsplit("|", subTabs[k])
 										if id and nameModifier then
 											id = tonumber(id)
+											subTabMapIds[k] = id
 											local subTabName = id and mapIDNameOverrides[id] or nil
 											if not subTabName then
 												subTabName = (GetRealZoneText(id):trim() or id)
@@ -1991,6 +1995,7 @@ do
 										end
 									else
 										local id = tonumber(subTabs[k])
+										subTabMapIds[k] = id
 										if id then
 											--For handling zones like Warfront: Arathi - Alliance
 											local subTabName = mapIDNameOverrides[id]
@@ -2012,6 +2017,15 @@ do
 										end
 									end
 								end
+							end
+							-- Instance IDs where generic trash warnings default to on (Forever only so far).
+							local genericTrashMetadata = C_AddOns.GetAddOnMetadata(i, "X-DBM-GenericTrash")
+							if genericTrashMetadata then
+								local genericTrashDefaults = {}
+								for id in genericTrashMetadata:gmatch("%d+") do
+									genericTrashDefaults[tonumber(id)] = true
+								end
+								self.AddOns[#self.AddOns].genericTrashDefaults = genericTrashDefaults
 							end
 							if C_AddOns.GetAddOnMetadata(i, "X-DBM-Mod-LoadCID") then
 								local idTable = {strsplit(",", C_AddOns.GetAddOnMetadata(i, "X-DBM-Mod-LoadCID"))}
