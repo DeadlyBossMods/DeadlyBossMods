@@ -757,3 +757,12 @@ L.TOOLTIP_FASTEST				= "Schnellster Kill (%s)"
 --L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
 --L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
 --L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
+
+-- Midnight jazz
+L.MN_TIMELINE_HEADER	= "Do you want to use the Blizzard Timeline or DBM Bars?"
+L.MN_BLIZZARD_TIMELINE	= "Blizzard Timeline"
+L.MN_DBM_TIMELINE		= "DBM Bars"
+L.MN_WARNINGS_HEADER	= "Do you want to use Blizzard Encounter Warnings, or DBM Encounter Warnings?"
+L.MN_BLIZZARD_WARNINGS	= "Blizzard Warnings"
+L.MN_DBM_WARNINGS		= "DBM Warnings"
+L.MN_TEXT_TIMERS_HEADER	= "Do you want to use timer text?\n(Uses DBM bar data, even if not shown)"
