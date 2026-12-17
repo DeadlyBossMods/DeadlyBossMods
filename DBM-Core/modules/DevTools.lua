@@ -30,6 +30,7 @@ do
 	local currentSegment, selectedSegment, activeSegment
 	local nextSegmentID = 0
 	local capture, captureSegment, captureLevel -- what the window shows
+	local autoExport -- the capture an automatic export is writing
 	-- the lines' colours show in the window; its plain-text export is one row per line, as the old window had them
 	local windowOptions = {atEnd = true, width = 1200, rows = 44, uiEscapes = true, plainText = {singleLine = true, columns = 1}}
 	local controls
@@ -44,11 +45,15 @@ do
 		return limit == 0 and DBM_CORE_L.DEBUG_LOG_LIMIT_UNLIMITED or DBM_CORE_L.DEBUG_LOG_LIMIT_COUNT:format(limit)
 	end
 
+	-- Drawn characters of the part of an overlong public line that is kept (a record takes at most 7000)
+	local PUBLIC_LINE_KEEP = 700
+
 	local function addLine(target, text)
 		if DBM:issecretvalue(text) then
 			target:Add(LibExfiltrator.Max(text, SECRET_LINE_MAX))
-		else
-			target:Add(text)
+		elseif not target:Add(text) then
+			-- too long to export: its start, marked as cut off
+			target:Add(tostring(text):sub(1, PUBLIC_LINE_KEEP) .. DBM_CORE_L.DEBUG_LOG_LINE_CUT)
 		end
 	end
 
@@ -60,6 +65,8 @@ do
 	end
 
 	local function onExport(ok, pages, problem)
+		autoExport = nil
+		if problem == "cancelled" then return end
 		if ok then
 			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_EXPORTED:format(pages))
 		else
@@ -239,7 +246,11 @@ do
 		end, enabled = function() return selectedSegment ~= nil end, onClick = clearSelectedSegment},
 		{kind = "button", label = DBM_CORE_L.DEBUG_LOG_CLEAR_ALL, onClick = function() clearAll(true) end},
 		{label = DBM_CORE_L.DEBUG_LOG_AUTO_CAPTURE, get = function() return DBM.Options.DebugLogAutoScreenshot end,
-			set = function(on) DBM.Options.DebugLogAutoScreenshot = on end},
+			set = function(on)
+				DBM.Options.DebugLogAutoScreenshot = on
+				-- screenshots not taken yet aren't
+				if not on and autoExport then autoExport:CancelWrite() end
+			end},
 	}
 
 	local function getFightTime()
@@ -248,6 +259,8 @@ do
 	end
 
 	function private:StartDebugLogFight(encounterID, name, difficulty)
+		-- the last pull's automatic export stops at the next pull
+		if autoExport then autoExport:CancelWrite() end
 		debugLogFightStartTime = GetTime()
 		if DBM.Options and DBM.Options.DebugMode then
 			activeSegment = newSegment(encounterID, name, difficulty, debugLogFightStartTime)
@@ -264,7 +277,15 @@ do
 		finished.label = finished.label .. sformat(" - %d:%02d", mfloor(duration / 60), duration % 60)
 		refreshWindow()
 		if DBM.Options.DebugMode and DBM.Options.DebugLogAutoScreenshot and LibExfiltrator and #finished.indices[DBM.Options.LogFilterLevel2] > 0 then
-			buildCapture(finished, DBM.Options.LogFilterLevel2):Write(onExport)
+			-- runs from ENCOUNTER_END: an error here must not stop the rest of it
+			local ok, err = pcall(function()
+				autoExport = buildCapture(finished, DBM.Options.LogFilterLevel2)
+				autoExport:Write(onExport)
+			end)
+			if not ok then
+				autoExport = nil
+				DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_EXPORT_FAILED:format(tostring(err)))
+			end
 		end
 	end
 
