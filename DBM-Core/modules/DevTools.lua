@@ -360,6 +360,8 @@ do
 			pruneSegments()
 			refreshWindow()
 		else
+			if autoExport then autoExport:CancelWrite() end
+			if capture then capture:CancelWrite() end
 			hideDebugLog()
 			clearAll(false)
 			capture, captureSegment, captureLevel = nil, nil, nil
