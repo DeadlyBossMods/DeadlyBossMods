@@ -134,9 +134,9 @@ local function GetHeader(def)
 		header:SetJustifyH("LEFT")
 		header:SetText(def.title)
 		def.width = def.width or mmax(def.minWidth or 55, mfloor(header:GetStringWidth()) + 20)
-		header:SetWidth(def.width)
 		def.header = header
 	end
+	header:SetWidth(def.width)
 	return header
 end
 
@@ -176,6 +176,21 @@ end
 ---Draws one row per entry in list; cellText(entry, columnKey) returns each cell's text
 local function RenderRows(list, cellText)
 	WipeTextFrames()
+	local playerColumn = currentColumns[1]
+	local width = playerColumnWidth
+	if #list > 0 then
+		local measure = GetTextFrame()
+		measure:SetWidth(0)
+		for _, entry in ipairs(list) do
+			measure:SetText(cellText(entry, "player"))
+			width = mmax(width, mfloor(measure:GetStringWidth()) + 11)
+		end
+		WipeTextFrames()
+	end
+	if playerColumn.width ~= width then
+		playerColumn.width = width
+		ApplyLayout()
+	end
 	for i, entry in ipairs(list) do
 		local offset = -((i - 1) * rowHeight) - 4 - rowHeight / 2
 		for _, def in ipairs(currentColumns) do
