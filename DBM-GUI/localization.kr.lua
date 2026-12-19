@@ -369,7 +369,7 @@ L.SetPAIconSpacing					= "아이콘 간격"--Slider, Reused for personal and tan
 L.HidePATooltip						= "주문 툴팁 끄기"--checkbox
 L.HidePABorder						= "테두리 끄기"--checkbox
 L.OnlyBossOrRoleAuras				= "보스/역할 오라만 표시 (블리자드가 선별한 것으로 중요한 오라가 전부 표시되지는 않습니다)"
-L.HideOnPartyFramesFilter			= "블리자드의 파티 프레임 숨김 필터 사용 (중요한 오라가 숨겨질 수 있음)"
+L.HideOnPartyFramesFilter			= "블리자드 내장 파티 프레임에서 숨겨짐 필터 사용 (중요한 오라가 숨겨질 수 있음)"
 L.Area_TankPrivateAuras				= "다른 탱커 디버프 오라 설정"
 L.EnableTankPrivateAuraIcons		= "나를 제외한 1번 탱커의 오라 아이콘 표시"--checkbox
 L.CoTankVisibility					= "다른 탱커 표시 조건:"
@@ -768,7 +768,7 @@ L.EnableWBSharing 					= "길드와 같이 필드 보스 전투를 시작/처치
 
 -- Tab: Frames & Integrations
 L.TabCategory_Frames				= "창 및 통합 기능"
-L.Area_NameplateInfo				= "DBM 이름표 오라 정보"
+L.Area_NameplateInfo					= "DBM 이름표 오라 정보"
 -- Panel: InfoFrame
 L.Panel_InfoFrame					= "정보 창"
 
