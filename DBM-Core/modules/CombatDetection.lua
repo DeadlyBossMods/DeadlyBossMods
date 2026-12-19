@@ -95,7 +95,7 @@ end
 
 function module:RegisterCoreEvents()
 	DBM:RegisterSafeEvents("PLAYER_REGEN_DISABLED", "ENCOUNTER_START", "ENCOUNTER_END", "BOSS_KILL")
-	if private.isRetail then
+	if private.isRetail or private.isForever then
 		DBM:RegisterSafeEvents("SCENARIO_COMPLETED", "UNIT_HEALTH mouseover target focus player")
 	elseif private.isClassic or private.isMop then
 		DBM:RegisterEvents("UNIT_HEALTH_FREQUENT mouseover target player targettarget")
