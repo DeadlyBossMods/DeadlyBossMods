@@ -15,6 +15,7 @@ externals:
   Libs/LibSpecialization: https://github.com/BigWigsMods/LibSpecialization.git/LibSpecialization
   Libs/LibDropDownMenu: https://github.com/HizurosWoWAddOns/LibDropDownMenu
   Libs/LibCustomGlow-1.0: https://github.com/Stanzilla/LibCustomGlow
+  Libs/LibExfiltrator: https://github.com/DeadlyBossMods/LibExfiltrator.git
   DBM-VPVEM: https://github.com/DeadlyBossMods/DBM-Voicepack-VEM
 
 ignore:
@@ -25,6 +26,13 @@ ignore:
   - Libs/LibStub/tests
   - Libs/LibDataBroker-1.1/README.textile
   - DBM-VPVEM/README.md
+  - Libs/LibExfiltrator/LibExfiltrator.toc
+  - Libs/LibExfiltrator/LibStub
+  - Libs/LibExfiltrator/Test.lua
+  - Libs/LibExfiltrator/TestData.lua
+  - Libs/LibExfiltrator/README.md
+  - Libs/LibExfiltrator/tests
+  - Libs/LibExfiltrator/tools
   - DBM-Core/Tools
 
 enable-nolib-creation: no

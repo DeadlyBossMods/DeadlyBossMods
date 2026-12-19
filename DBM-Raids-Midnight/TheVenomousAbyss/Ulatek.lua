@@ -392,6 +392,7 @@ do
 		end
 		timerToxicIncubationCD.allowdouble = nil
 		timerCalloftheSerpentCD.allowdouble = nil
+		timerVirulentSpitCD.allowdouble = nil
 	end
 
 	---@param timerObj Timer
@@ -452,7 +453,7 @@ do
 		DBM:Debug("|cffff0000Failed to match encounter timeline events to expected timers, falling back to Blizzard API|r", nil, true, nil, true)
 	end
 
-	local function mythicStage2Fallback(self, confirmed)
+	local function startMythicStage2(self)
 		stage2Pending = false
 		resetMythicScheduledEvents(self)
 		self:Stop()
@@ -461,9 +462,18 @@ do
 		self:TLActiveEventReset()
 		resetMephiticThrashScheduledEvents(self)
 		resetSpectralCoilsScheduledEvents(self)
-		if confirmed then
-			self:SetStage(2)
-		end
+		self:SetStage(2)
+	end
+
+	local function mythicUnsupportedFallback(self)
+		stage2Pending = false
+		resetMythicScheduledEvents(self)
+		self:Stop()
+		self:TLCountReset()
+		self:TLBatchReset()
+		self:TLActiveEventReset()
+		resetMephiticThrashScheduledEvents(self)
+		resetSpectralCoilsScheduledEvents(self)
 		self:UnregisterShortTermEvents()
 		setFallback(self, false, true)
 		self:ResumeBlizzardAPI()
@@ -1042,12 +1052,33 @@ do
 	end
 
 	local function timersMythic(self, timer, timerExact, eventID)
-		if stage2Pending then
-			--No further stage-1 additions were observed after Rage. If the channel
-			--signal is missed, recover the new event without latching a misroute.
-			DBM:Debug("Ula'tek Mythic: post-Rage timeline event before stage transition, falling back to Blizzard API", nil, true, nil, true)
-			mythicStage2Fallback(self, false)
-		elseif timer == 20 then
+		local stage = self:GetStage()
+		if stage == 1 and stage2Pending then
+			if timer == 118 then
+				startMythicStage2(self)
+				self:TLTrackActiveEvent(eventID)
+				stage = 2
+			else
+				DBM:Debug("Ula'tek Mythic: post-Rage timeline event before stage transition, falling back to Blizzard API", nil, true, nil, true)
+				mythicUnsupportedFallback(self)
+				return
+			end
+		end
+		if stage == 2 then
+			if timer == 118 then
+				timerRageoftheShackledCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "rage", "rageCount"))
+			elseif timer == 30 or timer == 40 then
+				startMythicScheduledEvent(self, timerVirulentSpitCD, timerExact, eventID, "virulentSpit", "virulentSpitCount")
+			elseif timer == 10 then
+				--The intermission is not covered by the Mythic captures yet.
+				DBM:Debug("Ula'tek Mythic: unsupported intermission timeline, falling back to Blizzard API", nil, true, nil, true)
+				mythicUnsupportedFallback(self)
+			else
+				hardcodeFailed(self)
+			end
+			return
+		end
+		if timer == 20 then
 			self:TLCountStart(eventID, "goreRattleInitial")
 			timerGoreRattleCD:TLStart(timerExact, eventID, 1)
 		elseif timer == 90 then
@@ -1129,6 +1160,19 @@ do
 		end
 		local batchTimer = self:TLBatchUntrack(eventID)
 		if mythicScheduledEvents[eventID] then
+			local entry = mythicScheduledEvents[eventID]
+			if entry.timerObj == timerVirulentSpitCD and (eventState == 2 or eventState == 3) then
+				mythicScheduledEvents[eventID] = nil
+				self:Unschedule(finishMythicScheduledEvent, self, eventID)
+				entry.timerObj:Stop(entry.count)
+				entry.timerObj:UnsetBuggedEventID(eventID)
+				DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
+				if eventState == 2 then
+					finishTimelineEvent(self, eventID)
+				else
+					self:TLCountCancel(eventID)
+				end
+			end
 			return
 		elseif stage3ScheduledEvents[eventID] then
 			if eventState == 3 and batchTimer then--Superseded duplicate stage-3 event
@@ -1167,7 +1211,7 @@ do
 
 	function mod:UNIT_SPELLCAST_CHANNEL_START()
 		if stage2Pending and self:GetStage() == 1 then
-			mythicStage2Fallback(self, true)
+			startMythicStage2(self)
 		end
 	end
 end

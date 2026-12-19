@@ -458,7 +458,6 @@ DBM.DefaultOptions = {
 	HideMovieOnlyAfterSeen = true,
 	LastRevision = 0,
 	DebugMode = false,
-	DebugLogBinaryFont = false,
 	DebugLogAutoScreenshot = false,
 	DebugLogMaxSegments = 10,
 	DebugLogOpenMode = "auto",
