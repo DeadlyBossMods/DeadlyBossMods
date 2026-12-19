@@ -69,9 +69,32 @@ local function bossPermission()
 	end
 end
 
+---Per-instance state on Forever. GenericTrashForeverInstances holds the user's explicit choices (true/false);
+---nil means the instance follows the default from its addon's X-DBM-GenericTrash .toc field.
+---@param mapId number
+---@return boolean enabled
+---@return boolean isDefault
+function DBM:GetGenericTrashInstanceState(mapId)
+	local instances = self.Options.GenericTrashForeverInstances
+	local choice = instances and instances[mapId]
+	if choice ~= nil then
+		return choice, false
+	end
+	for _, addon in ipairs(self.AddOns) do
+		if addon.genericTrashDefaults and addon.genericTrashDefaults[mapId] then
+			return true, true
+		end
+	end
+	return false, true
+end
+
 local function eligible(permission)
-	if not optionPrefix or not DBM.Options[optionPrefix .. "Enabled"] then return false end
-	if private.isForever then return true end
+	if not optionPrefix then return false end
+	if private.isForever then
+		-- "Enabled" covers every instance of the type, including future ones.
+		return DBM.Options[optionPrefix .. "Enabled"] or (DBM:GetGenericTrashInstanceState(instanceId))
+	end
+	if not DBM.Options[optionPrefix .. "Enabled"] then return false end
 	if difficulty == 8 then
 		-- A completed key can retain difficulty 8, including across a UI reload.
 		return instanceType == 2 and not completed and C_ChallengeMode.IsChallengeModeActive() and (permission == true or difficulties:IsSeasonalDungeon(instanceId) or DBM.Options.GenericTrashDungeonAllDungeons)

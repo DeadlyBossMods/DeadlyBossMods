@@ -71,6 +71,17 @@ local function ResetGenericTrashDefaults(options)
 	end
 end
 
+local function DisableForeverGenericTrash(options)
+	-- Forever generic trash warnings and standard mob casts used to default to on; older profiles stored that.
+	if not options.GenericTrashForeverDisabledMigrated then
+		options.GenericTrashForeverDungeonEnabled = false
+		options.GenericTrashForeverRaidEnabled = false
+		options.GenericTrashForeverDungeonCast = false
+		options.GenericTrashForeverRaidCast = false
+		options.GenericTrashForeverDisabledMigrated = true
+	end
+end
+
 DBM.DefaultOptions = {
 	WarningColors = {
 		{r = 0.41, g = 0.80, b = 0.94}, -- Color 1 - #69CCF0 - Turquoise
@@ -242,7 +253,9 @@ DBM.DefaultOptions = {
 	GenericTrashDelveThrottleType = "both",
 	GenericTrashDelveThrottleDuration = 3,
 	-- Forever uses classification, not level, including during boss encounters.
-	GenericTrashForeverDungeonEnabled = true,
+	-- Off by default: nearly all Classic trash is elite and casts constantly, so warnings are noise.
+	GenericTrashForeverDisabledMigrated = true,
+	GenericTrashForeverDungeonEnabled = false,
 	GenericTrashForeverDungeonCast = false,
 	GenericTrashForeverDungeonElite = true,
 	GenericTrashForeverDungeonChannel = false,
@@ -251,7 +264,7 @@ DBM.DefaultOptions = {
 	GenericTrashForeverDungeonEliteFilter = "target",
 	GenericTrashForeverDungeonThrottleType = "both",
 	GenericTrashForeverDungeonThrottleDuration = 4,
-	GenericTrashForeverRaidEnabled = true,
+	GenericTrashForeverRaidEnabled = false,
 	GenericTrashForeverRaidCast = false,
 	GenericTrashForeverRaidElite = true,
 	GenericTrashForeverRaidChannel = false,
@@ -1214,6 +1227,7 @@ do
 			RepairAuraIconZoomOption(options)
 			ResetAuraDurationEmphasizeThreshold(options)
 			ResetGenericTrashDefaults(options)
+			DisableForeverGenericTrash(options)
 		end
 		usedProfile = DBM_UsedProfile or usedProfile
 		if not usedProfile or (usedProfile ~= "Default" and not DBM_AllSavedOptions[usedProfile]) then
