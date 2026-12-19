@@ -24,7 +24,7 @@ infotext3:SetPoint("BOTTOMLEFT", infotext2, "BOTTOMLEFT", 0, 20)
 
 local receivingOverrideArea = rlControlsPanel:CreateArea(L.Area_receivingOptions)
 receivingOverrideArea:CreateCheckButton(L.NoAnnounceOverride, true, nil, "NoAnnounceOverride")
-receivingOverrideArea:CreateCheckButton(L.NoTimerOverridee, true, nil, "NoTimerOverridee")
+receivingOverrideArea:CreateCheckButton(L.NoTimerOverride, true, nil, "NoTimerOverride")
 receivingOverrideArea:CreateCheckButton(L.ReplaceMyConfigOnOverride, true, nil, "ReplaceMyConfigOnOverride")
 local infotext5 = receivingOverrideArea:CreateText(L.ReceivingFooter, nil, false, GameFontNormalSmall)
 infotext5:SetPoint("BOTTOMLEFT", receivingOverrideArea.frame, "BOTTOMLEFT", 10, 10)
