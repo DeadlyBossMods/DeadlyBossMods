@@ -768,7 +768,7 @@ L.EnableWBSharing 					= "길드와 같이 필드 보스 전투를 시작/처치
 
 -- Tab: Frames & Integrations
 L.TabCategory_Frames				= "창 및 통합 기능"
-L.Area_NameplateInfo				= "DBM 이름표 오라 정보"
+L.Area_NameplateInfo					= "DBM 이름표 오라 정보"
 -- Panel: InfoFrame
 L.Panel_InfoFrame					= "정보 창"
 
