@@ -3,6 +3,11 @@ if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
 L.DEBUG_LOG_AUTO_CAPTURE = "Automatische Screenshots"
+L.DEBUG_LOG_HC_YES = "HC Ja"
+L.DEBUG_LOG_HC_NO = "HC Nein"
+L.DEBUG_LOG_FALLBACK = "Fallback"
+L.DEBUG_LOG_NO_OUTPUT = "keine Ausgabe"
+L.DEBUG_LOG_PENDING = "ausstehend"
 L.DEBUG_LOG_CLEAR_ALL = "Alles löschen"
 L.DEBUG_LOG_CLEAR_PULL = "Versuch löschen"
 L.DEBUG_LOG_CLEAR_SEGMENT = "Abschnitt löschen"

@@ -270,6 +270,7 @@ end
 
 ---@param eventID number eventID needed to cancel, pause, unpause a hardcoded timer started by timeline
 function timerPrototype:SetEventID(eventID, ...)
+	if private.debugSelectTimeline then private.debugSelectTimeline(eventID, self.mod) end
 	local id = self.id .. pformat((("\t%s"):rep(select("#", ...))), ...)
 	local hardcodedIds = private.hardCodedTimers[eventID]
 	if not hardcodedIds then

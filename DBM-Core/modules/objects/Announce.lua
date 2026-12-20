@@ -24,6 +24,7 @@ local mt = {__index = announcePrototype}
 ---@param queue table
 ---@param entry table
 local function removeBlizzTargetQueueEntry(queue, entry)
+	if private.debugReleaseDispatch then private.debugReleaseDispatch(entry) end
 	for i = #queue.ordered, 1, -1 do
 		if queue.ordered[i] == entry then
 			table.remove(queue.ordered, i)
@@ -49,6 +50,7 @@ function DBM:QueueBlizzTargetAnnounce(announceObject, count)
 		announce = announceObject,
 		count = count
 	}
+	if private.debugCaptureDispatch then private.debugCaptureDispatch(entry, mod) end
 	table.insert(queue.ordered, entry)
 end
 
@@ -57,15 +59,21 @@ end
 function DBM:ConsumeBlizzTargetAnnounce(formattedTargetName)
 	for mod, queue in pairs(blizzTargetQueue) do
 		local entry
+		local dispatchContext
 		if #queue.ordered > 0 then
 			entry = queue.ordered[1]
+			dispatchContext = entry.debugDispatchContext
 			removeBlizzTargetQueueEntry(queue, entry)
 		end
 		if #queue.ordered == 0 then
 			blizzTargetQueue[mod] = nil
 		end
 		if entry and entry.announce then
-			entry.announce:Show(entry.count, formattedTargetName)
+			if private.debugDispatchQueued then
+				private.debugDispatchQueued(dispatchContext, entry.announce, entry.count, formattedTargetName)
+			else
+				entry.announce:Show(entry.count, formattedTargetName)
+			end
 			return true
 		end
 	end

@@ -1,6 +1,11 @@
 ---@class DBMLocale
 local L = {}
 L.DEBUG_LOG_AUTO_CAPTURE = "Automatic screenshots"
+L.DEBUG_LOG_HC_YES = "HC Yes"
+L.DEBUG_LOG_HC_NO = "HC No"
+L.DEBUG_LOG_FALLBACK = "Fallback"
+L.DEBUG_LOG_NO_OUTPUT = "no output"
+L.DEBUG_LOG_PENDING = "pending"
 L.DEBUG_LOG_NO_LIBRARY = "The debug log window needs LibExfiltrator, which is not installed."
 L.DEBUG_LOG_EXPORTED = "Debug log saved as %d screenshot(s)."
 L.DEBUG_LOG_EXPORT_FAILED = "Debug log screenshots failed: %s"

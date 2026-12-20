@@ -1037,6 +1037,7 @@ do
 	---@param countKey string? Name of the vb count field to reserve against. Omit for non-count events.
 	---@return number? count Reserved cast count for this event instance (nil when countKey is omitted).
 	function bossModPrototype:TLCountStart(eventID, eventType, countKey)
+		if private.debugSelectTimeline then private.debugSelectTimeline(eventID, self) end
 		local state = getTLCountState(self)
 		if state.events[eventID] then
 			self:TLCountCancel(eventID)
@@ -1085,6 +1086,7 @@ do
 		if onlyEventType and eventInfo.eventType ~= onlyEventType then
 			return nil, nil
 		end
+		if private.debugSelectTimeline then private.debugSelectTimeline(eventID, self, true) end
 		state.events[eventID] = nil
 		local eventType = eventInfo.eventType
 		local eventCount = eventInfo.count

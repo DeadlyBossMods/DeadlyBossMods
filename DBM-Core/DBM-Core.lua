@@ -1128,6 +1128,25 @@ do
 		return DBM:GetCIDFromGUID(self.destGUID)
 	end
 
+	local function dispatchEvent(event, isUnitEvent, ...)
+		for _, v in ipairs(registeredEvents[event]) do
+			local zones = v.zones
+			local handler = v[event]
+			local modEvents = v.registeredUnitEvents
+			if (not isUnitEvent or not modEvents or modEvents[event .. ...]) and (not zones or zones[DBM:GetCurrentArea()]) and not (not v.isTrashModBossFightAllowed and v.isTrashMod and #inCombat > 0) then
+				if private.debugDispatchHandler then
+					private.debugDispatchHandler(v, event, ...)
+				else
+					if handler then
+						handler(v, ...)
+					end
+					if v.OnEvent then
+						v:OnEvent(event, ...)
+					end
+				end
+			end
+		end
+	end
 	local function handleEvent(self, event, ...)
 		local isUnitEvent = event:sub(0, 5) == "UNIT_" and event ~= "UNIT_DIED" and event ~= "UNIT_DESTROYED"
 		if self == mainFrame and isUnitEvent then
@@ -1136,18 +1155,10 @@ do
 			isUnitEvent = false -- not actually a real unit id for this function...
 		end
 		if not registeredEvents[event] or not dbmIsEnabled then return end
-		for _, v in ipairs(registeredEvents[event]) do
-			local zones = v.zones
-			local handler = v[event]
-			local modEvents = v.registeredUnitEvents
-			if (not isUnitEvent or not modEvents or modEvents[event .. ...]) and (not zones or zones[DBM:GetCurrentArea()]) and not (not v.isTrashModBossFightAllowed and v.isTrashMod and #inCombat > 0) then
-				if handler then
-					handler(v, ...)
-				end
-				if v.OnEvent then
-					v:OnEvent(event, ...)
-				end
-			end
+		if private.debugDispatchEvent then
+			private.debugDispatchEvent(event, dispatchEvent, isUnitEvent, ...)
+		else
+			dispatchEvent(event, isUnitEvent, ...)
 		end
 	end
 	local registerUnitEvent, unregisterUnitEvent, registerSpellId, unregisterSpellId, registerCLEUEvent, unregisterCLEUEvent
@@ -2302,9 +2313,16 @@ do
 	local callbacks = {}
 
 	function fireEvent(event, ...)
+		if private.debugDispatchOutput then
+			private.debugDispatchOutput(event, ...)
+		end
 		if not callbacks[event] then return end
 		for _, v in ipairs(callbacks[event]) do
-		    securecall(v, event, ...)
+			if private.debugDispatchCallback then
+				private.debugDispatchCallback(v, event, ...)
+			else
+				securecall(v, event, ...)
+			end
 		end
 	end
 

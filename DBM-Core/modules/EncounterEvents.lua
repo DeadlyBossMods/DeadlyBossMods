@@ -54,6 +54,7 @@ function DBM:ENCOUNTER_WARNING(encounterWarningInfo)
 			self:Debug("|cffff4000ENCOUNTER_WARNING: |r fired for text: "..text.." with severity: "..severity.." and casterName: "..casterName, 3, nil, nil, true, true)
 		end
 	end
+	if private.debugDispatchLog then private.debugDispatchLog() end
 	local consumedBlizzTargetAnnounce = self:ConsumeBlizzTargetAnnounce(formattedTargetName or UNKNOWN)
 	local consumedBlizzTargetSpecWarn = self:ConsumeBlizzTargetSpecialWarning(formattedTargetName or UNKNOWN)
 	local consumedBlizzYouSpecWarn = self:ConsumeBlizzYouSpecialWarning(severity)
@@ -69,6 +70,7 @@ function DBM:ENCOUNTER_WARNING(encounterWarningInfo)
 		end
 	end--Set by modules, not core options to filter blizz events for hard coded mods
 	if self.Options.HideDBMWarnings then return end
+	if private.debugDispatchFallback then private.debugDispatchFallback() end
 	local iconFileID = encounterWarningInfo.iconFileID
 	local formatedText = string.format(text, casterName, formattedTargetName)
 	if severity == 0 then
@@ -107,10 +109,12 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
 		color = C_EncounterTimeline.GetEventColor(eventID)
 	end
 	self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_ADDED: |r fired for eventID: "..eventID.." with spellID: "..C_ColorUtil.WrapTextInColor(spellId, color).." with spellName: "..C_ColorUtil.WrapTextInColor(spellName, color).." and duration: "..C_ColorUtil.WrapTextInColor(tostring(duration).." (Rounded: "..tostring(durationRounded)..")", color).." and state: "..tostring(eventState), 4, nil, nil, true, true)
+	if private.debugDispatchLog then private.debugDispatchLog() end
 	if self.Options.HideDBMBars then return end
 	if self.Options.DontShowBossTimers and source == 0 then return end
 	if self.Options.DontShowUserTimers and source == 1 then return end
 	if self.Options.IgnoreBlizzAPI then return end--Set by modules, not core options to filter blizz events for hard coded mods
+	if private.debugDispatchFallback then private.debugDispatchFallback() end
 	--Hacky workaround to de-white blizzard timers out of combat that do not have eventIds (such as test mode)
 	if not DBT.Options.ColorByType or not self:hasanysecretvalues(color.r, color.g, color.b) then--Any color that's not secret should be safe to nil out since it's not an EncounterEvent timer
 		color = nil
@@ -168,6 +172,7 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 	local textOnly = not bar and not ignoredEventID and not staleHardcodedEvent and hardcodedTimerId and self.TextTimers and self.TextTimers:GetBarlessRemaining(hardcodedTimerId) ~= nil
 	local textOwner = textOnly and private.hardCodedTimerOwners and private.hardCodedTimerOwners[hardcodedTimerId]
 	local eventState = C_EncounterTimeline.GetEventState(eventID)
+	if bar and not hardcodedTimerId and private.debugDispatchFallback then private.debugDispatchFallback() end
 	if eventState == 1 then
 		if bar or textOnly then
 			if bar then bar:Pause() end
@@ -218,6 +223,7 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 		end
 	end
 	self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r fired for eventID: "..tostring(eventID).." with state: "..tostring(eventState), 4, nil, nil, true, true)
+	if private.debugDispatchLog then private.debugDispatchLog() end
 end
 
 function DBM:ENCOUNTER_TIMELINE_EVENT_COLOR_CHANGED(eventID)
@@ -258,7 +264,11 @@ function DBM:RecoverBlizzardTimers()
 		for _, v in ipairs(eventList) do
 			local eventInfo = C_EncounterTimeline.GetEventInfo(v)
 			local remaining = C_EncounterTimeline.GetEventTimeRemaining(v)
-			self:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
+			if private.debugDispatchRecovery then
+				private.debugDispatchRecovery(eventInfo, remaining)
+			else
+				self:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
+			end
 		end
 	end
 end

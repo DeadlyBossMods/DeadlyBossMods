@@ -125,6 +125,7 @@ do
 		-- remove all elements that match the signature, this destroys the heap and leaves a compacted array
 		local v, match
 		local foundMatch = false
+		local removedDispatchTasks
 		local writeIndex = 1
 		local argCount = select("#", ...)
 		for i = 1, firstFree - 1 do
@@ -140,6 +141,10 @@ do
 			end
 			if match then
 				foundMatch = true
+				if private.debugReleaseDispatch then
+					removedDispatchTasks = removedDispatchTasks or {}
+					removedDispatchTasks[#removedDispatchTasks + 1] = v
+				end
 			else
 				heap[writeIndex] = v
 				writeIndex = writeIndex + 1
@@ -153,6 +158,11 @@ do
 			firstFree = writeIndex
 			for i = floor((firstFree - 1) / 2), 1, -1 do
 				siftDown(i)
+			end
+		end
+		if removedDispatchTasks then
+			for i = 1, #removedDispatchTasks do
+				private.debugReleaseDispatch(removedDispatchTasks[i])
 			end
 		end
 	end
@@ -184,7 +194,11 @@ local function onUpdate(self, elapsed)
 	local lastFunc, lastMod
 	while nextTask and nextTask.func and nextTask.time <= time and tasksRun < maxTasksPerUpdate do
 		deleteMin()
-		nextTask.func(unpack(nextTask, 1, nextTask.n))
+		if private.debugDispatchTask then
+			private.debugDispatchTask(nextTask)
+		else
+			nextTask.func(unpack(nextTask, 1, nextTask.n))
+		end
 		tasksRun = tasksRun + 1
 		if tasksRun == maxTasksPerUpdate then
 			lastFunc, lastMod = nextTask.func, nextTask.mod
@@ -282,6 +296,7 @@ local function schedule(t, f, mod, ...)
 	else -- create a new table
 		v = {time = now + t, func = f, mod = mod, n = argCount, ...}
 	end
+	if private.debugCaptureDispatch then private.debugCaptureDispatch(v, mod) end
 	insert(v)
 	return v
 end
