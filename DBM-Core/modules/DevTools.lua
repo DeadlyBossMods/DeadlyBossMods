@@ -45,18 +45,18 @@ do
 		local status
 		if not receipt.hardcoded then
 			status = "|cffff0000" .. DBM_CORE_L.DEBUG_LOG_FALLBACK .. "|r"
-			if #entry.actions > 0 then status = status .. " (" .. table.concat(entry.actions, "; ") .. ")" end
-		elseif #entry.actions > 0 then
-			status = "|cff00ff00" .. DBM_CORE_L.DEBUG_LOG_HC_YES .. "|r (" .. table.concat(entry.actions, "; ") .. ")"
+			if #receipt.actions > 0 then status = status .. " (" .. table.concat(receipt.actions, "; ") .. ")" end
+		elseif #receipt.actions > 0 then
+			status = "|cff00ff00" .. DBM_CORE_L.DEBUG_LOG_HC_YES .. "|r (" .. table.concat(receipt.actions, "; ") .. ")"
 		else
 			status = "|cffffff00" .. DBM_CORE_L.DEBUG_LOG_HC_NO .. "|r"
 		end
 		if receipt.fallback and receipt.hardcoded then
 			status = status .. " |cffff0000" .. DBM_CORE_L.DEBUG_LOG_FALLBACK .. "|r"
-		elseif not receipt.hardcoded and #entry.actions == 0 and not receipt.fallback then
+		elseif not receipt.hardcoded and #receipt.actions == 0 and not receipt.fallback then
 			status = status .. " (" .. DBM_CORE_L.DEBUG_LOG_NO_OUTPUT .. ")"
 		end
-		if entry.pending > 0 then status = status .. " (" .. DBM_CORE_L.DEBUG_LOG_PENDING .. ")" end
+		if receipt.pending > 0 then status = status .. " (" .. DBM_CORE_L.DEBUG_LOG_PENDING .. ")" end
 		if receipt.bugged or entry.bugged then status = status .. " (bugged)" end
 		if receipt.state == 3 then status = status .. " (canceled)" end
 		return sformat("%s [%s]", text, status)
@@ -362,18 +362,22 @@ do
 
 		local function newEntry(eventID)
 			return {segment = activeSegment, generation = activeSegment.dispatchGeneration, eventID = eventID, kind = eventID and "timeline" or "warning",
-				actions = {}, seen = {}, lines = {}, pending = 0}
+				lines = {}}
 		end
 
-		local function record(entry, event, spellID, modID)
-			if not valid(entry) then return end
+		local function newDelivery(entry, hardcoded, kind, state)
+			return {entry = entry, hardcoded = hardcoded, kind = kind, state = state, actions = {}, seen = {}, pending = 0}
+		end
+
+		local function record(delivery, event, spellID, modID)
+			if not delivery or not valid(delivery.entry) then return end
 			-- These are module-owned callback identifiers, not Blizzard's secret spell identity.
 			if DBM:issecretvalue(spellID) or DBM:issecretvalue(modID) then return end
 			local action = sformat("%s spellID %s mod %s", event, tostring(spellID), tostring(modID))
-			if not entry.seen[action] then
-				entry.seen[action] = true
-				entry.actions[#entry.actions + 1] = action
-				markDirty(entry)
+			if not delivery.seen[action] then
+				delivery.seen[action] = true
+				delivery.actions[#delivery.actions + 1] = action
+				markDirty(delivery.entry)
 			end
 		end
 
@@ -387,7 +391,7 @@ do
 			if not isRetail then return end
 
 			function private.debugDispatchEvent(event, dispatch, isUnitEvent, ...)
-				local entry
+				local entry, delivery
 				if activeSegment then
 					if event == "ENCOUNTER_WARNING" then
 						entry = newEntry()
@@ -402,6 +406,15 @@ do
 						entry.state = C_EncounterTimeline.GetEventState(eventID)
 						entry.bugged = private.buggedBlizzardTimers and private.buggedBlizzardTimers[eventID] or entry.bugged
 					end
+					if entry then
+						local kind = event == "ENCOUNTER_TIMELINE_EVENT_ADDED" and "added" or event == "ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED" and "state" or "warning"
+						delivery = newDelivery(entry, DBM.Options.IgnoreBlizzAPI == true, kind, entry.state)
+						if kind == "added" then
+							entry.addedDelivery = entry.addedDelivery or delivery
+						elseif kind == "state" and (entry.state == 2 or entry.state == 3) then
+							entry.finishedDelivery = delivery
+						end
+					end
 				end
 				local function finish(ok, err)
 					if entry and entry.eventID and private.buggedBlizzardTimers and private.buggedBlizzardTimers[entry.eventID] and not entry.bugged then
@@ -411,7 +424,7 @@ do
 					if not ok then error(err, 0) end
 				end
 				-- Unrelated nested events clear attribution rather than borrowing their caller's ID.
-				finish(pcall(callInContext, entry and {entry = entry, delivery = {hardcoded = DBM.Options.IgnoreBlizzAPI == true}} or false, dispatch, event, isUnitEvent, ...))
+				finish(pcall(callInContext, entry and {entry = entry, delivery = delivery} or false, dispatch, event, isUnitEvent, ...))
 			end
 
 			function private.debugDispatchHandler(mod, event, ...)
@@ -421,11 +434,10 @@ do
 
 			function private.debugDispatchLog()
 				if context and valid(context.entry) and context.mod == DBM then
-					context.receipt = {entry = context.entry, hardcoded = context.delivery and context.delivery.hardcoded or false,
-						state = context.entry.state, bugged = context.entry.bugged, fallback = context.fallback or (context.delivery and context.delivery.fallback)}
-					if context.delivery then context.delivery.receipt = context.receipt end
+					local receipt = context.delivery
+					receipt.bugged = context.entry.bugged
 					local index = #currentSegment.lines
-					currentSegment.dispatchLines[index] = context.receipt
+					currentSegment.dispatchLines[index] = receipt
 					context.entry.lines[#context.entry.lines + 1] = index
 					markDirty(context.entry)
 				end
@@ -433,18 +445,13 @@ do
 
 			function private.debugDispatchFallback()
 				if context and valid(context.entry) and context.mod == DBM then
-					context.fallback = true
-					if context.receipt then context.receipt.fallback = true end
+					context.delivery.fallback = true
 					markDirty(context.entry)
 				end
 			end
 
 			function private.debugDispatchRecovery(eventInfo, remaining)
-				if context and context.delivery then
-					context.delivery.fallback = true
-					if context.delivery.receipt then context.delivery.receipt.fallback = true end
-					markDirty(context.entry)
-				end
+				local source = context and context.delivery
 				if not activeSegment then
 					return DBM:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
 				end
@@ -454,22 +461,35 @@ do
 					activeSegment.dispatchTimelines[eventInfo.id] = entry
 				end
 				entry.state = C_EncounterTimeline.GetEventState(eventInfo.id)
-				return callInContext({entry = entry, mod = DBM, delivery = {hardcoded = false}}, DBM.ENCOUNTER_TIMELINE_EVENT_ADDED, DBM, eventInfo, remaining)
+				local delivery = newDelivery(entry, false, "added", entry.state)
+				local result = callInContext({entry = entry, mod = DBM, delivery = delivery}, DBM.ENCOUNTER_TIMELINE_EVENT_ADDED, DBM, eventInfo, remaining)
+				if delivery.fallback and source and valid(source.entry) then
+					source.fallback = true
+					markDirty(source.entry)
+				end
+				return result
 			end
 
-			function private.debugSelectTimeline(eventID, mod)
+			function private.debugSelectTimeline(eventID, mod, finish)
 				if not context or context.mod ~= mod or not activeSegment then return end
 				local entry = activeSegment.dispatchTimelines[eventID]
 				if not entry then
 					entry = newEntry(eventID)
 					activeSegment.dispatchTimelines[eventID] = entry
 				end
-				context = {entry = entry, mod = mod, delivery = context.delivery, warning = context.warning or (context.entry.kind == "warning" and context.entry)}
+				local delivery = context.delivery
+				if entry ~= context.entry then
+					delivery = finish and entry.finishedDelivery or entry.addedDelivery
+					delivery = delivery or entry.addedDelivery
+				elseif delivery and delivery.kind == "added" then
+					entry.addedDelivery = delivery
+				end
+				context = {entry = entry, mod = mod, delivery = delivery, warning = context.warning or (context.entry.kind == "warning" and context.delivery)}
 			end
 
 			function private.debugDispatchOutput(event, ...)
 				if not context or not valid(context.entry) then return end
-				local entry = context.entry
+				local delivery = context.delivery
 				local spellID, modID
 				if event == "DBM_TimerBegin" then
 					local timerID, _, _, _, _, spell, _, mod = ...
@@ -477,8 +497,9 @@ do
 					if DBM:issecretvalue(timerID) then return end
 					local eventID = private.hardCodedTimerEvents and private.hardCodedTimerEvents[timerID]
 					if eventID then
-						entry = activeSegment.dispatchTimelines[eventID]
+						local entry = activeSegment.dispatchTimelines[eventID]
 						if not valid(entry) then return end
+						if entry ~= context.entry then delivery = entry.addedDelivery end
 					end
 				elseif event == "DBM_Announce" then
 					local _, _, _, spell, mod = ...
@@ -487,8 +508,8 @@ do
 					return
 				end
 				if not context.mod or DBM:issecretvalue(modID) or modID ~= context.mod.id then return end
-				record(entry, event, spellID, modID)
-				if context.warning and context.warning ~= entry then record(context.warning, event, spellID, modID) end
+				record(delivery, event, spellID, modID)
+				if context.warning and context.warning ~= delivery then record(context.warning, event, spellID, modID) end
 			end
 
 			function private.debugDispatchCallback(func, ...)
@@ -496,9 +517,9 @@ do
 			end
 
 			function private.debugCaptureDispatch(target, mod)
-				if not context or not valid(context.entry) or (mod and context.mod ~= mod) then return end
-				target.debugDispatchContext = {entry = context.entry, mod = context.mod, warning = context.warning}
-				context.entry.pending = context.entry.pending + 1
+				if not context or not context.delivery or not valid(context.entry) or (mod and context.mod ~= mod) then return end
+				target.debugDispatchContext = {entry = context.entry, mod = context.mod, delivery = context.delivery, warning = context.warning}
+				context.delivery.pending = context.delivery.pending + 1
 				markDirty(context.entry)
 			end
 
@@ -506,7 +527,7 @@ do
 				local captured = target.debugDispatchContext
 				target.debugDispatchContext = nil
 				if captured and retained(captured.entry) then
-					captured.entry.pending = captured.entry.pending - 1
+					captured.delivery.pending = captured.delivery.pending - 1
 					markDirty(captured.entry)
 				end
 			end
@@ -522,9 +543,9 @@ do
 			end
 
 			function private.debugDispatchQueued(captured, object, ...)
-				local warning = context and context.entry.kind == "warning" and context.entry
-				local entry = captured and valid(captured.entry) and captured.entry or warning
-				return callInContext(entry and {entry = entry, warning = warning, mod = object.mod} or false,
+				local warning = context and context.entry.kind == "warning" and context.delivery
+				local delivery = captured and valid(captured.entry) and captured.delivery or warning
+				return callInContext(delivery and {entry = delivery.entry, delivery = delivery, warning = warning, mod = object.mod} or false,
 					object.Show, object, ...)
 			end
 		end

@@ -1086,7 +1086,7 @@ do
 		if onlyEventType and eventInfo.eventType ~= onlyEventType then
 			return nil, nil
 		end
-		if private.debugSelectTimeline then private.debugSelectTimeline(eventID, self) end
+		if private.debugSelectTimeline then private.debugSelectTimeline(eventID, self, true) end
 		state.events[eventID] = nil
 		local eventType = eventInfo.eventType
 		local eventCount = eventInfo.count
