@@ -34,6 +34,7 @@ local lastValidCombat = 0
 local combatInitialized, healthCombatInitialized = false, false
 local questieWatchRestore, bossuIdFound = false, false
 local delayedFunction
+local debugWorldBossMod
 
 local playerName = private.playerName
 local normalizedPlayerRealm = private.isForever and "" or GetRealmName():gsub("[%s-]+", "")
@@ -327,6 +328,7 @@ do
 	end
 
 	function DBM:ENCOUNTER_START(encounterID, name, difficulty, size)
+		debugWorldBossMod = nil
 		private:StartDebugLogFight(encounterID, name, difficulty)
 		self:Debug("|cffff8800ENCOUNTER_START: |r event fired: " .. encounterID .. " " .. name .. " " .. difficulty .. " " .. size, 1, nil, nil, true)
 		if self:IsEnabled() then
@@ -834,6 +836,11 @@ do
 			--HACK: makes sure that we don't detect a false pull if the event fires again when the boss dies...
 			if mod.lastKillTime and GetTime() - mod.lastKillTime < (mod.reCombatTime or 120) and event ~= "LOADING_SCREEN_DISABLED" then return end
 			if mod.lastWipeTime and GetTime() - mod.lastWipeTime < (event == "ENCOUNTER_START" and 3 or mod.reCombatTime2 or 20) and event ~= "LOADING_SCREEN_DISABLED" then return end
+			difficulties:RefreshCache(true)
+			if event ~= "ENCOUNTER_START" and difficulties.savedDifficulty == "worldboss" and not IsInInstance() and not debugWorldBossMod then
+				debugWorldBossMod = mod
+				private:StartDebugLogFight(mod.combatInfo.eId or mod.id, mod.combatInfo.name, difficulties.difficultyIndex)
+			end
 			if event then
 				self:Debug("StartCombat called by : " .. event .. ". DBM:GetCurrentArea() is " .. self:GetCurrentArea(), 1, nil, nil, true, true)
 				if event ~= "ENCOUNTER_START" then
@@ -864,7 +871,6 @@ do
 				delay = delay + select(4, GetNetStats()) / 1000
 			end
 			--set mod default info
-			difficulties:RefreshCache(true)
 			local name = mod.combatInfo.name
 			local modId = mod.combatInfo.eId or mod.id
 			if private.isRetail then
@@ -1220,6 +1226,10 @@ do
 			self.Options.fixBlizzApi = false
 			if event then
 				self:Debug("EndCombat called by : " .. event .. ". DBM:GetCurrentArea() is " .. self:GetCurrentArea(), 2, nil, nil, true)
+			end
+			if debugWorldBossMod == mod then
+				debugWorldBossMod = nil
+				private:EndDebugLogFight(mod.combatInfo.eId or mod.id)
 			end
 			if private.enableIcons and not self.Options.DontSetIcons and not self.Options.DontRestoreIcons then
 				-- restore saved previous icon
