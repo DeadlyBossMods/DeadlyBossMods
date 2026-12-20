@@ -264,7 +264,11 @@ function DBM:RecoverBlizzardTimers()
 		for _, v in ipairs(eventList) do
 			local eventInfo = C_EncounterTimeline.GetEventInfo(v)
 			local remaining = C_EncounterTimeline.GetEventTimeRemaining(v)
-			self:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
+			if private.debugDispatchRecovery then
+				private.debugDispatchRecovery(eventInfo, remaining)
+			else
+				self:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
+			end
 		end
 	end
 end

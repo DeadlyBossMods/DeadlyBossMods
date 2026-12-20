@@ -30,12 +30,12 @@ do
 	local categories, categoryOrder, segmentOrder = {}, {}, {}
 	local currentSegment, selectedSegment, activeSegment
 	local nextSegmentID = 0
-	local capture, captureSegment, captureLevel -- what the window shows
+	local capture, captureSegment, captureLevel, captureRecords -- what the window shows
 	local autoExport -- the capture an automatic export is writing
+	local exportFinishedSegment, exportScheduled
 	-- the lines' colours show in the window; its plain-text export is one row per line, as the old window had them
 	local windowOptions = {atEnd = true, width = 1200, rows = 44, uiEscapes = true, plainText = {singleLine = true, columns = 1}}
 	local controls
-	local dispatchDirty = false
 
 	local function logLine(segment, index)
 		local text = segment.lines[index]
@@ -57,7 +57,7 @@ do
 			status = status .. " (" .. DBM_CORE_L.DEBUG_LOG_NO_OUTPUT .. ")"
 		end
 		if entry.pending > 0 then status = status .. " (" .. DBM_CORE_L.DEBUG_LOG_PENDING .. ")" end
-		if receipt.bugged then status = status .. " (bugged)" end
+		if receipt.bugged or entry.bugged then status = status .. " (bugged)" end
 		if receipt.state == 3 then status = status .. " (canceled)" end
 		return sformat("%s [%s]", text, status)
 	end
@@ -77,11 +77,23 @@ do
 
 	local function addLine(target, text)
 		if DBM:issecretvalue(text) then
-			target:Add(LibExfiltrator.Max(text, SECRET_LINE_MAX))
-		elseif not target:Add(text) then
-			-- too long to export: its start, marked as cut off
-			target:Add(tostring(text):sub(1, PUBLIC_LINE_KEEP) .. DBM_CORE_L.DEBUG_LOG_LINE_CUT)
+			return target:Add(LibExfiltrator.Max(text, SECRET_LINE_MAX))
 		end
+		local number = target:Add(text)
+		if not number then
+			-- too long to export: its start, marked as cut off
+			return target:Add(tostring(text):sub(1, PUBLIC_LINE_KEEP) .. DBM_CORE_L.DEBUG_LOG_LINE_CUT)
+		end
+		return number
+	end
+
+	local function replaceLine(target, number, text)
+		if DBM:issecretvalue(text) then
+			return target:Replace(number, LibExfiltrator.Max(text, SECRET_LINE_MAX))
+		end
+		local result = target:Replace(number, text)
+		if result then return result end
+		return target:Replace(number, tostring(text):sub(1, PUBLIC_LINE_KEEP) .. DBM_CORE_L.DEBUG_LOG_LINE_CUT)
 	end
 
 	local function headerFor(segment)
@@ -107,12 +119,13 @@ do
 			header = function() return headerFor(segment) end,
 			settings = controls,
 		})
+		local records = {}
 		if segment then
 			for _, index in ipairs(segment.indices[level]) do
-				addLine(new, logLine(segment, index))
+				records[index] = addLine(new, logLine(segment, index))
 			end
 		end
-		return new
+		return new, records
 	end
 
 	local function windowShown()
@@ -126,7 +139,8 @@ do
 		local level = DBM.Options.LogFilterLevel2
 		if rebuild or captureSegment ~= selectedSegment or captureLevel ~= level then
 			capture:HidePreview()
-			capture, captureSegment, captureLevel = buildCapture(selectedSegment, level), selectedSegment, level
+			capture, captureRecords = buildCapture(selectedSegment, level)
+			captureSegment, captureLevel = selectedSegment, level
 		end
 		capture:Preview(windowOptions)
 	end
@@ -279,16 +293,27 @@ do
 			set = function(on)
 				DBM.Options.DebugLogAutoScreenshot = on
 				-- screenshots not taken yet aren't
-				if not on and autoExport then autoExport:CancelWrite() end
+				if not on then
+					if exportScheduled then
+						DBM:Unschedule(exportFinishedSegment)
+						exportScheduled = false
+					end
+					if autoExport then autoExport:CancelWrite() end
+				end
 			end},
 	}
 
 	-- Attribution follows public event ownership, never spell metadata or same-frame proximity.
 	do
 		local context
+		local refreshScheduled, dirtySegment, dirtyEntries
 
 		local function valid(entry)
 			return entry and entry.segment == activeSegment and entry.generation == activeSegment.dispatchGeneration
+		end
+
+		local function retained(entry)
+			return entry and entry.generation == entry.segment.dispatchGeneration
 		end
 
 		local function callInContext(nextContext, func, ...)
@@ -302,16 +327,42 @@ do
 			return finish(pcall(func, ...))
 		end
 
-		local function flush()
-			if dispatchDirty then
-				dispatchDirty = false
-				refreshWindow(true)
+		local function refreshDispatchWindow()
+			refreshScheduled = false
+			if dirtySegment == selectedSegment and captureSegment == selectedSegment then
+				if capture.Replace then
+					for entry in pairs(dirtyEntries) do
+						if retained(entry) then
+							for _, index in ipairs(entry.lines) do
+								local number = captureRecords[index]
+								if number then
+									local ok, problem = replaceLine(capture, number, logLine(selectedSegment, index))
+									if not ok then error("Debug log record update failed: " .. problem) end
+								end
+							end
+						end
+					end
+				else
+					refreshWindow(true)
+				end
+			end
+			dirtySegment, dirtyEntries = nil, nil
+		end
+
+		local function markDirty(entry)
+			if entry.segment ~= selectedSegment or captureSegment ~= selectedSegment or not windowShown() then return end
+			if dirtySegment ~= entry.segment then dirtyEntries = {} end
+			dirtySegment = entry.segment
+			dirtyEntries[entry] = true
+			if not refreshScheduled then
+				refreshScheduled = true
+				callInContext(false, DBM.Schedule, DBM, 0, refreshDispatchWindow)
 			end
 		end
 
 		local function newEntry(eventID)
 			return {segment = activeSegment, generation = activeSegment.dispatchGeneration, eventID = eventID, kind = eventID and "timeline" or "warning",
-				actions = {}, seen = {}, pending = 0}
+				actions = {}, seen = {}, lines = {}, pending = 0}
 		end
 
 		local function record(entry, event, spellID, modID)
@@ -322,7 +373,7 @@ do
 			if not entry.seen[action] then
 				entry.seen[action] = true
 				entry.actions[#entry.actions + 1] = action
-				dispatchDirty = true
+				markDirty(entry)
 			end
 		end
 
@@ -353,24 +404,30 @@ do
 					end
 				end
 				local function finish(ok, err)
-					flush()
+					if entry and entry.eventID and private.buggedBlizzardTimers and private.buggedBlizzardTimers[entry.eventID] and not entry.bugged then
+						entry.bugged = true
+						markDirty(entry)
+					end
 					if not ok then error(err, 0) end
 				end
 				-- Unrelated nested events clear attribution rather than borrowing their caller's ID.
-				finish(pcall(callInContext, entry and {entry = entry} or false, dispatch, event, isUnitEvent, ...))
+				finish(pcall(callInContext, entry and {entry = entry, delivery = {hardcoded = DBM.Options.IgnoreBlizzAPI == true}} or false, dispatch, event, isUnitEvent, ...))
 			end
 
 			function private.debugDispatchHandler(mod, event, ...)
-				local nextContext = context and {entry = context.entry, mod = mod} or false
+				local nextContext = context and {entry = context.entry, mod = mod, delivery = context.delivery} or false
 				callInContext(nextContext, invokeHandler, mod, event, ...)
 			end
 
 			function private.debugDispatchLog()
 				if context and valid(context.entry) and context.mod == DBM then
-					context.receipt = {entry = context.entry, hardcoded = DBM.Options.IgnoreBlizzAPI == true,
-						state = context.entry.state, bugged = context.entry.bugged, fallback = context.fallback}
-					currentSegment.dispatchLines[#currentSegment.lines] = context.receipt
-					dispatchDirty = true
+					context.receipt = {entry = context.entry, hardcoded = context.delivery and context.delivery.hardcoded or false,
+						state = context.entry.state, bugged = context.entry.bugged, fallback = context.fallback or (context.delivery and context.delivery.fallback)}
+					if context.delivery then context.delivery.receipt = context.receipt end
+					local index = #currentSegment.lines
+					currentSegment.dispatchLines[index] = context.receipt
+					context.entry.lines[#context.entry.lines + 1] = index
+					markDirty(context.entry)
 				end
 			end
 
@@ -378,8 +435,26 @@ do
 				if context and valid(context.entry) and context.mod == DBM then
 					context.fallback = true
 					if context.receipt then context.receipt.fallback = true end
-					dispatchDirty = true
+					markDirty(context.entry)
 				end
+			end
+
+			function private.debugDispatchRecovery(eventInfo, remaining)
+				if context and context.delivery then
+					context.delivery.fallback = true
+					if context.delivery.receipt then context.delivery.receipt.fallback = true end
+					markDirty(context.entry)
+				end
+				if not activeSegment then
+					return DBM:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
+				end
+				local entry = activeSegment.dispatchTimelines[eventInfo.id]
+				if not entry then
+					entry = newEntry(eventInfo.id)
+					activeSegment.dispatchTimelines[eventInfo.id] = entry
+				end
+				entry.state = C_EncounterTimeline.GetEventState(eventInfo.id)
+				return callInContext({entry = entry, mod = DBM, delivery = {hardcoded = false}}, DBM.ENCOUNTER_TIMELINE_EVENT_ADDED, DBM, eventInfo, remaining)
 			end
 
 			function private.debugSelectTimeline(eventID, mod)
@@ -389,7 +464,7 @@ do
 					entry = newEntry(eventID)
 					activeSegment.dispatchTimelines[eventID] = entry
 				end
-				context = {entry = entry, mod = mod, warning = context.warning or (context.entry.kind == "warning" and context.entry)}
+				context = {entry = entry, mod = mod, delivery = context.delivery, warning = context.warning or (context.entry.kind == "warning" and context.entry)}
 			end
 
 			function private.debugDispatchOutput(event, ...)
@@ -424,15 +499,15 @@ do
 				if not context or not valid(context.entry) or (mod and context.mod ~= mod) then return end
 				target.debugDispatchContext = {entry = context.entry, mod = context.mod, warning = context.warning}
 				context.entry.pending = context.entry.pending + 1
-				dispatchDirty = true
+				markDirty(context.entry)
 			end
 
 			function private.debugReleaseDispatch(target)
 				local captured = target.debugDispatchContext
 				target.debugDispatchContext = nil
-				if captured and valid(captured.entry) then
+				if captured and retained(captured.entry) then
 					captured.entry.pending = captured.entry.pending - 1
-					dispatchDirty = true
+					markDirty(captured.entry)
 				end
 			end
 
@@ -440,7 +515,6 @@ do
 				local captured = task.debugDispatchContext
 				private.debugReleaseDispatch(task)
 				local function finish(ok, err)
-					flush()
 					if not ok then error(err, 0) end
 				end
 				finish(pcall(callInContext, captured and valid(captured.entry) and captured or false,
@@ -461,6 +535,7 @@ do
 			private.debugDispatchHandler = nil
 			private.debugDispatchLog = nil
 			private.debugDispatchFallback = nil
+			private.debugDispatchRecovery = nil
 			private.debugSelectTimeline = nil
 			private.debugDispatchOutput = nil
 			private.debugDispatchCallback = nil
@@ -468,7 +543,8 @@ do
 			private.debugReleaseDispatch = nil
 			private.debugDispatchTask = nil
 			private.debugDispatchQueued = nil
-			dispatchDirty = false
+			if refreshScheduled then DBM:Unschedule(refreshDispatchWindow) end
+			refreshScheduled, dirtySegment, dirtyEntries = false, nil, nil
 		end
 	end
 
@@ -477,8 +553,25 @@ do
 		return mfloor((GetTime() - debugLogFightStartTime) * 100 + 0.5) / 100
 	end
 
+	exportFinishedSegment = function(finished)
+		exportScheduled = false
+		if not DBM.Options.DebugMode or not DBM.Options.DebugLogAutoScreenshot then return end
+		local ok, err = pcall(function()
+			autoExport = buildCapture(finished, DBM.Options.LogFilterLevel2)
+			autoExport:Write(onExport)
+		end)
+		if not ok then
+			autoExport = nil
+			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_EXPORT_FAILED:format(tostring(err)))
+		end
+	end
+
 	function private:StartDebugLogFight(encounterID, name, difficulty)
 		-- the last pull's automatic export stops at the next pull
+		if exportScheduled then
+			DBM:Unschedule(exportFinishedSegment)
+			exportScheduled = false
+		end
 		if autoExport then autoExport:CancelWrite() end
 		debugLogFightStartTime = GetTime()
 		if DBM.Options and DBM.Options.DebugMode then
@@ -496,15 +589,8 @@ do
 		finished.label = finished.label .. sformat(" - %d:%02d", mfloor(duration / 60), duration % 60)
 		refreshWindow()
 		if DBM.Options.DebugMode and DBM.Options.DebugLogAutoScreenshot and LibExfiltrator and #finished.indices[DBM.Options.LogFilterLevel2] > 0 then
-			-- runs from ENCOUNTER_END: an error here must not stop the rest of it
-			local ok, err = pcall(function()
-				autoExport = buildCapture(finished, DBM.Options.LogFilterLevel2)
-				autoExport:Write(onExport)
-			end)
-			if not ok then
-				autoExport = nil
-				DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_EXPORT_FAILED:format(tostring(err)))
-			end
+			exportScheduled = true
+			DBM:Schedule(0, exportFinishedSegment, finished)
 		end
 	end
 
@@ -524,7 +610,7 @@ do
 		end
 		-- an open window shows new lines of its segment; a closed one gets a new capture when it opens
 		if captureSegment == currentSegment and (logLevel or 1) <= captureLevel and windowShown() then
-			addLine(capture, text)
+			captureRecords[#lines] = addLine(capture, text)
 		end
 	end
 
@@ -539,7 +625,8 @@ do
 			return
 		end
 		local level = DBM.Options.LogFilterLevel2
-		capture, captureSegment, captureLevel = buildCapture(selectedSegment, level), selectedSegment, level
+		capture, captureRecords = buildCapture(selectedSegment, level)
+		captureSegment, captureLevel = selectedSegment, level
 		capture:Preview(windowOptions)
 	end
 
@@ -581,11 +668,15 @@ do
 			refreshWindow()
 		else
 			stopDispatchRecognition()
+			if exportScheduled then
+				DBM:Unschedule(exportFinishedSegment)
+				exportScheduled = false
+			end
 			if autoExport then autoExport:CancelWrite() end
 			if capture then capture:CancelWrite() end
 			hideDebugLog()
 			clearAll(false)
-			capture, captureSegment, captureLevel = nil, nil, nil
+			capture, captureSegment, captureLevel, captureRecords = nil, nil, nil, nil
 		end
 	end
 end

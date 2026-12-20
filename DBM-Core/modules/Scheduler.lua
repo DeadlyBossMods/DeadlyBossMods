@@ -125,6 +125,7 @@ do
 		-- remove all elements that match the signature, this destroys the heap and leaves a compacted array
 		local v, match
 		local foundMatch = false
+		local removedDispatchTasks
 		local writeIndex = 1
 		local argCount = select("#", ...)
 		for i = 1, firstFree - 1 do
@@ -140,7 +141,10 @@ do
 			end
 			if match then
 				foundMatch = true
-				if private.debugReleaseDispatch then private.debugReleaseDispatch(v) end
+				if private.debugReleaseDispatch then
+					removedDispatchTasks = removedDispatchTasks or {}
+					removedDispatchTasks[#removedDispatchTasks + 1] = v
+				end
 			else
 				heap[writeIndex] = v
 				writeIndex = writeIndex + 1
@@ -154,6 +158,11 @@ do
 			firstFree = writeIndex
 			for i = floor((firstFree - 1) / 2), 1, -1 do
 				siftDown(i)
+			end
+		end
+		if removedDispatchTasks then
+			for i = 1, #removedDispatchTasks do
+				private.debugReleaseDispatch(removedDispatchTasks[i])
 			end
 		end
 	end
