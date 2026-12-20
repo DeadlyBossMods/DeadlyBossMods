@@ -140,6 +140,7 @@ do
 			end
 			if match then
 				foundMatch = true
+				if private.debugReleaseDispatch then private.debugReleaseDispatch(v) end
 			else
 				heap[writeIndex] = v
 				writeIndex = writeIndex + 1
@@ -184,7 +185,11 @@ local function onUpdate(self, elapsed)
 	local lastFunc, lastMod
 	while nextTask and nextTask.func and nextTask.time <= time and tasksRun < maxTasksPerUpdate do
 		deleteMin()
-		nextTask.func(unpack(nextTask, 1, nextTask.n))
+		if private.debugDispatchTask then
+			private.debugDispatchTask(nextTask)
+		else
+			nextTask.func(unpack(nextTask, 1, nextTask.n))
+		end
 		tasksRun = tasksRun + 1
 		if tasksRun == maxTasksPerUpdate then
 			lastFunc, lastMod = nextTask.func, nextTask.mod
@@ -282,6 +287,7 @@ local function schedule(t, f, mod, ...)
 	else -- create a new table
 		v = {time = now + t, func = f, mod = mod, n = argCount, ...}
 	end
+	if private.debugCaptureDispatch then private.debugCaptureDispatch(v, mod) end
 	insert(v)
 	return v
 end

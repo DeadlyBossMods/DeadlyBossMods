@@ -22,6 +22,7 @@ local blizzYouSpecialWarningQueue = private.blizzYouSpecialWarningQueue
 ---@param queue table
 ---@param entry table
 local function removeBlizzTargetSpecialWarningQueueEntry(queue, entry)
+	if private.debugReleaseDispatch then private.debugReleaseDispatch(entry) end
 	for i = #queue.ordered, 1, -1 do
 		if queue.ordered[i] == entry then
 			table.remove(queue.ordered, i)
@@ -53,6 +54,7 @@ function DBM:QueueBlizzTargetSpecialWarning(specWarnObject, count, voiceName, ex
 		expireSeconds = expireSeconds,
 		queueTime = GetTime()
 	}
+	if private.debugCaptureDispatch then private.debugCaptureDispatch(entry, mod) end
 	table.insert(queue.ordered, entry)
 end
 
@@ -66,8 +68,10 @@ function DBM:ConsumeBlizzTargetSpecialWarning(formattedTargetName)
 			removeBlizzTargetSpecialWarningQueueEntry(queue, queue.ordered[1])
 		end
 		local entry
+		local dispatchContext
 		if #queue.ordered > 0 then
 			entry = queue.ordered[1]
+			dispatchContext = entry.debugDispatchContext
 			removeBlizzTargetSpecialWarningQueueEntry(queue, entry)
 		end
 		if #queue.ordered == 0 then
@@ -75,7 +79,12 @@ function DBM:ConsumeBlizzTargetSpecialWarning(formattedTargetName)
 		end
 		if entry and entry.specWarn then
 			private.blizzTargetConsuming = true
-			local ok = xpcall(entry.specWarn.Show, geterrorhandler(), entry.specWarn, entry.count, formattedTargetName)
+			local ok
+			if private.debugDispatchQueued then
+				ok = xpcall(private.debugDispatchQueued, geterrorhandler(), dispatchContext, entry.specWarn, entry.count, formattedTargetName)
+			else
+				ok = xpcall(entry.specWarn.Show, geterrorhandler(), entry.specWarn, entry.count, formattedTargetName)
+			end
 			private.blizzTargetConsuming = false
 			if ok and entry.voiceName then
 				entry.specWarn:Play(entry.voiceName)
@@ -93,6 +102,7 @@ local textureCode = " |T%s:12:12|t "
 ---@param queue table
 ---@param entry table
 local function removeBlizzYouSpecialWarningQueueEntry(queue, entry)
+	if private.debugReleaseDispatch then private.debugReleaseDispatch(entry) end
 	for i = #queue.ordered, 1, -1 do
 		if queue.ordered[i] == entry then
 			table.remove(queue.ordered, i)
@@ -124,6 +134,7 @@ function DBM:QueueBlizzYouSpecialWarning(specWarnObject, count, voiceName, expir
 		expireSeconds = expireSeconds,
 		queueTime = GetTime()
 	}
+	if private.debugCaptureDispatch then private.debugCaptureDispatch(entry, mod) end
 	table.insert(queue.ordered, entry)
 end
 
@@ -141,10 +152,16 @@ function DBM:ConsumeBlizzYouSpecialWarning(severity)
 				-- Stale, discard
 				removeBlizzYouSpecialWarningQueueEntry(queue, entry)
 			elseif not found and (entry.matchSeverity == nil or entry.matchSeverity == severity) then
+				local dispatchContext = entry.debugDispatchContext
 				removeBlizzYouSpecialWarningQueueEntry(queue, entry)
 				if entry.specWarn then
 					private.blizzYouConsuming = true
-					local ok = xpcall(entry.specWarn.Show, geterrorhandler(), entry.specWarn, entry.count)
+					local ok
+					if private.debugDispatchQueued then
+						ok = xpcall(private.debugDispatchQueued, geterrorhandler(), dispatchContext, entry.specWarn, entry.count)
+					else
+						ok = xpcall(entry.specWarn.Show, geterrorhandler(), entry.specWarn, entry.count)
+					end
 					private.blizzYouConsuming = false
 					if ok and entry.voiceName then
 						entry.specWarn:Play(entry.voiceName)
