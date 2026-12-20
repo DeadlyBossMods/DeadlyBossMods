@@ -2,8 +2,13 @@ if GetLocale() ~= "koKR" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.LOGS_NEEDED = "이 모듈은 아직 완성되지 않았습니다. 이 전투의 로그가 더 있으면 모듈을 개선하는 데 도움이 됩니다. 아래 안내를 따라 원하실 때 로그를 제공해 주세요: |Haddon:DBM:logsneeded|h|cff3588ff[도움 주는 방법]|r|h"
+L.LOGS_NEEDED = "이 모듈은 아직 개발중입니다. 이 전투의 로그가 더 있으면 모듈을 개선하는 데 도움이 됩니다. 이 안내대로 하면 로그를 제공해 주실 수 있습니다: |Haddon:DBM:logsneeded|h|cff3588ff[도움 주는 방법]|r|h"
 L.DEBUG_LOG_AUTO_CAPTURE = "자동 스크린샷"
+L.DEBUG_LOG_NO_LIBRARY = "디버그 로그 창에는 LibExfiltrator가 필요하며 설치되지 않았습니다."
+L.DEBUG_LOG_EXPORTED = "디버그 로그가 스크린샷 %d개로 저장됐습니다."
+L.DEBUG_LOG_EXPORT_FAILED = "디버그 로그 스크린샷 실패: %s"
+L.DEBUG_LOG_LINE_CUT = " [컷오프: 내보내기엔 너무 김]"
+L.DEBUG_LOG_HEADER = "DBM 디버그 로그: %s, %s (DBM %s, WoW %s)"
 L.DEBUG_LOG_CLEAR_ALL = "모두 지우기"
 L.DEBUG_LOG_CLEAR_PULL = "트라이 지우기"
 L.DEBUG_LOG_CLEAR_SEGMENT = "구간 지우기"
@@ -16,9 +21,12 @@ L.DEBUG_LOG_OPEN_PULL = "열 때: 최근 트라이"
 L.DEBUG_LOG_OPEN_ANY = "열 때: 최근 구간"
 L.DEBUG_LOG_LIMIT_UNLIMITED = "저장 제한 없음"
 L.DEBUG_LOG_LEVEL = "기록 필터: 레벨 %d"
-L.CONSUMABLES_SHAMAN_IMBUES = {"질풍의 무기", "불꽃혓바닥", "대지생명"}
-L.CONSUMABLES_PALADIN_IMBUES = {"축성의 의식", "서원의 의식"}
 L.AURA_FONT_RESET = "올바르지 않은 오라 텍스트 글꼴 설정이 감지되어 기본값으로 초기화합니다."
+
+-- SpellItemEnchantment.Name_lang: 5401, 5400, 6498 (wago.tools).
+L.CONSUMABLES_SHAMAN_IMBUES = {"질풍의 무기", "불꽃혓바닥", "대지생명"}
+-- SpellItemEnchantment.Name_lang: 7143, 7144 (wago.tools).
+L.CONSUMABLES_PALADIN_IMBUES = {"축성의 의식", "서원의 의식"}
 
 local dateTable = date("*t")
 if dateTable.day and dateTable.month and dateTable.day == 1 and dateTable.month == 4 then
@@ -338,8 +346,8 @@ L.SLASHCMD_HELP_CLASSIC							= {
 L.SLASHCMD_HELP2						= {
 	"사용 가능한 슬래시 명령어:",
 	"-----------------",
-	"/dbm version: 보스 모드 버전을 확인합니다 (다른 명령어: ver).",
-	version2 = "/dbm version2: 보스 모드 버전 확인하고 구버전 사용자에게 귓속말을 보냅니다 (다른 명령어: ver2).",
+	"/dbm version: 보스 모드 버전을 확인합니다. (다른 명령어: ver)",
+	version2 = "/dbm version2: 보스 모드 버전을 확인하고 구버전 사용자에게 귓속말을 보냅니다. (다른 명령어: ver2)",
 	"/range <숫자> 또는 /distance <숫자>: 거리 창을 표시합니다. /rrange 또는 /rdistance로 색상을 반전시킵니다.",
 	"/dbm arrow: " .. L.DBM .. " 화살표를 표시합니다. 자세한 내용은 '/dbm arrow help'를 참조하세요.",
 	"/dbm hud: " .. L.DBM .. " HUD를 표시합니다. 자세한 내용은 '/dbm hud'를 참조하세요.",
@@ -821,7 +829,7 @@ L.KEYSTONE_NAMES[593] = '결전' -- Thraegar's Stand
 L.MN_TIMELINE_HEADER	= "Blizzard 타임라인과 DBM 타이머 바 중에 어느 것을 사용할까요?"
 L.MN_BLIZZARD_TIMELINE	= "Blizzard 타임라인"
 L.MN_DBM_TIMELINE		= "DBM 타이머 바"
-L.MN_WARNINGS_HEADER	= "Blizzard 보스 경고와 DBM 보스 경고 중에 어느 것을 사용할까요?"
+L.MN_WARNINGS_HEADER		= "Blizzard 보스 경고와 DBM 보스 경고 중에 어느 것을 사용할까요?"
 L.MN_BLIZZARD_WARNINGS	= "Blizzard 경고"
 L.MN_DBM_WARNINGS		= "DBM 경고"
 L.MN_TEXT_TIMERS_HEADER	= "텍스트 타이머를 사용할까요?\n(DBM 바 데이터를 사용하기 때문에 바를 꺼놔도 텍스트는 표시됩니다)"
