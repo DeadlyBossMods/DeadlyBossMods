@@ -201,6 +201,7 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 				if bar then bar:Cancel() end
 				if hardcodedTimerId then
 					if textOwner then textOwner:StopTextOnly(hardcodedTimerId) else DBM:FireEvent("DBM_TimerStop", hardcodedTimerId) end
+					if private.debugDispatchTimerUpdated then private.debugDispatchTimerUpdated() end
 				end
 			elseif staleHardcodedEvent then
 				self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale cancel for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, true, true, 2)

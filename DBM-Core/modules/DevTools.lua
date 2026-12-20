@@ -41,23 +41,15 @@ do
 		local text = segment.lines[index]
 		local receipt = segment.dispatchLines[index]
 		if not receipt then return text end
-		local entry = receipt.entry
 		local status
-		if not receipt.hardcoded then
+		if not receipt.hardcoded or receipt.fallback then
 			status = "|cffff0000" .. DBM_CORE_L.DEBUG_LOG_FALLBACK .. "|r"
-			if #receipt.actions > 0 then status = status .. " (" .. table.concat(receipt.actions, "; ") .. ")" end
-		elseif #receipt.actions > 0 then
-			status = "|cff00ff00" .. DBM_CORE_L.DEBUG_LOG_HC_YES .. "|r (" .. table.concat(receipt.actions, "; ") .. ")"
+		elseif receipt.timerUpdated or #receipt.actions > 0 then
+			status = "|cff00ff00" .. DBM_CORE_L.DEBUG_LOG_HC_YES .. "|r"
 		else
 			status = "|cffffff00" .. DBM_CORE_L.DEBUG_LOG_HC_NO .. "|r"
 		end
-		if receipt.fallback and receipt.hardcoded then
-			status = status .. " |cffff0000" .. DBM_CORE_L.DEBUG_LOG_FALLBACK .. "|r"
-		elseif not receipt.hardcoded and #receipt.actions == 0 and not receipt.fallback then
-			status = status .. " (" .. DBM_CORE_L.DEBUG_LOG_NO_OUTPUT .. ")"
-		end
-		if receipt.pending > 0 then status = status .. " (" .. DBM_CORE_L.DEBUG_LOG_PENDING .. ")" end
-		if receipt.bugged or entry.bugged then status = status .. " (bugged)" end
+		if receipt.bugged or receipt.entry.bugged then status = status .. " (bugged)" end
 		if receipt.state == 3 then status = status .. " (canceled)" end
 		return sformat("%s [%s]", text, status)
 	end
@@ -450,6 +442,13 @@ do
 				end
 			end
 
+			function private.debugDispatchTimerUpdated()
+				if context and valid(context.entry) and context.mod == DBM then
+					context.delivery.timerUpdated = true
+					markDirty(context.entry)
+				end
+			end
+
 			function private.debugDispatchRecovery(eventInfo, remaining)
 				local source = context and context.delivery
 				if not activeSegment then
@@ -490,6 +489,16 @@ do
 			function private.debugDispatchOutput(event, ...)
 				if not context or not valid(context.entry) then return end
 				local delivery = context.delivery
+				if event == "DBM_TimerPause" or event == "DBM_TimerResume" then
+					local timerID = ...
+					if context.mod == DBM and delivery and delivery.kind == "state"
+						and ((event == "DBM_TimerPause" and delivery.state == 1) or (event == "DBM_TimerResume" and delivery.state == 0))
+						and not DBM:issecretvalue(timerID) and private.hardCodedTimerEvents
+						and private.hardCodedTimerEvents[timerID] == context.entry.eventID then
+						private.debugDispatchTimerUpdated()
+					end
+					return
+				end
 				local spellID, modID
 				if event == "DBM_TimerBegin" then
 					local timerID, _, _, _, _, spell, _, mod = ...
@@ -556,6 +565,7 @@ do
 			private.debugDispatchHandler = nil
 			private.debugDispatchLog = nil
 			private.debugDispatchFallback = nil
+			private.debugDispatchTimerUpdated = nil
 			private.debugDispatchRecovery = nil
 			private.debugSelectTimeline = nil
 			private.debugDispatchOutput = nil
