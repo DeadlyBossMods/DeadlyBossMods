@@ -94,6 +94,7 @@ L.COMBAT_ENDED					= "Combat face à %s terminé après %s." -- No health (post 
 L.COMBAT_ENDED_AT_LONG			= "Combat face à %s (%s) terminé après %s. Vous cumulez un total de %d |4défaite:défaites; dans cette difficulté." -- Health included
 L.COMBAT_ENDED_LONG				= "Combat face à %s terminé après %s. Vous cumulez un total de %d |4défaite:défaites; dans cette difficulté." -- No health (post midnight)
 L.GUILD_COMBAT_ENDED_AT			= "Le groupe de guilde de %s terminé sur %s (%s) après %s."
+L.GUILD_COMBAT_ENDED			= "Le groupe de guilde de %s terminé sur %s après %s."
 L.SCENARIO_ENDED_AT				= "%s terminé après %s."
 L.SCENARIO_ENDED_AT_LONG		= "%s terminé après %s. Vous avez un total de %d |4défaite:défaites; dans cette difficulté."
 L.COMBAT_STATE_RECOVERED		= "%s a été engagé il y a %s, récupération des délais..."

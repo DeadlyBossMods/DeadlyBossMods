@@ -89,6 +89,7 @@ L.SCENARIO_COMPLETE_NR		= "%s abgeschlossen nach %s! Das ist ein neuer Rekord! (
 L.COMBAT_ENDED_AT			= "Kampf gegen %s (%s) hat nach %s aufgehört."
 L.COMBAT_ENDED_AT_LONG		= "Kampf gegen %s (%s) hat nach %s aufgehört. Das war deine %d. Niederlage auf diesem Schwierigkeitsgrad."
 L.GUILD_COMBAT_ENDED_AT		= "Die Gildengruppe von %s erlitt bei %s (%s) nach %s eine Niederlage."
+L.GUILD_COMBAT_ENDED		= "Die Gildengruppe von %s erlitt bei %s nach %s eine Niederlage."
 L.SCENARIO_ENDED_AT			= "%s abgebrochen nach %s."
 L.SCENARIO_ENDED_AT_LONG	= "%s abgebrochen nach %s. Das war dein %d. Abbruch auf diesem Schwierigkeitsgrad."
 L.COMBAT_STATE_RECOVERED	= "Kampf gegen %s hat vor %s begonnen, Neukalibrierung der Timer erfolgt..."

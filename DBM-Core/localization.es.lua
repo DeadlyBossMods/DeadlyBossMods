@@ -94,6 +94,7 @@ L.COMBAT_ENDED					= "El encuentro de %s ha terminado en %s." --No health (post 
 L.COMBAT_ENDED_AT_LONG			= "El encuentro de %s (%s) ha terminado en %s. Tienes %d |4derrota:derrotas; en total en esta dificultad." --Health Included
 L.COMBAT_ENDED_LONG    			= "El encuentro de %s ha terminado en %s. Tienes %d |4derrota:derrotas; en total en esta dificultad." --No health (post midnight)
 L.GUILD_COMBAT_ENDED_AT			= "El grupo de hermandad de %s ha sido derrotado en el encuentro de %s (%s) en %s."
+L.GUILD_COMBAT_ENDED			= "El grupo de hermandad de %s ha sido derrotado en el encuentro de %s en %s."
 L.SCENARIO_ENDED_AT				= "%s ha terminado en %s."
 L.SCENARIO_ENDED_AT_LONG		= "%s ha terminado en %s. Lo has intentado %d |4vez:veces; sin éxito en esta dificultad."
 L.COMBAT_STATE_RECOVERED		= "El encuentro de %s inició hace %s. Recalibrando temporizadores..."
