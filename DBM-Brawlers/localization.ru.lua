@@ -12,20 +12,20 @@ L:SetGeneralLocalization({
 })
 
 L:SetWarningLocalization({
-	warnQueuePosition2	= "Ваша позиция в очереди: %d",
-	specWarnYourNext	= "Вы следующие!",
+	warnQueuePosition2	= "Позиция в очереди: %d",
+	specWarnYourNext	= "Вы следующий!",
 	specWarnYourTurn	= "Ваш выход!",
 	specWarnRumble		= "Разборка!"
 })
 
 L:SetOptionLocalization({
-	warnQueuePosition2	= "Показывать Вашу текущую позицию в очереди",
-	specWarnYourNext	= "Показывать спецпредупреждение, когда подходит Ваша очередь сражаться",
-	specWarnYourTurn	= "Показывать спецпредупреждение о начале Вашего боя",
-	specWarnRumble		= "Показывать спецпредупреждение, когда кто-то начинает разборку",
-	SpectatorMode		= "Отображать предупреждения/таймеры во время просмотра боев<br/>Персональные 'спецпредупреждения' зрителям не отображаются",
-	SpeakOutQueue		= "Объявлять голосом Вашу текущую позицию в очереди",
-	NormalizeVolume2	= "Автоматически нормализовать громкость звукового канала DIALOG в соответствии с громкостью звукового канала SFX в зоне Бойцовской гильдии, чтобы крики были не такими громкими."
+	warnQueuePosition2	= "Предупреждение о Вашей позиции в очереди",
+	specWarnYourNext	= "Спецпредупреждение, когда Вы следующий в очереди",
+	specWarnYourTurn	= "Спецпредупреждение о начале Вашего боя",
+	specWarnRumble		= "Спецпредупреждение о начале разборки",
+	SpectatorMode		= "Предупреждения/таймеры в режиме зрителя<br/>(личные спецпредупреждения зрителям не показываются)",
+	SpeakOutQueue		= "Голосовое объявление позиции в очереди",
+	NormalizeVolume2	= "Выравнивать громкость канала DIALOG по каналу SFX в Бойцовской гильдии<br/>(чтобы крики не были слишком громкими)"
 })
 
 L:SetMiscLocalization({
@@ -82,7 +82,7 @@ L:SetGeneralLocalization({
 })
 
 L:SetOptionLocalization({
-	SetIconOnBlat	= "Устанавливать метку (череп) на настоящего Блэт"
+	SetIconOnBlat	= "Метка (череп) на настоящего Блэта"
 })
 
 L:SetMiscLocalization({
@@ -141,7 +141,7 @@ L:SetGeneralLocalization({
 L= DBM:GetModLocalization("BrawlRank8")
 
 L:SetGeneralLocalization({
-	name = "Brawlers: Rank 8"
+	name = "Бойцовская гильдия: 8 ранг"
 })
 
 ------------
@@ -150,7 +150,7 @@ L:SetGeneralLocalization({
 L= DBM:GetModLocalization("BrawlRank9")
 
 L:SetGeneralLocalization({
-	name = "Brawlers: Rank 9"
+	name = "Бойцовская гильдия: 9 ранг"
 })
 --]]
 
@@ -173,7 +173,7 @@ L:SetGeneralLocalization({
 })
 
 L:SetOptionLocalization({
-	SpeakOutStrikes		= "Отсчитывать количество атак $spell:141190"
+	SpeakOutStrikes		= "Голосовой отсчёт атак $spell:141190"
 })
 
 -------------
@@ -190,8 +190,8 @@ L:SetWarningLocalization({
 })
 
 L:SetOptionLocalization({
-	ArrowOnBoxing	= "Показывать стрелку DBM во время $spell:140868, $spell:140862 и $spell:140886",
-	specWarnRPS		= "Показывать спецпредупреждение, что использовать для $spell:141206"
+	ArrowOnBoxing	= "Стрелка DBM во время $spell:140868, $spell:140862 и $spell:140886",
+	specWarnRPS		= "Спецпредупреждение, что использовать при $spell:141206"
 })
 
 L:SetMiscLocalization({
