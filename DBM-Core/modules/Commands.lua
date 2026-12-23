@@ -262,6 +262,19 @@ SlashCmdList["DEADLYBOSSMODS"] = function(msg)
 	elseif cmd:sub(1, 10) == "debugsound" then
 		DBM.Options.DebugSound = not DBM.Options.DebugSound
 		DBM:AddMsg("Debug Sound is " .. (DBM.Options.DebugSound and "ON" or "OFF"))
+	elseif cmd:match("^debug%s+keepvartimers") then
+		local value = cmd:match("^debug%s+keepvartimers%s*(.-)%s*$")
+		if value == "true" then
+			DBM.Options.DebugKeepVarianceTimers = true
+		elseif value == "false" then
+			DBM.Options.DebugKeepVarianceTimers = false
+		elseif value == "" then
+			DBM.Options.DebugKeepVarianceTimers = not DBM.Options.DebugKeepVarianceTimers
+		else
+			DBM:AddMsg("Usage: /dbm debug keepvartimers [true|false]")
+			return
+		end
+		DBM:AddMsg("Keeping expired variance timers at debug level 3 is " .. (DBM.Options.DebugKeepVarianceTimers and "ON" or "OFF"))
 	elseif cmd:sub(1, 4) == "dlog" or cmd:sub(1, 8) == "debuglog" then
 		if not DBM.Options.DebugMode then
 			DBM:AddMsg("Debug Log requires Debug Mode. Use '/dbm debug' to enable it first.")

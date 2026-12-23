@@ -464,6 +464,7 @@ DBM.DefaultOptions = {
 	DebugLevel = 1,
 	LogFilterLevel2 = private.isForever and 3 or 1,
 	DebugSound = true,
+	DebugKeepVarianceTimers = true,
 	AutoSetRole = playerClass ~= "DRUID",
 	RoleSpecAlert = true,
 	CheckGear = true,
