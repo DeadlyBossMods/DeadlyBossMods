@@ -198,7 +198,38 @@ DBT.DefaultOptions = {
 ---@field minTimer number|nil
 ---@field varianceDuration number
 ---@field hasVariance boolean
+---@field lastTimerBucket number?
+---@field lastTimerCooldown boolean?
+---@field lastBarValue number?
+---@field lastSparkX number?
+---@field sparkHidden boolean?
+---@field lastR number?
+---@field lastG number?
+---@field lastB number?
 local barPrototype = {}
+
+---@class DBTBarBorders
+---@field top Texture
+---@field bottom Texture
+---@field left Texture
+---@field right Texture
+
+---@class DBTBarWidgets
+---@field bar StatusBar
+---@field background Texture
+---@field spark Texture
+---@field timer FontString
+---@field name FontString
+---@field icon1 Texture
+---@field icon2 Texture
+---@field secureJIcons Texture[]
+---@field insecureJIcons Texture[]
+---@field varianceTex Texture
+---@field varianceTexBorder Texture
+---@field borders DBTBarBorders?
+
+---@type table<Frame, DBTBarWidgets>
+local frameWidgets = {}
 local unusedBarObjects = {}
 -- A FontString that has displayed protected timeline text remains protected.
 -- Never reuse that frame for a normal/hardcoded bar.
@@ -214,7 +245,7 @@ local function acquireUnusedBar(isSecret)
 		if not bar then return end
 		unusedPool[bar] = nil
 		if isSecret then return bar end
-		local label = _G[bar.frame:GetName() .. "BarName"]
+		local label = frameWidgets[bar.frame].name
 		if label and DBM:issecretvalue(label:GetText()) then
 			unusedSecretBarObjects[bar] = bar
 		else
@@ -511,9 +542,11 @@ do
 		icon2:SetPoint("LEFT", bar, "RIGHT")
 		icon2:SetSize(20, 20)
 		--Secure Journal Icons used by blizzard secret api
+		---@type Texture[]
 		frame.SecureJIcons = {}
 		createJournalIcons(bar, frame.SecureJIcons, "SJIcons", icon1)
 		--Insecure Journal icons used by custom DBM timers
+		---@type Texture[]
 		frame.InsecureJicons = {}
 		createJournalIcons(bar, frame.InsecureJicons, "IJIcons", icon1)
 		local varianceTex = bar:CreateTexture("$parentVariance", "OVERLAY")
@@ -531,6 +564,19 @@ do
 		varianceTexBorder:SetPoint("BOTTOMLEFT", varianceTex, "BOTTOMLEFT", -1, 0)
 		varianceTexBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
 		varianceTexBorder:SetWidth(1)
+		frameWidgets[frame] = {
+			bar = bar,
+			background = background,
+			spark = spark,
+			timer = timer,
+			name = name,
+			icon1 = icon1,
+			icon2 = icon2,
+			secureJIcons = frame.SecureJIcons,
+			insecureJIcons = frame.InsecureJicons,
+			varianceTex = varianceTex,
+			varianceTexBorder = varianceTexBorder,
+		}
 		fCounter = fCounter + 1
 
 		frame:EnableMouse(not self.Options.ClickThrough or self.movable)
@@ -958,7 +1004,10 @@ do
 	local function dummyCancel(self)
 		self.timer = self.totalTime
 		self:Update(0)
-		_G[self.frame:GetName() .. "BarSpark"]:SetAlpha(1)
+		if DBT.Options.Spark then
+			frameWidgets[self.frame].spark:SetAlpha(1)
+			self.sparkHidden = nil
+		end
 	end
 
 	function DBT:CreateDummyBar(colorType, inlineIcon, text)
@@ -1224,11 +1273,12 @@ function barPrototype:SetText(text, inlineIcon, isSecret)
 	if DBT.Options.JournalIcons == 0 then
 		inlineIcon = nil
 	end
+	local name = frameWidgets[self.frame].name
 	if isSecret then--We can't touch the text in ANY way
-		_G[self.frame:GetName().."BarName"]:SetText(text)
+		name:SetText(text)
 	else
 		-- Force change color type 7 to custom inlineIcon
-		_G[self.frame:GetName().."BarName"]:SetText(((self.colorType and self.colorType >= 7 and DBT.Options.Bar7CustomInline) and DBM_COMMON_L.IMPORTANT_ICON or inlineIcon or "") .. text)
+		name:SetText(((self.colorType and self.colorType >= 7 and DBT.Options.Bar7CustomInline) and DBM_COMMON_L.IMPORTANT_ICON or inlineIcon or "") .. text)
 	end
 end
 
@@ -1251,15 +1301,15 @@ do
 	end
 
 	function barPrototype:SetIcon(icon, eventID, customJournalIcon)
-		local frame_name = self.frame:GetName()
-		_G[frame_name.."BarIcon1"]:SetTexture(icon)
-		_G[frame_name.."BarIcon2"]:SetTexture(icon)
+		local widgets = frameWidgets[self.frame]
+		widgets.icon1:SetTexture(icon)
+		widgets.icon2:SetTexture(icon)
 		--Sanitize previous icons
-		clearTexturesIfNeeded(_G[frame_name].SecureJIcons)
-		clearTexturesIfNeeded(_G[frame_name].InsecureJicons)
+		clearTexturesIfNeeded(widgets.secureJIcons)
+		clearTexturesIfNeeded(widgets.insecureJIcons)
 		if eventID then
 			---@diagnostic disable-next-line: param-type-mismatch
-			C_EncounterTimeline.SetEventIconTextures(eventID, 1023, _G[frame_name].SecureJIcons)
+			C_EncounterTimeline.SetEventIconTextures(eventID, 1023, widgets.secureJIcons)
         elseif customJournalIcon then
             local _tmpIcons = {}
 
@@ -1274,7 +1324,7 @@ do
             end
 
 			--C_EncounterTimeline.SetEventIconTextures won't touch insecure/tainted frame, which is why custom icons use different frames
-            for count, iconFrame in ipairs(_G[frame_name].InsecureJicons) do
+            for count, iconFrame in ipairs(widgets.insecureJIcons) do
                 local _icon = _tmpIcons[count]
                 if _icon then
                     iconFrame:SetTexture(_icon[1])
@@ -1298,21 +1348,22 @@ function barPrototype:SetColor(color, isSecret)
 		}
 	end
 	self.color = color
-	local frame_name = self.frame:GetName()
-	_G[frame_name .. "Bar"]:GetStatusBarTexture():SetVertexColor(color.r, color.g, color.b)
-	_G[frame_name .. "BarSpark"]:SetVertexColor(color.r, color.g, color.b)
+	self.lastR = nil
+	local widgets = frameWidgets[self.frame]
+	widgets.bar:GetStatusBarTexture():SetVertexColor(color.r, color.g, color.b)
+	widgets.spark:SetVertexColor(color.r, color.g, color.b)
 end
 
 function barPrototype:SetVariance()
-	local frame_name = self.frame:GetName()
-	local varianceTex = _G[frame_name.."BarVariance"]
-	local varianceTexBorder = _G[frame_name.."BarVarianceBorder"]
+	local widgets = frameWidgets[self.frame]
+	local varianceTex = widgets.varianceTex
+	local varianceTexBorder = widgets.varianceTexBorder
 	if DBT.Options.VarianceEnabled3 and self.hasVariance then
 		local varianceWidth = self.frame:GetWidth() * (self.varianceDuration / self.totalTime)
 		varianceTex:SetWidth(varianceWidth)
 
 		-- change SetPoints based on fillUpBars
-		local bar = _G[frame_name.."Bar"]
+		local bar = widgets.bar
 		varianceTex:ClearAllPoints()
 		varianceTexBorder:ClearAllPoints()
 		local isEnlarged = self.enlarged and not self.paused
@@ -1384,22 +1435,54 @@ function DBT:GetColorForType(colorType, endColor)
 	end
 end
 
-local function stringFromTimer(t)
-	if t <= DBT.Options.TDecimal then
+local floor, ceil, abs, fmod = math.floor, math.ceil, math.abs, math.fmod
+
+---@param t number
+---@param tDecimal number
+---@return string
+local function stringFromTimer(t, tDecimal)
+	if t <= tDecimal then
 		return ("%.1f"):format(t)
 	elseif t <= 60 then
 		return ("%d"):format(t)
 	else
-		return ("%d:%0.2d"):format(t / 60, math.fmod(t, 60))
+		return ("%d:%0.2d"):format(t / 60, fmod(t, 60))
+	end
+end
+
+---@param t number
+---@param tDecimal number
+---@return number?
+local function getTimerBucket(t, tDecimal)
+	if t <= tDecimal then
+		local scaled = t * 10
+		local f = floor(scaled)
+		local frac = scaled - f
+		if abs(frac - 0.5) <= 1e-9 then
+			return nil
+		end
+		local n = frac > 0.5 and (f + 1) or f
+		if n == 0 and t < 0 then
+			return -0.5
+		end
+		return n * 4 + 1
+	elseif t <= 60 then
+		local n = t >= 0 and floor(t) or ceil(t)
+		if n == 0 and t < 0 then
+			return -0.25
+		end
+		return n * 4 + 2
+	else
+		return floor(t) * 4 + 3
 	end
 end
 
 function barPrototype:Update(elapsed)
 	local frame = self.frame
-	local frame_name = frame:GetName()
-	local bar = _G[frame_name .. "Bar"]
-	local spark = _G[frame_name .. "BarSpark"]
-	local timer = _G[frame_name .. "BarTimer"]
+	local widgets = frameWidgets[frame]
+	local bar = widgets.bar
+	local spark = widgets.spark
+	local timer = widgets.timer
 	local paused = self.paused
 	self.timer = self.timer - (paused and 0 or elapsed)
 	local timerValue = self.timer
@@ -1423,67 +1506,78 @@ function barPrototype:Update(elapsed)
 --	local varianceBehaviorZeroMax = VarianceEnabled3 self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMaxTimer"
 	local varianceBehaviorNeg = VarianceEnabled3 and self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMinTimerAndNeg"
 	local timerCorrectedNegative = varianceBehaviorNeg and timerLowestValueFromVariance or timerValue
-	local r, g, b
-	local updateNeeded, sortingNeeded = false, false
-	if barOptions.DynamicColor and (not self.color or self.color.endColor) then
-		local keys = colorKeys[colorCount]
-		local startR, startG, startB, endR, endG, endB
-		if self.color then
-			startR, startG, startB = DBT:GetColorForType(self.color)
-			endR, endG, endB = DBT:GetColorForType(self.color, true)
-		else
-			startR, startG, startB = barOptions[keys.startR], barOptions[keys.startG], barOptions[keys.startB]
-			endR, endG, endB = barOptions[keys.endR], barOptions[keys.endG], barOptions[keys.endB]
-		end
-		if barOptions.NoBarFade then
-			r = isEnlarged and endR or startR
-			g = isEnlarged and endG or startG
-			b = isEnlarged and endB or startB
-		else
-			local progress = 1 - timerValue/totaltimeValue
-			r = startR + (endR - startR) * progress
-			g = startG + (endG - startG) * progress
-			b = startB + (endB - startB) * progress
-		end
-		if not enlargeEnabled and timerValue > enlargeTime then
-			r, g, b = barOptions.DesaturateValue * r, barOptions.DesaturateValue * g, barOptions.DesaturateValue * b
-		end
-		bar:SetStatusBarColor(r, g, b)
-		if sparkEnabled then
-			spark:SetVertexColor(r, g, b)
-		end
-	elseif self.color then
-		r = self.color.r
-		g = self.color.g
-		b = self.color.b
-	end
 	if timerValue <= 0 and not (barOptions.KeepBars and self.keep) and not (varianceBehaviorNeg and self.varianceDuration and (timerValue < -self.varianceDuration)) then
 		return self:Cancel()
-	else
-		if not isHidden then
-			if fillUpBars then
-				if currentStyle == "NoAnim" and timerValue <= enlargeTime and not enlargeHack and not self.varianceDuration then
-					-- Simple/NoAnim Bar mimics BW in creating a new bar on large bar anchor instead of just moving the small bar
-					bar:SetValue(1 - timerValue/(totaltimeValue < enlargeTime and totaltimeValue or enlargeTime))
-				else
-					bar:SetValue(1 - timerValue/totaltimeValue)
-				end
+	end
+	local r, g, b
+	local updateNeeded, sortingNeeded = false, false
+	if not isHidden then
+		if barOptions.DynamicColor and (not self.color or self.color.endColor) then
+			local keys = colorKeys[colorCount]
+			local startR, startG, startB, endR, endG, endB
+			if self.color then
+				startR, startG, startB = DBT:GetColorForType(self.color)
+				endR, endG, endB = DBT:GetColorForType(self.color, true)
 			else
-				if currentStyle == "NoAnim" and timerValue <= enlargeTime and not enlargeHack and not self.varianceDuration then
-					-- Simple/NoAnim Bar mimics BW in creating a new bar on large bar anchor instead of just moving the small bar
-					bar:SetValue(timerValue/(totaltimeValue < enlargeTime and totaltimeValue or enlargeTime))
-				else
-					bar:SetValue(timerValue/totaltimeValue)
-				end
+				startR, startG, startB = barOptions[keys.startR], barOptions[keys.startG], barOptions[keys.startB]
+				endR, endG, endB = barOptions[keys.endR], barOptions[keys.endG], barOptions[keys.endB]
 			end
-			local timerText = self.isCooldown and "~" .. stringFromTimer(timerCorrectedNegative) or stringFromTimer(timerCorrectedNegative)
+			if barOptions.NoBarFade then
+				r = isEnlarged and endR or startR
+				g = isEnlarged and endG or startG
+				b = isEnlarged and endB or startB
+			else
+				local progress = 1 - timerValue/totaltimeValue
+				r = startR + (endR - startR) * progress
+				g = startG + (endG - startG) * progress
+				b = startB + (endB - startB) * progress
+			end
+			if not enlargeEnabled and timerValue > enlargeTime then
+				r, g, b = barOptions.DesaturateValue * r, barOptions.DesaturateValue * g, barOptions.DesaturateValue * b
+			end
+			if r ~= self.lastR or g ~= self.lastG or b ~= self.lastB then
+				bar:SetStatusBarColor(r, g, b)
+				if sparkEnabled then
+					spark:SetVertexColor(r, g, b)
+				end
+				self.lastR, self.lastG, self.lastB = r, g, b
+			end
+		elseif self.color then
+			r = self.color.r
+			g = self.color.g
+			b = self.color.b
+		end
+		local barValue
+		if currentStyle == "NoAnim" and timerValue <= enlargeTime and not enlargeHack and not self.varianceDuration then
+			-- Simple/NoAnim Bar mimics BW in creating a new bar on large bar anchor instead of just moving the small bar
+			barValue = timerValue / (totaltimeValue < enlargeTime and totaltimeValue or enlargeTime)
+		else
+			barValue = timerValue / totaltimeValue
+		end
+		if fillUpBars then
+			barValue = 1 - barValue
+		end
+		if barValue < 0 then
+			barValue = 0
+		elseif barValue > 1 then
+			barValue = 1
+		end
+		if barValue ~= self.lastBarValue then
+			bar:SetValue(barValue)
+			self.lastBarValue = barValue
+		end
+		local isCooldown = self.isCooldown and true or false
+		local tDecimal = barOptions.TDecimal
+		local timerBucket = getTimerBucket(timerCorrectedNegative, tDecimal)
+		if not timerBucket or timerBucket ~= self.lastTimerBucket or isCooldown ~= self.lastTimerCooldown then
+			local timerText = isCooldown and ("~" .. stringFromTimer(timerCorrectedNegative, tDecimal)) or stringFromTimer(timerCorrectedNegative, tDecimal)
+			self.lastTimerBucket = timerBucket
+			self.lastTimerCooldown = isCooldown
 			if timerText ~= self.lastTimerText then
 				timer:SetText(timerText)
 				self.lastTimerText = timerText
 			end
 		end
-	end
-	if not isHidden then
 		if isFadingIn and isFadingIn < 0.5 and currentStyle ~= "NoAnim" then
 			self.fadingIn = isFadingIn + elapsed
 			if (isEnlarged and barOptions.HugeAlpha == 1) or barOptions.Alpha == 1 then -- Only fade in if alpha is 1, otherwise we already have a faded bar
@@ -1504,15 +1598,27 @@ function barPrototype:Update(elapsed)
 			end
 		end
 		if sparkEnabled then
-			spark:ClearAllPoints()
-			local sparkHeight = barOptions[isEnlarged and "HugeHeight" or "Height"] * 3
+			if self.sparkHidden then
+				spark:SetAlpha(1)
+				if r and g and b then
+					spark:SetVertexColor(r, g, b)
+				end
+				self.sparkHidden = nil
+				self.lastSparkX = nil
+			end
+			local sparkHeight = (isEnlarged and barOptions.HugeHeight or barOptions.Height) * 3
 			if sparkHeight ~= self.sparkHeight then
 				spark:SetSize(12, sparkHeight)
 				self.sparkHeight = sparkHeight
 			end
-			spark:SetPoint("CENTER", bar, "LEFT", bar:GetValue() * bar:GetWidth(), -1)
-		else
+			local sparkX = barValue * bar:GetWidth()
+			if sparkX ~= self.lastSparkX then
+				spark:SetPoint("CENTER", bar, "LEFT", sparkX, -1)
+				self.lastSparkX = sparkX
+			end
+		elseif not self.sparkHidden then
 			spark:SetAlpha(0)
+			self.sparkHidden = true
 		end
 		if self.flashing then
 			local ftime = self.ftimer % 1.25
@@ -1618,30 +1724,32 @@ function barPrototype:Cancel()
 	self:RemoveFromList()
 	DBT.bars[self] = nil
 	barIDIndex[self.id] = nil
-	local label = _G[self.frame:GetName() .. "BarName"]
+	local label = frameWidgets[self.frame].name
 	local hasSecretText = self.isSecret or label and DBM:issecretvalue(label:GetText())
 	local unusedPool = hasSecretText and unusedSecretBarObjects or unusedBarObjects
 	unusedPool[self] = self
 	self.dead = true
 	self.paused = nil
+	self.lastTimerBucket = nil
+	self.lastBarValue = nil
+	self.lastSparkX = nil
+	self.lastR = nil
 	DBT.numBars = DBT.numBars - 1
 	DBT:UpdateBars(true)
 end
 
 function barPrototype:ApplyStyle(deferUpdate)
 	local frame = self.frame
-	local frame_name = frame:GetName()
+	local widgets = frameWidgets[frame]
 	local isSecret = self.isSecret
-	local bar = _G[frame_name.."Bar"]
-	local spark = _G[frame_name.."BarSpark"]
-	local icon1 = _G[frame_name.."BarIcon1"]
-	local icon2 = _G[frame_name.."BarIcon2"]
-	local jIcons = isSecret and _G[frame_name.."BarSJIcons"] or _G[frame_name.."BarIJIcons"]
-	local jIcons2 = isSecret and _G[frame_name.."BarSJIcons2"] or _G[frame_name.."BarIJIcons2"]
-	local jIcons3 = isSecret and _G[frame_name.."BarSJIcons3"] or _G[frame_name.."BarIJIcons3"]
-	local jIcons4 = isSecret and _G[frame_name.."BarSJIcons4"] or _G[frame_name.."BarIJIcons4"]
-	local name = _G[frame_name.."BarName"]
-	local timer = _G[frame_name.."BarTimer"]
+	local bar = widgets.bar
+	local spark = widgets.spark
+	local icon1 = widgets.icon1
+	local icon2 = widgets.icon2
+	local jIconsTable = isSecret and widgets.secureJIcons or widgets.insecureJIcons
+	local jIcons, jIcons2, jIcons3, jIcons4 = jIconsTable[1], jIconsTable[2], jIconsTable[3], jIconsTable[4]
+	local name = widgets.name
+	local timer = widgets.timer
 	local barOptions = DBT.Options
 	local sparkEnabled = barOptions.Spark
 	local enlarged = self.enlarged
@@ -1759,7 +1867,7 @@ function barPrototype:ApplyStyle(deferUpdate)
 		end
 	end
 	-- Apply background color and opacity
-	local background = _G[frame_name.."BarBackground"]
+	local background = widgets.background
 	if background then
 		if enlarged then
 			background:SetColorTexture(barOptions.HugeBackgroundColorR, barOptions.HugeBackgroundColorG, barOptions.HugeBackgroundColorB, barOptions.HugeBackgroundAlpha)
@@ -1774,13 +1882,13 @@ function barPrototype:ApplyStyle(deferUpdate)
 	else
 		borderEnabled = barOptions.BorderEnabled
 	end
-	local borderTop = _G[frame_name.."BarBorderTop"]
+	local borders = widgets.borders
 	if borderEnabled then
-		if not borderTop then
+		if not borders then
 			-- Lazily create border textures the first time they are needed
 			-- Use ARTWORK layer with sublevel 1 so borders render above the bar fill (which uses ARTWORK sublevel 0)
 			-- but not on OVERLAY so they don't leak through tooltips/overlay frames
-			borderTop = bar:CreateTexture("$parentBorderTop", "ARTWORK", nil, 1)
+			local borderTop = bar:CreateTexture("$parentBorderTop", "ARTWORK", nil, 1)
 			borderTop:SetTexture("Interface\\Buttons\\WHITE8X8")
 			borderTop:SetPoint("TOPLEFT", bar, "TOPLEFT")
 			borderTop:SetPoint("TOPRIGHT", bar, "TOPRIGHT")
@@ -1796,10 +1904,15 @@ function barPrototype:ApplyStyle(deferUpdate)
 			borderRight:SetTexture("Interface\\Buttons\\WHITE8X8")
 			borderRight:SetPoint("TOPRIGHT", bar, "TOPRIGHT")
 			borderRight:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT")
+			borders = {
+				top = borderTop,
+				bottom = borderBottom,
+				left = borderLeft,
+				right = borderRight,
+			}
+			widgets.borders = borders
 		end
-		local borderBottom = _G[frame_name.."BarBorderBottom"]
-		local borderLeft = _G[frame_name.."BarBorderLeft"]
-		local borderRight = _G[frame_name.."BarBorderRight"]
+		local borderTop, borderBottom, borderLeft, borderRight = borders.top, borders.bottom, borders.left, borders.right
 		local borderSize = enlarged and (barOptions.HugeBorderSize or 1) or (barOptions.BorderSize or 1)
 		local borderColorR = enlarged and barOptions.HugeBorderColorR or barOptions.BorderColorR
 		local borderColorG = enlarged and barOptions.HugeBorderColorG or barOptions.BorderColorG
@@ -1817,19 +1930,24 @@ function barPrototype:ApplyStyle(deferUpdate)
 		borderBottom:Show()
 		borderLeft:Show()
 		borderRight:Show()
-	elseif borderTop then
-		local borderBottom = _G[frame_name.."BarBorderBottom"]
-		local borderLeft = _G[frame_name.."BarBorderLeft"]
-		local borderRight = _G[frame_name.."BarBorderRight"]
-		borderTop:Hide()
-		borderBottom:Hide()
-		borderLeft:Hide()
-		borderRight:Hide()
+	elseif borders then
+		borders.top:Hide()
+		borders.bottom:Hide()
+		borders.left:Hide()
+		borders.right:Hide()
 	end
 	self:SetVariance()
 	self.frame:Show()
+	self.lastBarValue = nil
+	self.lastSparkX = nil
+	self.lastR = nil
 	if sparkEnabled then
 		spark:SetAlpha(1)
+		spark:ClearAllPoints()
+		self.sparkHidden = nil
+	else
+		spark:SetAlpha(0)
+		self.sparkHidden = true
 	end
 	--Why, after setting all colors above, are we then grabbing them, and setting them another time?
 	--This is likley gonna taint when blizzard fixes bug that allows to Get secret colors. Commenting for now
@@ -1881,7 +1999,7 @@ do
 	---@return string?
 	function barPrototype:GetAnnounceText()
 		if self.isSecret or not self.frame then return end
-		local text = _G[self.frame:GetName().."BarName"]:GetText()
+		local text = frameWidgets[self.frame].name:GetText()
 		local color = self.color
 		if DBM:hasanysecretvalues(text, self.timer, color) then return end
 		if color and (not canaccesstable(color) or DBM:hasanysecretvalues(color.r, color.g, color.b)) then return end
@@ -1984,7 +2102,7 @@ function barPrototype:AnimateEnlarge(elapsed)
 		self.frame:SetPoint(self.movePoint, self.moveAnchor, self.movePoint, newX, newY)
 		self.frame:SetScale(newScale)
 		self.frame:SetSize(newWidth, newHeight)
-		_G[self.frame:GetName().."Bar"]:SetWidth(newWidth)
+		frameWidgets[self.frame].bar:SetWidth(newWidth)
 	else
 		self.moving = nil
 		self.enlarged = true
