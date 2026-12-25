@@ -1,6 +1,7 @@
 -- Diablohu(diablohudream@gmail.com)
 -- yleaf(yaroot@gmail.com)
 ----Mini Dragon <流浪者酒馆-Brilla@金色平原(The Golden Plains-CN)> projecteurs@gmail.NOSPAM.com 20260411
+-- 泰坦重铸时光服-时光2-法师-旺仔芒果/椰奶冻-2026.11.13--
 
 if GetLocale() ~= "zhCN" then return end
 if not DBM_COMMON_L then DBM_COMMON_L = {} end
@@ -77,7 +78,7 @@ CL.ADDCOUNT							= "小怪 %s"
 CL.BIG_ADD							= "大怪"
 CL.BIG_ADDS							= "大怪"
 CL.BIG_CIRCLE						= "大圈"
-CL.BOSS								= "Boss"
+CL.BOSS								= "首领"
 CL.ENEMIES							= "敌人"
 CL.FEAR							    = "恐惧"
 CL.BREAK_LOS						= "视线遮挡物"
@@ -86,7 +87,7 @@ CL.BOSSTOGETHER						= "拉近Boss"
 CL.BOSSAPART						= "拉开Boss"
 CL.MINDCONTROL						= "心控"
 CL.TANKCOMBO						= "坦克连击"
-CL.TANKDEBUFF						= "坦克Debuff"
+CL.TANKDEBUFF						= "坦克减益"
 CL.TARGETSWAP						= "目标交换"
 CL.TANKBUSTER						= "坦克杀手"
 CL.AOEDAMAGE						= "AOE伤害"
@@ -101,8 +102,8 @@ CL.DODGES							= "躲闪"
 CL.DPSSWAP							= "DPS交换"
 CL.POOL								= "池子"
 CL.POOLS							= "池子"
-CL.DEBUFF							= "Debuff"
-CL.DEBUFFS							= "Debuffs"
+CL.DEBUFF							= "减益"
+CL.DEBUFFS							= "减益"
 CL.DISPELS 							= "驱散"
 CL.PUSHBACK							= "推回"
 CL.FRONTAL							= "正面"
