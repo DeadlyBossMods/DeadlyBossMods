@@ -11,425 +11,703 @@ local DBM = private:GetPrototype("DBM")
 
 local appendToDebugLog, showDebugLog, hideDebugLog
 local debugLogFightStartTime
+local startDispatchRecognition, stopDispatchRecognition
 
 function module:OnModuleLoad()
 	self:OnDebugToggle()
 end
 
-local mfloor, mmax = math.floor, math.max
+local mfloor = math.floor
 local sformat = string.format
 
 do
-	local debugLogFrame, debugLogViewport, clearButton, binaryFontButton, binaryFontHeader
-	local appliedBinaryFont, appliedBinaryScale
-	local debugLogLineFrames = {
-		human = {},
-		binary = {},
-	}
-	local debugLogEntries = {}
-	local maxDebugLogEntries = 1500
-	local debugLogSoftClosed = true
-	local lineHeight = 14
-	local bottomSafetyLines = 1
-	local debugLogLineCount = 0
-	local debugLogStartIndex = 1
-	local debugLogTopVisibleLine = 1
-	local debugLogNormalPoint, debugLogNormalRelativeTo, debugLogNormalX, debugLogNormalY
-	local ensureLineFrame, getPhysicalIndex, updateDebugLogFont
-	local binaryFont = "Interface\\AddOns\\DBM-Core\\fonts\\DBMBinary.ttf"
-	local binaryFontObject
+	-- The debug log is kept in segments (one per pull, and general ones between pulls) and shown, and exported as
+	-- screenshots, by LibExfiltrator: a window with the selected segment's lines at the chosen filter level.
+	local LibExfiltrator = LibStub and LibStub("LibExfiltrator", true)
+	-- Drawn characters a line with secret values may take in an export (letters and digits take one, anything else up
+	-- to nine). Longer lines are cut off in the screenshots, which the decoder reports.
+	local SECRET_LINE_MAX = 1200
+	local categories, categoryOrder, segmentOrder = {}, {}, {}
+	local currentSegment, selectedSegment, activeSegment
+	local nextSegmentID = 0
+	local capture, captureSegment, captureLevel, captureRecords -- what the window shows
+	local autoExport -- the capture an automatic export is writing
+	local exportFinishedSegment, exportScheduled
+	-- the lines' colours show in the window; its plain-text export is one row per line, as the old window had them
+	local windowOptions = {atEnd = true, width = 1200, rows = 44, uiEscapes = true, plainText = {singleLine = true, columns = 1}}
+	local controls
 
-	local function getVisibleLineCount()
-		if not debugLogViewport then return 1 end
-		-- Only count fully visible rows and reserve one blank row at the bottom so
-		-- sequential screenshots cannot lose their final line to clipping or cropping.
-		return mmax(1, mfloor(debugLogViewport:GetHeight() / lineHeight) - bottomSafetyLines)
-	end
-
-	local function getMaxTopVisibleLine()
-		return mmax(1, debugLogLineCount - getVisibleLineCount() + 1)
-	end
-
-	local function clampTopVisibleLine()
-		if debugLogTopVisibleLine < 1 then
-			debugLogTopVisibleLine = 1
+	local function logLine(segment, index)
+		local text = segment.lines[index]
+		local receipt = segment.dispatchLines[index]
+		if not receipt then return text end
+		local status
+		if not receipt.hardcoded or receipt.fallback then
+			status = "|cffff0000" .. DBM_CORE_L.DEBUG_LOG_FALLBACK .. "|r"
+		elseif receipt.timerUpdated or #receipt.actions > 0 then
+			status = "|cff00ff00" .. DBM_CORE_L.DEBUG_LOG_HC_YES .. "|r"
+		else
+			status = "|cffffff00" .. DBM_CORE_L.DEBUG_LOG_HC_NO .. "|r"
 		end
-		local maxTop = getMaxTopVisibleLine()
-		if debugLogTopVisibleLine > maxTop then
-			debugLogTopVisibleLine = maxTop
+		if receipt.bugged or receipt.entry.bugged then status = status .. " (bugged)" end
+		if receipt.state == 3 then status = status .. " (canceled)" end
+		return sformat("%s [%s]", text, status)
+	end
+
+	local function openingLabel(mode)
+		if mode == "pull" then return DBM_CORE_L.DEBUG_LOG_OPEN_PULL end
+		if mode == "any" then return DBM_CORE_L.DEBUG_LOG_OPEN_ANY end
+		return DBM_CORE_L.DEBUG_LOG_OPEN_AUTO
+	end
+
+	local function limitLabel(limit)
+		return limit == 0 and DBM_CORE_L.DEBUG_LOG_LIMIT_UNLIMITED or DBM_CORE_L.DEBUG_LOG_LIMIT_COUNT:format(limit)
+	end
+
+	-- Drawn characters of the part of an overlong public line that is kept (a record takes at most 7000)
+	local PUBLIC_LINE_KEEP = 700
+
+	local function addLine(target, text)
+		if DBM:issecretvalue(text) then
+			return target:Add(LibExfiltrator.Max(text, SECRET_LINE_MAX))
+		end
+		local number = target:Add(text)
+		if not number then
+			-- too long to export: its start, marked as cut off
+			return target:Add(tostring(text):sub(1, PUBLIC_LINE_KEEP) .. DBM_CORE_L.DEBUG_LOG_LINE_CUT)
+		end
+		return number
+	end
+
+	local function replaceLine(target, number, text)
+		if DBM:issecretvalue(text) then
+			return target:Replace(number, LibExfiltrator.Max(text, SECRET_LINE_MAX))
+		end
+		local result = target:Replace(number, text)
+		if result then return result end
+		return target:Replace(number, tostring(text):sub(1, PUBLIC_LINE_KEEP) .. DBM_CORE_L.DEBUG_LOG_LINE_CUT)
+	end
+
+	local function headerFor(segment)
+		local version, build = GetBuildInfo()
+		local name = segment and segment.category.name or DBM_CORE_L.DEBUG_LOG_GENERAL
+		local label = segment and segment.label or DBM_CORE_L.DEBUG_LOG_SEGMENT:format(1)
+		return DBM_CORE_L.DEBUG_LOG_HEADER:format(name, label, DBM.DisplayVersion, version .. "." .. build)
+	end
+
+	local function onExport(ok, pages, problem)
+		autoExport = nil
+		if problem == "cancelled" then return end
+		if ok then
+			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_EXPORTED:format(pages))
+		else
+			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_EXPORT_FAILED:format(tostring(problem)))
 		end
 	end
 
-	local function getEntry(logicalIndex)
-		if logicalIndex < 1 or logicalIndex > debugLogLineCount then return nil end
-		return debugLogEntries[getPhysicalIndex(logicalIndex)]
-	end
-
-	local function updateVisibleLines()
-		if not debugLogViewport then return end
-		local lineFrames = DBM.Options.DebugLogBinaryFont and debugLogLineFrames.binary or debugLogLineFrames.human
-		local visibleLineCount = getVisibleLineCount()
-		for i = 1, visibleLineCount do
-			local line = ensureLineFrame(i)
-			if not line then
-				updateDebugLogFont()
-				return
+	-- A capture of a segment's lines at a filter level
+	local function buildCapture(segment, level)
+		local new = LibExfiltrator:New("DBM-debug-log", {
+			header = function() return headerFor(segment) end,
+			settings = controls,
+		})
+		local records = {}
+		if segment then
+			for _, index in ipairs(segment.indices[level]) do
+				records[index] = addLine(new, logLine(segment, index))
 			end
-			local text = getEntry(debugLogTopVisibleLine + i - 1)
-			if text then
-				if DBM.Options.DebugLogBinaryFont then
-					line:SetText(sformat("~DBM1~%s~END~", text))
-				else
-					line:SetText(text)
+		end
+		return new, records
+	end
+
+	local function windowShown()
+		return capture and capture:PreviewShown() or false
+	end
+
+	-- Draws the window again if it is open: with a new capture if the selection, the filter level or the selected
+	-- segment's lines changed (rebuild)
+	local function refreshWindow(rebuild)
+		if not windowShown() then return end
+		local level = DBM.Options.LogFilterLevel2
+		if rebuild or captureSegment ~= selectedSegment or captureLevel ~= level then
+			capture:HidePreview()
+			capture, captureRecords = buildCapture(selectedSegment, level)
+			captureSegment, captureLevel = selectedSegment, level
+		end
+		capture:Preview(windowOptions)
+	end
+
+	local function selectSegment(segment)
+		selectedSegment = segment
+		refreshWindow()
+	end
+
+	local function removeSegment(segment)
+		local category = segment.category
+		for i, entry in ipairs(segmentOrder) do
+			if entry == segment then
+				table.remove(segmentOrder, i)
+				break
+			end
+		end
+		for i, entry in ipairs(category.segments) do
+			if entry == segment then
+				table.remove(category.segments, i)
+				if selectedSegment == segment then
+					selectedSegment = category.segments[math.min(i, #category.segments)]
 				end
-				line:Show()
+				break
+			end
+		end
+		if currentSegment == segment then currentSegment = nil end
+		if #category.segments == 0 then
+			categories[category.key] = nil
+			for i, entry in ipairs(categoryOrder) do
+				if entry == category then
+					table.remove(categoryOrder, i)
+					break
+				end
+			end
+		end
+		if not selectedSegment then selectedSegment = currentSegment or segmentOrder[#segmentOrder] end
+	end
+
+	local function pruneSegments()
+		local limit = DBM.Options.DebugLogMaxSegments
+		if limit == 0 then return end
+		local removed = false
+		local i = 1
+		while #segmentOrder > limit and i <= #segmentOrder do
+			local segment = segmentOrder[i]
+			if segment == currentSegment or segment == activeSegment then
+				i = i + 1
 			else
-				line:SetText("")
-				line:Hide()
+				removeSegment(segment)
+				removed = true
 			end
 		end
-		if #lineFrames > visibleLineCount then
-			for i = visibleLineCount + 1, #lineFrames do
-				lineFrames[i]:SetText("")
-				lineFrames[i]:Hide()
-			end
-		end
-		if binaryFontHeader and DBM.Options.DebugLogBinaryFont then
-			local rows = math.min(visibleLineCount, mmax(0, debugLogLineCount - debugLogTopVisibleLine + 1))
-			binaryFontHeader:SetText(sformat("~DBM1~#DBMP1:%d~END~", rows))
-		end
+		if removed then refreshWindow() end
 	end
 
-	local function refreshDebugLog(scrollToBottom)
-		if not debugLogViewport then return end
-		if appliedBinaryFont ~= DBM.Options.DebugLogBinaryFont or (DBM.Options.DebugLogBinaryFont and appliedBinaryScale ~= debugLogFrame:GetEffectiveScale()) then
-			updateDebugLogFont()
+	local function newSegment(key, name, difficulty, startTime)
+		local category = categories[key]
+		if not category then
+			category = {key = key, name = name, segments = {}, nextNumber = 0}
+			categories[key] = category
+			categoryOrder[#categoryOrder + 1] = category
 		end
-		if scrollToBottom then
-			debugLogTopVisibleLine = getMaxTopVisibleLine()
+		local number = category.nextNumber + 1
+		category.nextNumber = number
+		local label = difficulty and DBM_CORE_L.DEBUG_LOG_PULL:format(number, difficulty) or DBM_CORE_L.DEBUG_LOG_SEGMENT:format(number)
+		nextSegmentID = nextSegmentID + 1
+		local segment = {id = nextSegmentID, category = category, label = label, lines = {}, indices = {{}, {}, {}}, dispatchLines = {}, dispatchTimelines = {}, dispatchGeneration = 0, encounterID = difficulty and key, difficulty = difficulty, startTime = startTime}
+		category.segments[#category.segments + 1] = segment
+		segmentOrder[#segmentOrder + 1] = segment
+		-- a window that showed the newest segment moves on to this one
+		local follow = not selectedSegment or selectedSegment == currentSegment
+		currentSegment = segment
+		if follow then
+			selectSegment(segment)
 		end
-		clampTopVisibleLine()
-		updateVisibleLines()
+		pruneSegments()
+		return segment
 	end
 
-	local function scrollDebugLogByLines(lineDelta)
-		debugLogTopVisibleLine = debugLogTopVisibleLine + lineDelta
-		refreshDebugLog(false)
+	local function clearAll(preserveActive)
+		local active = preserveActive and activeSegment
+		categories, categoryOrder, segmentOrder = {}, {}, {}
+		currentSegment, selectedSegment, activeSegment = nil, nil, nil
+		if active then
+			activeSegment = newSegment(active.encounterID, active.category.name, active.difficulty, active.startTime)
+		end
+		refreshWindow(true)
 	end
 
-	local function scrollDebugLogByPage(pageDelta)
-		-- Pages are contiguous: no repeated lines to trim from sequential screenshots.
-		scrollDebugLogByLines(getVisibleLineCount() * pageDelta)
-	end
-
-	local function setDebugLogSoftClosed(softClosed)
-		if not debugLogFrame then return end
-		debugLogSoftClosed = softClosed
-		if softClosed then
-			-- Move off-screen to the right
-			debugLogFrame:ClearAllPoints()
-			debugLogFrame:SetPoint("LEFT", UIParent, "RIGHT", 5000, 0)
+	local function clearSelectedSegment()
+		local segment = selectedSegment
+		if not segment then return end
+		if segment == activeSegment or (segment == currentSegment and not segment.encounterID) then
+			segment.lines = {}
+			segment.indices = {{}, {}, {}}
+			segment.dispatchLines = {}
+			segment.dispatchTimelines = {}
+			segment.dispatchGeneration = segment.dispatchGeneration + 1
 		else
-			-- Restore to previous position
-			debugLogFrame:ClearAllPoints()
-			debugLogFrame:SetPoint(debugLogNormalPoint or "CENTER", debugLogNormalRelativeTo or UIParent, debugLogNormalPoint or "CENTER", debugLogNormalX or 0, debugLogNormalY or 0)
+			removeSegment(segment)
 		end
+		refreshWindow(true)
 	end
 
-	ensureLineFrame = function(index)
-		local binary = DBM.Options.DebugLogBinaryFont
-		local lineFrames = binary and debugLogLineFrames.binary or debugLogLineFrames.human
-		if lineFrames[index] then return lineFrames[index] end
-		local line = debugLogViewport:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-		line:SetJustifyH("LEFT")
-		line:SetJustifyV("TOP")
-		line:SetWordWrap(false)
-		line:SetMaxLines(1)
-		if binary then
-			line:SetFontObject(binaryFontObject)
-			if not line:SetFont(binaryFontObject:GetFont()) then
-				line:Hide()
-				DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_FONT_ERROR)
-				DBM.Options.DebugLogBinaryFont = false
-				return nil
+	-- The window's controls, for every capture it shows. A choice without a current value (no segment yet, or after
+	-- Clear All) shows its label.
+	controls = {
+		{kind = "choice", label = DBM_CORE_L.DEBUG_LOG_GENERAL, values = function()
+			local values = {}
+			for _, category in ipairs(categoryOrder) do
+				values[#values + 1] = {value = category.key, text = category.name}
 			end
-		else
-			line:SetFontObject(GameFontHighlightSmall)
-			line:SetFont(GameFontHighlightSmall:GetFont())
-		end
-		line:SetPoint("TOPLEFT", debugLogViewport, "TOPLEFT", 0, -((index - 1) * lineHeight))
-		line:SetPoint("RIGHT", debugLogViewport, "RIGHT", 0, 0)
-		lineFrames[index] = line
-		return line
-	end
-
-	updateDebugLogFont = function()
-		if not debugLogFrame then return end
-		local wasAtBottom = debugLogTopVisibleLine >= getMaxTopVisibleLine()
-		local binary = DBM.Options.DebugLogBinaryFont
-		local scale = binary and debugLogFrame:GetEffectiveScale() or 1
-		lineHeight = binary and math.ceil(14 / scale) or 14
-		if binary then
-			if not binaryFontObject then
-				binaryFontObject = CreateFont("DBMDebugLogBinaryFont")
+			return values
+		end, get = function() return selectedSegment and selectedSegment.category.key end, set = function(key)
+			local category = categories[key]
+			if category then selectSegment(category.segments[#category.segments]) end
+		end},
+		{kind = "choice", label = DBM_CORE_L.DEBUG_LOG_SEGMENT:format(1), values = function()
+			local values = {}
+			for _, segment in ipairs(selectedSegment and selectedSegment.category.segments or {}) do
+				values[#values + 1] = {value = segment.id, text = segment.label}
 			end
-			binaryFontObject:SetFont(binaryFont, 12 / scale, "")
-		end
-		local inactiveLineFrames = binary and debugLogLineFrames.human or debugLogLineFrames.binary
-		for i = 1, #inactiveLineFrames do
-			inactiveLineFrames[i]:Hide()
-		end
-		if binaryFontHeader then
-			if binary then
-				binaryFontHeader:Show()
-			else
-				binaryFontHeader:Hide()
-			end
-		end
-		ensureLineFrame(1)
-		if binary and not debugLogLineFrames.binary[1] then
-			updateDebugLogFont()
-			return
-		end
-		local activeLineFrames = binary and debugLogLineFrames.binary or debugLogLineFrames.human
-		for i = 1, #activeLineFrames do
-			activeLineFrames[i]:SetPoint("TOPLEFT", debugLogViewport, "TOPLEFT", 0, -((i - 1) * lineHeight))
-		end
-		if binary then
-			if not binaryFontHeader then
-				binaryFontHeader = debugLogFrame:CreateFontString(nil, "ARTWORK")
-				binaryFontHeader:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, -38)
-				binaryFontHeader:SetTextColor(1, 1, 1)
-				binaryFontHeader:SetFontObject(binaryFontObject)
-				if not binaryFontHeader:SetFont(binaryFontObject:GetFont()) then
-					binaryFontHeader:Hide()
-					DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_FONT_ERROR)
-					DBM.Options.DebugLogBinaryFont = false
-					updateDebugLogFont()
+			return values
+		end, get = function() return selectedSegment and selectedSegment.id end, set = function(id)
+			for _, segment in ipairs(segmentOrder) do
+				if segment.id == id then
+					selectSegment(segment)
 					return
 				end
 			end
-			binaryFontHeader:Show()
-		elseif binaryFontHeader then
-			binaryFontHeader:Hide()
+		end},
+		{kind = "choice", values = {{value = 5, text = limitLabel(5)}, {value = 10, text = limitLabel(10)}, {value = 20, text = limitLabel(20)}, {value = 0, text = limitLabel(0)}},
+			get = function() return DBM.Options.DebugLogMaxSegments end, set = function(limit)
+				DBM.Options.DebugLogMaxSegments = limit
+				pruneSegments()
+			end},
+		{kind = "choice", values = {{value = 1, text = DBM_CORE_L.DEBUG_LOG_LEVEL:format(1)}, {value = 2, text = DBM_CORE_L.DEBUG_LOG_LEVEL:format(2)}, {value = 3, text = DBM_CORE_L.DEBUG_LOG_LEVEL:format(3)}},
+			get = function() return DBM.Options.LogFilterLevel2 end, set = function(level)
+				DBM.Options.LogFilterLevel2 = level
+				module:OnLogFilterLevelChanged()
+			end},
+		{kind = "choice", values = {{value = "auto", text = openingLabel("auto")}, {value = "pull", text = openingLabel("pull")}, {value = "any", text = openingLabel("any")}},
+			get = function() return DBM.Options.DebugLogOpenMode end, set = function(mode) DBM.Options.DebugLogOpenMode = mode end},
+		{kind = "button", label = function()
+			return selectedSegment and selectedSegment.encounterID and DBM_CORE_L.DEBUG_LOG_CLEAR_PULL or DBM_CORE_L.DEBUG_LOG_CLEAR_SEGMENT
+		end, enabled = function() return selectedSegment ~= nil end, onClick = clearSelectedSegment},
+		{kind = "button", label = DBM_CORE_L.DEBUG_LOG_CLEAR_ALL, onClick = function() clearAll(true) end},
+		{label = DBM_CORE_L.DEBUG_LOG_AUTO_CAPTURE, get = function() return DBM.Options.DebugLogAutoScreenshot end,
+			set = function(on)
+				DBM.Options.DebugLogAutoScreenshot = on
+				-- screenshots not taken yet aren't
+				if not on then
+					if exportScheduled then
+						DBM:Unschedule(exportFinishedSegment)
+						exportScheduled = false
+					end
+					if autoExport then autoExport:CancelWrite() end
+				end
+			end},
+	}
+
+	-- Attribution follows public event ownership, never spell metadata or same-frame proximity.
+	do
+		local context
+		local refreshScheduled, dirtySegment, dirtyEntries
+
+		local function valid(entry)
+			return entry and entry.segment == activeSegment and entry.generation == activeSegment.dispatchGeneration
 		end
-		appliedBinaryFont = binary
-		appliedBinaryScale = scale
-		debugLogViewport:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, binary and -38 - math.ceil(16 / scale) or -38)
-		binaryFontButton:SetText(binary and DBM_CORE_L.DEBUG_LOG_TEXT or DBM_CORE_L.DEBUG_LOG_BINARY)
-		refreshDebugLog(wasAtBottom)
-	end
 
-	getPhysicalIndex = function(logicalIndex)
-		return ((debugLogStartIndex + logicalIndex - 2) % maxDebugLogEntries) + 1
-	end
-
-	local function clearAllLines()
-		debugLogLineCount = 0
-		debugLogStartIndex = 1
-		for i = 1, #debugLogEntries do
-			debugLogEntries[i] = nil
+		local function retained(entry)
+			return entry and entry.generation == entry.segment.dispatchGeneration
 		end
-		for i = 1, #debugLogLineFrames.human do
-			debugLogLineFrames.human[i]:SetText("")
-			debugLogLineFrames.human[i]:Hide()
-		end
-		for i = 1, #debugLogLineFrames.binary do
-			debugLogLineFrames.binary[i]:SetText("")
-			debugLogLineFrames.binary[i]:Hide()
-		end
-	end
 
-	local function createDebugLogFrame()
-		---@class DBMDebugLogFrame: Frame, BackdropTemplate
-		debugLogFrame = CreateFrame("Frame", "DBMDebugLogFrame", UIParent, "BackdropTemplate")
-		debugLogFrame:Hide()
-		debugLogFrame:SetFrameStrata("DIALOG")
-		debugLogFrame.backdropInfo = {
-			bgFile		= "Interface\\BUTTONS\\WHITE8X8",
-			tile		= true,
-			tileSize	= 16
-		}
-		debugLogFrame:ApplyBackdrop()
-		debugLogFrame:SetPoint("CENTER")
-		debugLogFrame:SetSize(1200, 808)
-		debugLogFrame:SetBackdropColor(0, 0, 0, 1)
-		debugLogFrame:SetClampedToScreen(false)
-		-- Store the normal position for later restoration
-		debugLogNormalPoint = "CENTER"
-		debugLogNormalRelativeTo = UIParent
-		debugLogNormalX = 0
-		debugLogNormalY = 0
-		debugLogFrame:SetMovable(true)
-		debugLogFrame:SetToplevel(true)
-		debugLogFrame:EnableMouse(true)
-		debugLogFrame:RegisterForDrag("LeftButton")
-		debugLogFrame:SetScript("OnDragStart", function(self)
-			self:StartMoving()
-		end)
-		debugLogFrame:SetScript("OnDragStop", function(self)
-			self:StopMovingOrSizing()
-		end)
-
-		local title = debugLogFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-		title:SetPoint("TOP", debugLogFrame, "TOP", 0, -12)
-		title:SetText("DBM Debug Log")
-
-		local closeButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelCloseButton")
-		closeButton:SetPoint("TOPRIGHT", debugLogFrame, "TOPRIGHT", -5, -5)
-		closeButton:SetScript("OnClick", function()
-			hideDebugLog()
-		end)
-
-		clearButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
-		clearButton:SetPoint("BOTTOMRIGHT", debugLogFrame, "BOTTOMRIGHT", -12, 12)
-		clearButton:SetSize(80, 22)
-		clearButton:SetText("Clear")
-		clearButton:SetScript("OnClick", function()
-			clearAllLines()
-			refreshDebugLog()
-		end)
-
-		binaryFontButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
-		binaryFontButton:SetPoint("BOTTOMLEFT", debugLogFrame, "BOTTOMLEFT", 12, 12)
-		binaryFontButton:SetSize(200, 22)
-		binaryFontButton:SetScript("OnClick", function()
-			DBM.Options.DebugLogBinaryFont = not DBM.Options.DebugLogBinaryFont
-			updateDebugLogFont()
-		end)
-
-		debugLogViewport = CreateFrame("Frame", nil, debugLogFrame)
-		debugLogViewport:SetPoint("TOPLEFT", debugLogFrame, "TOPLEFT", 12, -38)
-		debugLogViewport:SetPoint("BOTTOMRIGHT", debugLogFrame, "BOTTOMRIGHT", -52, 42)
-		debugLogViewport:SetClipsChildren(true)
-		debugLogViewport:EnableMouseWheel(true)
-		debugLogViewport:SetScript("OnMouseWheel", function(_, delta)
-			if delta > 0 then
-				debugLogTopVisibleLine = debugLogTopVisibleLine - 3
-			else
-				debugLogTopVisibleLine = debugLogTopVisibleLine + 3
+		local function callInContext(nextContext, func, ...)
+			local previous = context
+			context = nextContext
+			local function finish(ok, ...)
+				context = previous
+				if not ok then error((...), 0) end
+				return ...
 			end
-			refreshDebugLog(false)
-		end)
-		debugLogViewport:SetScript("OnSizeChanged", function()
-			refreshDebugLog(false)
-		end)
+			return finish(pcall(func, ...))
+		end
 
-		local scrollUpButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
-		scrollUpButton:SetPoint("TOPRIGHT", debugLogFrame, "TOPRIGHT", -12, -40)
-		scrollUpButton:SetSize(28, 20)
-		scrollUpButton:SetText("^")
-		scrollUpButton:SetScript("OnClick", function()
-			scrollDebugLogByLines(-1)
-		end)
+		local function refreshDispatchWindow()
+			refreshScheduled = false
+			if dirtySegment == selectedSegment and captureSegment == selectedSegment then
+				if capture.Replace then
+					for entry in pairs(dirtyEntries) do
+						if retained(entry) then
+							for _, index in ipairs(entry.lines) do
+								local number = captureRecords[index]
+								if number then
+									local ok, problem = replaceLine(capture, number, logLine(selectedSegment, index))
+									if not ok then error("Debug log record update failed: " .. problem) end
+								end
+							end
+						end
+					end
+				else
+					refreshWindow(true)
+				end
+			end
+			dirtySegment, dirtyEntries = nil, nil
+		end
 
-		local scrollDownButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
-		scrollDownButton:SetPoint("TOPRIGHT", scrollUpButton, "BOTTOMRIGHT", 0, -4)
-		scrollDownButton:SetSize(28, 20)
-		scrollDownButton:SetText("v")
-		scrollDownButton:SetScript("OnClick", function()
-			scrollDebugLogByLines(1)
-		end)
+		local function markDirty(entry)
+			if entry.segment ~= selectedSegment or captureSegment ~= selectedSegment or not windowShown() then return end
+			if dirtySegment ~= entry.segment then dirtyEntries = {} end
+			dirtySegment = entry.segment
+			dirtyEntries[entry] = true
+			if not refreshScheduled then
+				refreshScheduled = true
+				callInContext(false, DBM.Schedule, DBM, 0, refreshDispatchWindow)
+			end
+		end
 
-		local pageUpButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
-		pageUpButton:SetPoint("TOPRIGHT", scrollDownButton, "BOTTOMRIGHT", 0, -8)
-		pageUpButton:SetSize(28, 20)
-		pageUpButton:SetText("^^")
-		pageUpButton:SetScript("OnClick", function()
-			scrollDebugLogByPage(-1)
-		end)
+		local function newEntry(eventID)
+			return {segment = activeSegment, generation = activeSegment.dispatchGeneration, eventID = eventID, kind = eventID and "timeline" or "warning",
+				lines = {}}
+		end
 
-		local pageDownButton = CreateFrame("Button", nil, debugLogFrame, "UIPanelButtonTemplate")
-		pageDownButton:SetPoint("TOPRIGHT", pageUpButton, "BOTTOMRIGHT", 0, -4)
-		pageDownButton:SetSize(28, 20)
-		pageDownButton:SetText("vv")
-		pageDownButton:SetScript("OnClick", function()
-			scrollDebugLogByPage(1)
-		end)
+		local function newDelivery(entry, hardcoded, kind, state)
+			return {entry = entry, hardcoded = hardcoded, kind = kind, state = state, actions = {}, seen = {}, pending = 0}
+		end
 
-		updateDebugLogFont()
-		refreshDebugLog(true)
-		setDebugLogSoftClosed(true)
+		local function record(delivery, event, spellID, modID)
+			if not delivery or not valid(delivery.entry) then return end
+			-- These are module-owned callback identifiers, not Blizzard's secret spell identity.
+			if DBM:issecretvalue(spellID) or DBM:issecretvalue(modID) then return end
+			local action = sformat("%s spellID %s mod %s", event, tostring(spellID), tostring(modID))
+			if not delivery.seen[action] then
+				delivery.seen[action] = true
+				delivery.actions[#delivery.actions + 1] = action
+				markDirty(delivery.entry)
+			end
+		end
+
+		local function invokeHandler(mod, event, ...)
+			local handler = mod[event]
+			if handler then handler(mod, ...) end
+			if mod.OnEvent then mod:OnEvent(event, ...) end
+		end
+
+		function startDispatchRecognition()
+			if not isRetail then return end
+
+			function private.debugDispatchEvent(event, dispatch, isUnitEvent, ...)
+				local entry, delivery
+				if activeSegment then
+					if event == "ENCOUNTER_WARNING" then
+						entry = newEntry()
+					elseif event == "ENCOUNTER_TIMELINE_EVENT_ADDED" or event == "ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED" then
+						local arg1 = ...
+						local eventID = event == "ENCOUNTER_TIMELINE_EVENT_ADDED" and arg1.id or arg1
+						entry = activeSegment.dispatchTimelines[eventID]
+						if not entry then
+							entry = newEntry(eventID)
+							activeSegment.dispatchTimelines[eventID] = entry
+						end
+						entry.state = C_EncounterTimeline.GetEventState(eventID)
+						entry.bugged = private.buggedBlizzardTimers and private.buggedBlizzardTimers[eventID] or entry.bugged
+					end
+					if entry then
+						local kind = event == "ENCOUNTER_TIMELINE_EVENT_ADDED" and "added" or event == "ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED" and "state" or "warning"
+						delivery = newDelivery(entry, DBM.Options.IgnoreBlizzAPI == true, kind, entry.state)
+						if kind == "added" then
+							entry.addedDelivery = entry.addedDelivery or delivery
+						elseif kind == "state" and (entry.state == 2 or entry.state == 3) then
+							entry.finishedDelivery = delivery
+						end
+					end
+				end
+				local function finish(ok, err)
+					if entry and entry.eventID and private.buggedBlizzardTimers and private.buggedBlizzardTimers[entry.eventID] and not entry.bugged then
+						entry.bugged = true
+						markDirty(entry)
+					end
+					if not ok then error(err, 0) end
+				end
+				-- Unrelated nested events clear attribution rather than borrowing their caller's ID.
+				finish(pcall(callInContext, entry and {entry = entry, delivery = delivery} or false, dispatch, event, isUnitEvent, ...))
+			end
+
+			function private.debugDispatchHandler(mod, event, ...)
+				local nextContext = context and {entry = context.entry, mod = mod, delivery = context.delivery} or false
+				callInContext(nextContext, invokeHandler, mod, event, ...)
+			end
+
+			function private.debugDispatchLog()
+				if context and valid(context.entry) and context.mod == DBM then
+					local receipt = context.delivery
+					receipt.bugged = context.entry.bugged
+					local index = #currentSegment.lines
+					currentSegment.dispatchLines[index] = receipt
+					context.entry.lines[#context.entry.lines + 1] = index
+					markDirty(context.entry)
+				end
+			end
+
+			function private.debugDispatchFallback()
+				if context and valid(context.entry) and context.mod == DBM then
+					context.delivery.fallback = true
+					markDirty(context.entry)
+				end
+			end
+
+			function private.debugDispatchTimerUpdated()
+				if context and valid(context.entry) and context.mod == DBM then
+					context.delivery.timerUpdated = true
+					markDirty(context.entry)
+				end
+			end
+
+			function private.debugDispatchRecovery(eventInfo, remaining)
+				local source = context and context.delivery
+				if not activeSegment then
+					return DBM:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
+				end
+				local entry = activeSegment.dispatchTimelines[eventInfo.id]
+				if not entry then
+					entry = newEntry(eventInfo.id)
+					activeSegment.dispatchTimelines[eventInfo.id] = entry
+				end
+				entry.state = C_EncounterTimeline.GetEventState(eventInfo.id)
+				local delivery = newDelivery(entry, false, "added", entry.state)
+				local result = callInContext({entry = entry, mod = DBM, delivery = delivery}, DBM.ENCOUNTER_TIMELINE_EVENT_ADDED, DBM, eventInfo, remaining)
+				if delivery.fallback and source and valid(source.entry) then
+					source.fallback = true
+					markDirty(source.entry)
+				end
+				return result
+			end
+
+			function private.debugSelectTimeline(eventID, mod, finish)
+				if not context or context.mod ~= mod or not activeSegment then return end
+				local entry = activeSegment.dispatchTimelines[eventID]
+				if not entry then
+					entry = newEntry(eventID)
+					activeSegment.dispatchTimelines[eventID] = entry
+				end
+				local delivery = context.delivery
+				if entry ~= context.entry then
+					delivery = finish and entry.finishedDelivery or entry.addedDelivery
+					delivery = delivery or entry.addedDelivery
+				elseif delivery and delivery.kind == "added" then
+					entry.addedDelivery = delivery
+				end
+				context = {entry = entry, mod = mod, delivery = delivery, warning = context.warning or (context.entry.kind == "warning" and context.delivery)}
+			end
+
+			function private.debugDispatchOutput(event, ...)
+				if not context or not valid(context.entry) then return end
+				local delivery = context.delivery
+				if event == "DBM_TimerPause" or event == "DBM_TimerResume" then
+					local timerID = ...
+					if context.mod == DBM and delivery and delivery.kind == "state"
+						and ((event == "DBM_TimerPause" and delivery.state == 1) or (event == "DBM_TimerResume" and delivery.state == 0))
+						and not DBM:issecretvalue(timerID) and private.hardCodedTimerEvents
+						and private.hardCodedTimerEvents[timerID] == context.entry.eventID then
+						private.debugDispatchTimerUpdated()
+					end
+					return
+				end
+				local spellID, modID
+				if event == "DBM_TimerBegin" then
+					local timerID, _, _, _, _, spell, _, mod = ...
+					spellID, modID = spell, mod
+					if DBM:issecretvalue(timerID) then return end
+					local eventID = private.hardCodedTimerEvents and private.hardCodedTimerEvents[timerID]
+					if eventID then
+						local entry = activeSegment.dispatchTimelines[eventID]
+						if not valid(entry) then return end
+						if entry ~= context.entry then delivery = entry.addedDelivery end
+					end
+				elseif event == "DBM_Announce" then
+					local _, _, _, spell, mod = ...
+					spellID, modID = spell, mod
+				else
+					return
+				end
+				if not context.mod or DBM:issecretvalue(modID) or modID ~= context.mod.id then return end
+				record(delivery, event, spellID, modID)
+				if context.warning and context.warning ~= delivery then record(context.warning, event, spellID, modID) end
+			end
+
+			function private.debugDispatchCallback(func, ...)
+				callInContext(false, securecall, func, ...)
+			end
+
+			function private.debugCaptureDispatch(target, mod)
+				if not context or not context.delivery or not valid(context.entry) or (mod and context.mod ~= mod) then return end
+				target.debugDispatchContext = {entry = context.entry, mod = context.mod, delivery = context.delivery, warning = context.warning}
+				context.delivery.pending = context.delivery.pending + 1
+				markDirty(context.entry)
+			end
+
+			function private.debugReleaseDispatch(target)
+				local captured = target.debugDispatchContext
+				target.debugDispatchContext = nil
+				if captured and retained(captured.entry) then
+					captured.delivery.pending = captured.delivery.pending - 1
+					markDirty(captured.entry)
+				end
+			end
+
+			function private.debugDispatchTask(task)
+				local captured = task.debugDispatchContext
+				private.debugReleaseDispatch(task)
+				local function finish(ok, err)
+					if not ok then error(err, 0) end
+				end
+				finish(pcall(callInContext, captured and valid(captured.entry) and captured or false,
+					task.func, unpack(task, 1, task.n)))
+			end
+
+			function private.debugDispatchQueued(captured, object, ...)
+				local warning = context and context.entry.kind == "warning" and context.delivery
+				local delivery = captured and valid(captured.entry) and captured.delivery or warning
+				return callInContext(delivery and {entry = delivery.entry, delivery = delivery, warning = warning, mod = object.mod} or false,
+					object.Show, object, ...)
+			end
+		end
+
+		function stopDispatchRecognition()
+			context = nil
+			private.debugDispatchEvent = nil
+			private.debugDispatchHandler = nil
+			private.debugDispatchLog = nil
+			private.debugDispatchFallback = nil
+			private.debugDispatchTimerUpdated = nil
+			private.debugDispatchRecovery = nil
+			private.debugSelectTimeline = nil
+			private.debugDispatchOutput = nil
+			private.debugDispatchCallback = nil
+			private.debugCaptureDispatch = nil
+			private.debugReleaseDispatch = nil
+			private.debugDispatchTask = nil
+			private.debugDispatchQueued = nil
+			if refreshScheduled then DBM:Unschedule(refreshDispatchWindow) end
+			refreshScheduled, dirtySegment, dirtyEntries = false, nil, nil
+		end
 	end
 
-	--Debug Mode
 	local function getFightTime()
 		if not debugLogFightStartTime then return nil end
 		return mfloor((GetTime() - debugLogFightStartTime) * 100 + 0.5) / 100
 	end
 
-	function private:StartDebugLogFight()
+	exportFinishedSegment = function(finished)
+		exportScheduled = false
+		if not DBM.Options.DebugMode or not DBM.Options.DebugLogAutoScreenshot then return end
+		local ok, err = pcall(function()
+			autoExport = buildCapture(finished, DBM.Options.LogFilterLevel2)
+			autoExport:Write(onExport)
+		end)
+		if not ok then
+			autoExport = nil
+			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_EXPORT_FAILED:format(tostring(err)))
+		end
+	end
+
+	function private:StartDebugLogFight(encounterID, name, difficulty)
+		-- the last pull's automatic export stops at the next pull
+		if exportScheduled then
+			DBM:Unschedule(exportFinishedSegment)
+			exportScheduled = false
+		end
+		if autoExport then autoExport:CancelWrite() end
 		debugLogFightStartTime = GetTime()
+		if DBM.Options and DBM.Options.DebugMode then
+			activeSegment = newSegment(encounterID, name, difficulty, debugLogFightStartTime)
+		end
 	end
 
-	function private:EndDebugLogFight()
+	function private:EndDebugLogFight(encounterID)
 		debugLogFightStartTime = nil
+		if not activeSegment or activeSegment.encounterID ~= encounterID then return end
+		local finished = activeSegment
+		activeSegment = nil
+		finished.endTime = GetTime()
+		local duration = mfloor(finished.endTime - finished.startTime)
+		finished.label = finished.label .. sformat(" - %d:%02d", mfloor(duration / 60), duration % 60)
+		refreshWindow()
+		if DBM.Options.DebugMode and DBM.Options.DebugLogAutoScreenshot and LibExfiltrator and #finished.indices[DBM.Options.LogFilterLevel2] > 0 then
+			exportScheduled = true
+			DBM:Schedule(0, exportFinishedSegment, finished)
+		end
 	end
 
-	function appendToDebugLog(text)
-		local wasAtBottom = debugLogTopVisibleLine >= getMaxTopVisibleLine()
-		local formattedText
+	function appendToDebugLog(text, logLevel)
+		if not currentSegment or (currentSegment.encounterID and not activeSegment) then
+			newSegment("general", DBM_CORE_L.DEBUG_LOG_GENERAL)
+		end
 		local time = getFightTime()
 		if time then
-			formattedText = sformat("%.2f: %s", time, text)
-		else
-			formattedText = text
+			text = sformat("%.2f: %s", time, text)
 		end
-		if debugLogLineCount < maxDebugLogEntries then
-			debugLogLineCount = debugLogLineCount + 1
-			debugLogEntries[getPhysicalIndex(debugLogLineCount)] = formattedText
-		else
-			debugLogEntries[debugLogStartIndex] = formattedText
-			debugLogStartIndex = (debugLogStartIndex % maxDebugLogEntries) + 1
-			if debugLogTopVisibleLine > 1 then
-				debugLogTopVisibleLine = debugLogTopVisibleLine - 1
-			end
+		local lines = currentSegment.lines
+		lines[#lines + 1] = text
+		for level = logLevel or 1, 3 do
+			local indices = currentSegment.indices[level]
+			indices[#indices + 1] = #lines
 		end
-		if debugLogFrame and debugLogFrame:IsShown() and not debugLogSoftClosed then
-			refreshDebugLog(wasAtBottom)
+		-- an open window shows new lines of its segment; a closed one gets a new capture when it opens
+		if captureSegment == currentSegment and (logLevel or 1) <= captureLevel and windowShown() then
+			captureRecords[#lines] = addLine(capture, text)
 		end
 	end
 
 	function showDebugLog()
 		if not DBM.Options or not DBM.Options.DebugMode then return end
-		if not debugLogFrame then
-			createDebugLogFrame()
+		if not LibExfiltrator then
+			DBM:AddMsg(DBM_CORE_L.DEBUG_LOG_NO_LIBRARY)
+			return
 		end
-		debugLogFrame:Show()
-		setDebugLogSoftClosed(false)
-		refreshDebugLog(true)
+		if windowShown() then
+			refreshWindow()
+			return
+		end
+		local level = DBM.Options.LogFilterLevel2
+		capture, captureRecords = buildCapture(selectedSegment, level)
+		captureSegment, captureLevel = selectedSegment, level
+		capture:Preview(windowOptions)
 	end
 
 	function hideDebugLog()
-		if not debugLogFrame then return end
-		if DBM.Options and DBM.Options.DebugMode then
-			setDebugLogSoftClosed(true)
-		else
-			debugLogFrame:Hide()
-		end
+		if capture then capture:HidePreview() end
 	end
 
 	function DBM:ToggleDebugLog()
 		if DBM.Options and not DBM.Options.DebugMode then return end
-		if not debugLogFrame or debugLogSoftClosed then
+		if not windowShown() then
+			selectedSegment = segmentOrder[#segmentOrder]
+			local mode = DBM.Options.DebugLogOpenMode
+			if mode ~= "any" then
+				for i = #segmentOrder, 1, -1 do
+					local segment = segmentOrder[i]
+					if segment.encounterID then
+						if mode == "pull" or segment == activeSegment or (segment.endTime and GetTime() - segment.endTime <= 60) then
+							selectedSegment = segment
+						end
+						break
+					end
+				end
+			end
 			showDebugLog()
 		else
 			hideDebugLog()
 		end
 	end
 
+	function module:OnLogFilterLevelChanged()
+		refreshWindow()
+	end
+
 	function module:UpdateDebugLogStateFromDebugMode()
 		if not DBM.Options then return end
 		if DBM.Options.DebugMode then
-			if not debugLogFrame then
-				createDebugLogFrame()
-			end
-			debugLogFrame:Show()
-			setDebugLogSoftClosed(true)
+			startDispatchRecognition()
+			pruneSegments()
+			refreshWindow()
 		else
-			if debugLogFrame then
-				debugLogFrame:Hide()
+			stopDispatchRecognition()
+			if exportScheduled then
+				DBM:Unschedule(exportFinishedSegment)
+				exportScheduled = false
 			end
+			if autoExport then autoExport:CancelWrite() end
+			if capture then capture:CancelWrite() end
+			hideDebugLog()
+			clearAll(false)
+			capture, captureSegment, captureLevel, captureRecords = nil, nil, nil, nil
 		end
 	end
 end
@@ -442,18 +720,46 @@ do
 		"boss6", "boss7", "boss8", "boss9", "boss10",
 		"arena1", "arena2", "arena3", "arena4", "arena5",
 	}
+	local function isDuplicateTarget(uId)
+		return uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5"))
+	end
+
+	local function isDuplicateFocus(uId)
+		return C_Secrets.CanCompareUnitTokens(uId, "focus") and not C_Secrets.ShouldUnitComparisonBeSecret(uId, "focus") and UnitIsUnit(uId, "focus")
+	end
+
+	local function unitDetails(uId)
+		local details = " [Level:"..(UnitLevel(uId) or "?").."] [Classification:"..(UnitClassification(uId) or "?").." CanAttack:"..tostring(UnitCanAttack("player", uId)).." Dead:"..tostring(UnitIsDead(uId)).."]"
+		local inCombat = private.getInCombat()
+		if #inCombat > 0 then
+			if C_RestrictedActions and C_RestrictedActions.IsAddOnRestrictionActive and Enum and Enum.AddOnRestrictionType and Enum.AddOnRestrictionType.PvPMatch and C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType.PvPMatch) then
+				return details.." [PowerType:restricted]"
+			end
+			local powerType, powerToken = UnitPowerType(uId)
+			return details.." [PowerType:"..(powerType or "?").."/"..(powerToken or "?").."]"
+		end
+		return details
+	end
+
 	function module:UNIT_TARGETABLE_CHANGED(uId)
 		local inCombat = private.getInCombat()
 		if #inCombat == 0 then return end
-		DBM:Debug("|c00D8B4FEUTC|r fired for "..uId..": "..(UnitName(uId) or "?").." [CanAttack:"..tostring(UnitCanAttack("player", uId)).." IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]", 3, nil, nil, true, true)
+		DBM:Debug("|c00D8B4FEUTC|r fired for "..uId..": "..(UnitName(uId) or "?").." [IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 3, nil, nil, true, true)
 	end
 
 	function module:UNIT_FLAGS(uId)
-		if not private.isForever and DBM.Options.DebugLevel < 2 then return end
 		local inCombat = private.getInCombat()
 		if #inCombat == 0 then return end
-		DBM:Debug("|c00D8B4FEUF|r fired for "..uId..": "..(UnitName(uId) or "?").." [CanAttack:"..tostring(UnitCanAttack("player", uId)).." IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]", 3, nil, nil, true, true)
+		if private.isForever and uId == "focus" and UnitIsUnit("focus", "target") then return end
+		DBM:Debug("|c00D8B4FEUF|r fired for "..uId..": "..(UnitName(uId) or "?").." [IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 3, nil, nil, true, true)
 	end
+
+	--function module:UNIT_COMBAT(uId, action, flagText, amount, schoolMask)
+	--	local inCombat = private.getInCombat()
+	--	if #inCombat == 0 then return end
+	--	if private.isForever and uId == "focus" and UnitIsUnit("focus", "target") then return end
+	--	DBM:Debug(string.format("|c00D8B4FEUNIT_COMBAT|r fired for %s: %s [Action:%s FlagText:%s Amount:%s SchoolMask:%s]%s", uId, UnitName(uId) or "?", action, flagText, amount, schoolMask, unitDetails(uId)), 3, nil, nil, true, true, 3)
+	--end
 
 	function module:INSTANCE_ENCOUNTER_ENGAGE_UNIT()
 		local inCombat = private.getInCombat()
@@ -463,7 +769,7 @@ do
 			local unit = bossUnits[i]
 			if UnitExists(unit) then
 				hasBossUnits = true
-				DBM:Debug("|c00D8B4FEIEEU|r fired for "..unit..": "..(UnitName(unit) or "?").." ("..(UnitGUID(unit) or "?")..") [CanAttack:"..tostring(UnitCanAttack("player", unit)).." IsFriend:"..tostring(UnitIsFriend("player", unit)).." Exists:"..tostring(UnitExists(unit)).." IsVisible:"..tostring(UnitIsVisible(unit)).."]", 3, nil, nil, true, true)
+				DBM:Debug("|c00D8B4FEIEEU|r fired for "..unit..": "..(UnitName(unit) or "?").." ("..(UnitGUID(unit) or "?")..") [IsFriend:"..tostring(UnitIsFriend("player", unit)).." Exists:"..tostring(UnitExists(unit)).." IsVisible:"..tostring(UnitIsVisible(unit)).."]"..unitDetails(unit), 3, nil, nil, true, true)
 			end
 		end
 		if not hasBossUnits then
@@ -472,37 +778,131 @@ do
 	end
 
 	function module:UNIT_SPELLCAST_START(uId, _, spellId)
-		if not private.isForever and DBM.Options.DebugLevel < 3 then return end
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_START|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 4, nil, nil, true, true)
+		if isDuplicateTarget(uId) then return end
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_START|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 4, nil, nil, true, true, 2)
 	end
 	function module:UNIT_SPELLCAST_STOP(uId, _, spellId)
-		if not private.isForever and DBM.Options.DebugLevel < 3 then return end
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_STOP|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 4, nil, nil, true, true)
+		if isDuplicateTarget(uId) then return end
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_STOP|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 4, nil, nil, true, true, 2)
 	end
 
 	function module:UNIT_SPELLCAST_SUCCEEDED(uId, _, spellId)
-		if not private.isForever and DBM.Options.DebugLevel < 3 then return end
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_SUCCEEDED|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 4, nil, nil, true, true)
+		if isDuplicateTarget(uId) then return end
+		if private.isForever and uId == "focus" and UnitIsUnit("focus", "target") then return end
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_SUCCEEDED|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 4, nil, nil, true, true, 2)
 	end
 
 	function module:UNIT_SPELLCAST_CHANNEL_START(uId, _, spellId)
-		if not private.isForever and DBM.Options.DebugLevel < 2 then return end
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_START|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 3, nil, nil, true, true)
+		if isDuplicateTarget(uId) then return end
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_START|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 3, nil, nil, true, true, uId == "target" and 2 or 1)
 	end
 
 	function module:UNIT_SPELLCAST_CHANNEL_STOP(uId, _, spellId)
-		if not private.isForever and DBM.Options.DebugLevel < 2 then return end
-		if uId == "target" and (UnitIsUnit("target", "boss1") or UnitIsUnit("target", "boss2") or UnitIsUnit("target", "boss3") or UnitIsUnit("target", "boss4") or UnitIsUnit("target", "boss5")) then return end
-		local spellName = DBM:GetSpellName(spellId)
-		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_STOP|r fired for "..uId..": "..UnitName(uId).."'s "..spellName.." ("..spellId..")", 3, nil, nil, true, true)
+		if isDuplicateTarget(uId) then return end
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_CHANNEL_STOP|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 3, nil, nil, true, true, uId == "target" and 2 or 1)
+	end
+
+	local function logInterruptibility(event, uId)
+		if isDuplicateTarget(uId) then return end
+		if private.isForever and uId == "focus" and UnitIsUnit("focus", "target") then return end
+		DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?")..unitDetails(uId), 3, nil, nil, true, true, 2)
+	end
+
+	function module:UNIT_SPELLCAST_INTERRUPTIBLE(uId)
+		logInterruptibility("UNIT_SPELLCAST_INTERRUPTIBLE", uId)
+	end
+
+	function module:UNIT_SPELLCAST_NOT_INTERRUPTIBLE(uId)
+		logInterruptibility("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", uId)
+	end
+
+	function module:UNIT_FACTION(uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
+		if isDuplicateTarget(uId) then return end
+		DBM:Debug("|c00D8B4FEUNIT_FACTION|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 2, nil, nil, true, true, 2)
+	end
+
+	function module:UNIT_MODEL_CHANGED(uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
+		if isDuplicateTarget(uId) then return end
+		DBM:Debug("|c00D8B4FEUNIT_MODEL_CHANGED|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 2, nil, nil, true, true, 2)
+	end
+
+	function module:UNIT_DISPLAYPOWER(uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
+		if isDuplicateTarget(uId) then return end
+		DBM:Debug("|c00D8B4FEUNIT_DISPLAYPOWER|r fired for "..uId..": "..(UnitName(uId) or "?")..unitDetails(uId), 2, nil, nil, true, true, 2)
+	end
+
+	local function logPowerBar(event, uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
+		if isDuplicateTarget(uId) then return end
+		DBM:Debug("|c00D8B4FE"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").." ("..(UnitGUID(uId) or "?")..") [BarID:"..UnitPowerBarID(uId).." AltPower:"..UnitPower(uId, 10).."/"..UnitPowerMax(uId, 10).."]", 3, nil, nil, true, true, 2)
+	end
+
+	function module:UNIT_POWER_BAR_SHOW(uId)
+		logPowerBar("UNIT_POWER_BAR_SHOW", uId)
+	end
+
+	function module:UNIT_POWER_BAR_HIDE(uId)
+		logPowerBar("UNIT_POWER_BAR_HIDE", uId)
+	end
+
+	local nameplateFrame, targetCastFrame, activeNameplates, nameplateCastEvents, nameplateUnitEvents, targetCastEventsRegistered
+
+	local function logObservedCast(event, uId, _, spellId, sentSpellId)
+		local isChannelBoundary = event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_CHANNEL_STOP"
+		if event == "UNIT_SPELLCAST_INTERRUPTIBLE" or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" then
+			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?")..unitDetails(uId), 4, nil, nil, true, true, 2)
+		else
+			if event == "UNIT_SPELLCAST_SENT" then spellId = sentSpellId end
+			local spellName = DBM:GetSpellName(spellId) or "?"
+			DBM:Debug("|c0069CCF0"..event.."|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), isChannelBoundary and 3 or 4, nil, nil, true, true, isChannelBoundary and 1 or 2)
+		end
+	end
+
+	local function logTargetCast(_, event, uId, ...)
+		if UnitLevel(uId) ~= -1 or not UnitCanAttack("player", uId) then return end
+		logObservedCast(event, uId, ...)
+	end
+
+	local function logNameplateEvent(_, event, uId, ...)
+		if not activeNameplates[uId] or UnitLevel(uId) ~= -1 or not UnitCanAttack("player", uId) then return end
+		if nameplateUnitEvents[event] then
+			if UnitIsUnit(uId, "target") or isDuplicateFocus(uId) then return end
+			module[event](module, uId, ...)
+			return
+		end
+		if targetCastEventsRegistered[event] and UnitIsUnit(uId, "target") then return end
+		if (event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_INTERRUPTIBLE" or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE") and isDuplicateFocus(uId) then return end
+		logObservedCast(event, uId, ...)
+	end
+
+	local function logNameplateChange(event, uId)
+		local inCombat = private.getInCombat()
+		if #inCombat == 0 then return end
+		local details = UnitExists(uId) and (": "..(UnitName(uId) or "?")..unitDetails(uId)) or ": unit unavailable"
+		DBM:Debug("|c00D8B4FE"..event.."|r fired for "..uId..details, 3, nil, nil, true, true, 3)
+	end
+
+	function module:NAME_PLATE_UNIT_ADDED(uId, initializing)
+		if not initializing then logNameplateChange("NAME_PLATE_UNIT_ADDED", uId) end
+		if not private.isForever then return end
+		activeNameplates[uId] = true
+	end
+
+	function module:NAME_PLATE_UNIT_REMOVED(uId)
+		logNameplateChange("NAME_PLATE_UNIT_REMOVED", uId)
+		if activeNameplates then activeNameplates[uId] = nil end
 	end
 
 	--Spammy events that core doesn't otherwise need are now dynamically registered/unregistered based on whether or not user is actually debugging
@@ -510,62 +910,112 @@ do
 		if DBM.Options.DebugMode then
 			if eventsRegistered then
 				self:UnregisterShortTermEvents()
+				if nameplateFrame then
+					nameplateFrame:UnregisterAllEvents()
+					targetCastFrame:UnregisterAllEvents()
+				end
 				eventsRegistered = false
 			end
 			if isRetail then
-				if DBM.Options.DebugLevel >= 3 then
-					self:RegisterShortTermEvents(
-						"UNIT_SPELLCAST_START boss1 boss2 boss3 boss4 boss5 target",
-						"UNIT_SPELLCAST_STOP boss1 boss2 boss3 boss4 boss5 target",
-						"UNIT_SPELLCAST_SUCCEEDED boss1 boss2 boss3 boss4 boss5 target",
-						"UNIT_SPELLCAST_CHANNEL_START boss1 boss2 boss3 boss4 boss5 target",
-						"UNIT_SPELLCAST_CHANNEL_STOP boss1 boss2 boss3 boss4 boss5 target",
-						"INSTANCE_ENCOUNTER_ENGAGE_UNIT",
-						"UNIT_TARGETABLE_CHANGED",
-						"UNIT_FLAGS boss1 boss2 boss3 boss4 boss5"
-					)
-					eventsRegistered = true
-				elseif DBM.Options.DebugLevel >= 2 then
-					self:RegisterShortTermEvents(
-						"UNIT_SPELLCAST_CHANNEL_START boss1 boss2 boss3 boss4 boss5",--target omitted at level 2
-						"UNIT_SPELLCAST_CHANNEL_STOP boss1 boss2 boss3 boss4 boss5",--target omitted at level 2
-						"INSTANCE_ENCOUNTER_ENGAGE_UNIT",
-						"UNIT_TARGETABLE_CHANGED",
-						"UNIT_FLAGS boss1 boss2 boss3 boss4 boss5"
-					)
-					eventsRegistered = true
-				elseif DBM.Options.DebugLevel >= 1 then
-					self:RegisterShortTermEvents(
-						"INSTANCE_ENCOUNTER_ENGAGE_UNIT",
-						"UNIT_TARGETABLE_CHANGED"
-					)
-					eventsRegistered = true
-				end
+				self:RegisterShortTermEvents(
+					"UNIT_SPELLCAST_START boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_SPELLCAST_STOP boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_SPELLCAST_SUCCEEDED boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_SPELLCAST_CHANNEL_START boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_SPELLCAST_CHANNEL_STOP boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_SPELLCAST_INTERRUPTIBLE boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_SPELLCAST_NOT_INTERRUPTIBLE boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_FACTION boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_MODEL_CHANGED boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_DISPLAYPOWER boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_POWER_BAR_SHOW boss1 boss2 boss3 boss4 boss5 target player",
+					"UNIT_POWER_BAR_HIDE boss1 boss2 boss3 boss4 boss5 target player",
+					"INSTANCE_ENCOUNTER_ENGAGE_UNIT",
+					"NAME_PLATE_UNIT_ADDED",
+					"NAME_PLATE_UNIT_REMOVED",
+					"UNIT_TARGETABLE_CHANGED",
+					"UNIT_FLAGS boss1 boss2 boss3 boss4 boss5"
+					--"UNIT_COMBAT boss1 boss2 boss3 boss4 boss5"
+				)
 			else--No Boss unit Ids in classic, register backups
-				-- Forever has no timeline events, so always capture its level-3 debug events.
-				if private.isForever or DBM.Options.DebugLevel >= 3 then
-					self:RegisterShortTermEvents(
-	--					"UNIT_SPELLCAST_START target focus",
-						"UNIT_SPELLCAST_SUCCEEDED target focus",
-	--					"UNIT_SPELLCAST_STOP target focus",
-						"UNIT_TARGETABLE_CHANGED"
-					)
-					eventsRegistered = true
-				elseif DBM.Options.DebugLevel >= 2 then
-					self:RegisterShortTermEvents("UNIT_TARGETABLE_CHANGED")
-					eventsRegistered = true
+				self:RegisterShortTermEvents(
+					"UNIT_SPELLCAST_SUCCEEDED target focus",
+					"UNIT_SPELLCAST_INTERRUPTIBLE target focus",
+					"UNIT_SPELLCAST_NOT_INTERRUPTIBLE target focus",
+					"UNIT_FACTION target focus",
+					"UNIT_MODEL_CHANGED target focus",
+					"UNIT_DISPLAYPOWER target focus",
+					"UNIT_POWER_BAR_SHOW target focus player",
+					"UNIT_POWER_BAR_HIDE target focus player",
+					"UNIT_TARGETABLE_CHANGED"
+				)
+				if private.isForever then
+					if not nameplateFrame then
+						nameplateFrame = CreateFrame("Frame")
+						nameplateFrame:SetScript("OnEvent", logNameplateEvent)
+						targetCastFrame = CreateFrame("Frame")
+						targetCastFrame:SetScript("OnEvent", logTargetCast)
+					end
+					activeNameplates = {}
+					targetCastEventsRegistered = {
+						UNIT_SPELLCAST_SUCCEEDED = true,
+						UNIT_SPELLCAST_INTERRUPTIBLE = true,
+						UNIT_SPELLCAST_NOT_INTERRUPTIBLE = true,
+					}
+					nameplateCastEvents = nameplateCastEvents or {
+						"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_SUCCEEDED",
+						"UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_CHANNEL_UPDATE",
+						"UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_FAILED_QUIET",
+						"UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE",
+						"UNIT_SPELLCAST_EMPOWER_START", "UNIT_SPELLCAST_EMPOWER_STOP", "UNIT_SPELLCAST_EMPOWER_UPDATE",
+						"UNIT_SPELLCAST_RETICLE_CLEAR", "UNIT_SPELLCAST_RETICLE_TARGET", "UNIT_SPELLCAST_SENT",
+					}
+					for i = 1, #nameplateCastEvents do
+						local event = nameplateCastEvents[i]
+						if not nameplateFrame:RegisterEvent(event) then
+							DBM:Debug("Failed to register "..event.." for nameplates", 1, nil, nil, true, true)
+						end
+						if not targetCastEventsRegistered[event] then
+							if targetCastFrame:RegisterUnitEvent(event, "target") then
+								targetCastEventsRegistered[event] = true
+							else
+								DBM:Debug("Failed to register "..event.." for target", 1, nil, nil, true, true)
+							end
+						end
+					end
+					nameplateUnitEvents = nameplateUnitEvents or {
+						UNIT_FLAGS = true,
+						--UNIT_COMBAT = true,
+						UNIT_FACTION = true,
+						UNIT_MODEL_CHANGED = true,
+						UNIT_DISPLAYPOWER = true,
+						UNIT_POWER_BAR_SHOW = true,
+						UNIT_POWER_BAR_HIDE = true,
+					}
+					for event in pairs(nameplateUnitEvents) do
+						if not nameplateFrame:RegisterEvent(event) then
+							DBM:Debug("Failed to register "..event.." for nameplates", 1, nil, nil, true, true)
+						end
+					end
+					self:RegisterShortTermEvents("UNIT_FLAGS target focus", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED")
+					for i = 1, 40 do
+						local uId = "nameplate"..i
+						if UnitExists(uId) then self:NAME_PLATE_UNIT_ADDED(uId, true) end
+					end
 				end
 			end
+			eventsRegistered = true
 		elseif eventsRegistered then
 			eventsRegistered = false
 			self:UnregisterShortTermEvents()
+			if nameplateFrame then
+				nameplateFrame:UnregisterAllEvents()
+				targetCastFrame:UnregisterAllEvents()
+				activeNameplates = nil
+				targetCastEventsRegistered = nil
+			end
 		end
 		self:UpdateDebugLogStateFromDebugMode()
-	end
-
-	function module:OnDebugLevelChanged()
-		if not DBM.Options or not DBM.Options.DebugMode then return end
-		self:OnDebugToggle()
 	end
 
 	---Utility function for debugging DBM and blizzard events
@@ -575,9 +1025,10 @@ do
 	---@param alwaysFireEvent boolean? Used specifically for transcriptor logging
 	---@param isLogged boolean? Used specifically for events we want logged in the DBM Debug Log frame
 	---@param combatFiltered boolean? Used specifically for events we want filtered by combat state
-	function DBM:Debug(text, level, useSound, alwaysFireEvent, isLogged, combatFiltered)
+	---@param logLevel integer? Minimum viewer filter level, independent of chat verbosity.
+	function DBM:Debug(text, level, useSound, alwaysFireEvent, isLogged, combatFiltered, logLevel)
 		if isLogged and DBM.Options and DBM.Options.DebugMode then
-			appendToDebugLog(text)
+			appendToDebugLog(text, logLevel)
 		end
 		--Still fire debug callbacks for transcriptor even if user level debug is not enabled
 		--Cap debug level to 2 for transcriptor unless user specifically specifies 3
@@ -585,7 +1036,7 @@ do
 			DBM:FireEvent("DBM_Debug", text, level)
 		end
 		if not DBM.Options or not DBM.Options.DebugMode then return end
-		if combatFiltered and InCombatLockdown() then return end
+		if combatFiltered and (InCombatLockdown() or #private.getInCombat() > 0) then return end
 		if (level or 1) <= DBM.Options.DebugLevel then
 			local frame = _G[tostring(DBM.Options.ChatFrame)]
 			frame = frame and frame:IsShown() and frame or DEFAULT_CHAT_FRAME

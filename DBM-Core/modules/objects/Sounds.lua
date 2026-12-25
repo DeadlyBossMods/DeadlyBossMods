@@ -35,21 +35,14 @@ do
 		{	text	= "Anshlun (ptBR)",value = "Anshlun", path = "Interface\\AddOns\\DBM-Core\\Sounds\\Anshlun\\", max = 10},
 		{	text	= "Neryssa (ptBR)",value = "Neryssa", path = "Interface\\AddOns\\DBM-Core\\Sounds\\Neryssa\\", max = 10},
 	}
-	--Countdown audio that's been specifically edited to be a single 5/3 second count file
-	local midnightCounts = {
-		{	text	= "Corsica",value 	= "Corsica", path = "Interface\\AddOns\\DBM-Core\\Sounds\\Corsica\\", max = 10},
-		{	text	= "Koltrane",value 	= "Kolt", path = "Interface\\AddOns\\DBM-Core\\Sounds\\Kolt\\", max = 10},
-		{	text	= "Smooth",value 	= "Smooth", path = "Interface\\AddOns\\DBM-Core\\Sounds\\Smooth\\", max = 10},
-		{	text	= "Smooth (Reverb)",value 	= "SmoothR", path = "Interface\\AddOns\\DBM-Core\\Sounds\\SmoothReverb\\", max = 10},
-	}
 	local hasCached = false
 	local cachedTable
-	---@deprecated Use new utility functions. Midnight sounds cannot be added injectinginto DBM.Counts at all!
+	---@deprecated Use new utility functions.
 	DBM.Counts = counts
 
 	function DBM:GetCountSounds()
 		if not hasCached then
-			cachedTable = {unpack(private.isRetail and midnightCounts or counts)}
+			cachedTable = {unpack(counts)}
 		end
 		return cachedTable
 	end
@@ -61,21 +54,15 @@ do
 	---@param max number? Max count value 1-10 for classic and 1-5 for midnight
 	---@param isMidnightCompatible boolean? Pass this ONLY if your count pack supports "fivecount.ogg" or "threecount.ogg"
 	function DBM:AddCountSound(text, value, path, max, isMidnightCompatible)
-		if isMidnightCompatible then
-			tinsert(midnightCounts, {
-				text	= text,
-				value	= value or text,
-				path	= path,
-				max		= max or 10
-			})
-		else
-			tinsert(counts, {
-				text	= text,
-				value	= value or text,
-				path	= path,
-				max		= max or 10
-			})
+		if (private.isRetail or private.isForever) and not isMidnightCompatible then
+			return
 		end
+		tinsert(counts, {
+			text	= text,
+			value	= value or text,
+			path	= path,
+			max		= max or 10
+		})
 		hasCached = false
 	end
 end
@@ -261,5 +248,91 @@ do
 			length	= length
 		})
 		hasCached = false
+	end
+end
+
+do
+	local rotationPending, rotationDungeon = false, nil
+	local playlist, playlistCombined
+	local advanceMusic
+
+	---@param dungeon boolean? Cancel only this music context when specified.
+	function DBM:CancelEventMusicRotation(dungeon)
+		if dungeon == nil or dungeon == rotationDungeon then
+			if rotationPending then self:Unschedule(advanceMusic) end
+			rotationPending = false
+			rotationDungeon = nil
+			playlist, playlistCombined = nil, nil
+		end
+	end
+
+	---@param value string|number
+	---@param dungeon boolean
+	---@param previous string|number?
+	---@return string|number? path
+	function DBM:PlayEventMusic(value, dungeon, previous)
+		if not previous then self:CancelEventMusicRotation() end
+		local path, length
+		if value == "Random" then
+			if self.Options.EventMusicRandomNext then
+				if not playlist or #playlist == 0 or playlistCombined ~= self.Options.EventSoundMusicCombined then
+					local list = self.Options.EventSoundMusicCombined and self:GetMusic() or (dungeon and self:GetDungeonMusic() or self:GetBattleMusic())
+					playlist = {}
+					playlistCombined = self.Options.EventSoundMusicCombined
+					for i = 3, #list do
+						local track = list[i]
+						if type(track.length) == "number" and track.length > 0 and track.length < math.huge then
+							playlist[#playlist + 1] = track
+						end
+					end
+					for i = #playlist, 2, -1 do
+						local j = fastrandom(1, i)
+						playlist[i], playlist[j] = playlist[j], playlist[i]
+					end
+					-- Avoid repeating the last song at the boundary between shuffled cycles.
+					if #playlist > 1 and playlist[#playlist].value == previous then
+						local j = fastrandom(1, #playlist - 1)
+						playlist[#playlist], playlist[j] = playlist[j], playlist[#playlist]
+					end
+				end
+				local track = table.remove(playlist)
+				if track then
+					path, length = track.value, track.length
+				else
+					self:CancelEventMusicRotation()
+					self:Debug("No random music tracks with a valid length", 2)
+					if self.Options.musicPlaying then
+						StopMusic()
+						self.Options.musicPlaying = nil
+					end
+				end
+			else
+				local list = self.Options.EventSoundMusicCombined and self:GetMusic() or (dungeon and self:GetDungeonMusic() or self:GetBattleMusic())
+				if #list >= 3 then path = list[fastrandom(3, #list)].value end
+			end
+		else
+			path = value
+		end
+		if path and path ~= "MISSING" then
+			PlayMusic(path)
+			self.Options.musicPlaying = true
+			self:Debug((dungeon and "Starting Dungeon music with file: " or "Starting combat music with file: ") .. path)
+			if length then
+				rotationPending = true
+				rotationDungeon = dungeon
+				self:Schedule(length, advanceMusic, dungeon, path)
+			end
+		end
+		if path ~= "MISSING" then return path end
+	end
+
+	advanceMusic = function(dungeon, previous)
+		rotationPending = false
+		local option = dungeon and DBM.Options.EventSoundDungeonBGM or DBM.Options.EventSoundMusic
+		if DBM.Options.EventMusicRandomNext and DBM.Options.musicPlaying and option == "Random" then
+			DBM:PlayEventMusic(option, dungeon, previous)
+		else
+			DBM:CancelEventMusicRotation()
+		end
 	end
 end

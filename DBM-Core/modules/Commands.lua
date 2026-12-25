@@ -44,7 +44,7 @@ do
 						self:AddMsg(L.VERSIONCHECK_ENTRY:format(name, L.DBM .. " " .. v.displayVersion, DBM:ShowRealDate(v.revision), L.DUNGEONS .. v.dungeonSubVers), false)--Only display Dungeon version if not running two mods
 					end
 				end
-				if not DBM:MidRestrictionsActive() and notify and v.revision < self.ReleaseRevision then
+				if not DBM:IsRestricted() and not DBM:MidRestrictionsActive() and notify and v.revision < self.ReleaseRevision then
 					SendChatMessage(private.chatPrefixShort .. L.YOUR_VERSION_OUTDATED, "WHISPER", nil, v.name)
 				end
 			elseif self.Options.ShowAllVersions and v.displayVersion and v.bwversion then--DBM & BigWigs
@@ -133,15 +133,18 @@ SlashCmdList["DEADLYBOSSMODS"] = function(msg)
 	local cmd = msg:lower()
 	if cmd == "ver" or cmd == "version" then
 		DBM:ShowVersions(false)
-	elseif cmd == "ver2" or cmd == "version2" then
+	elseif not DBM:IsRestricted() and (cmd == "ver2" or cmd == "version2") then
 		DBM:ShowVersions(true)
 	elseif cmd == "unlock" or cmd == "move" then
 		DBT:ShowMovableBar()
 	elseif cmd == "dbtdebug" then
 		DBT:ShowDebugReport()
 	elseif cmd == "help2" then
-		for _, v in ipairs(L.SLASHCMD_HELP2) do
+		for i, v in ipairs(L.SLASHCMD_HELP2) do
 			DBM:AddMsg(v)
+			if i == 3 and not DBM:IsRestricted() then
+				DBM:AddMsg(L.SLASHCMD_HELP2.version2)
+			end
 		end
 	elseif cmd == "help" then
 		if private.isRetail then
@@ -255,11 +258,23 @@ SlashCmdList["DEADLYBOSSMODS"] = function(msg)
 			return
 		end
 		DBM.Options.DebugLevel = level
-		private:GetModule("DevToolsModule"):OnDebugLevelChanged()
 		DBM:AddMsg("Debug Level is " .. level)
 	elseif cmd:sub(1, 10) == "debugsound" then
 		DBM.Options.DebugSound = not DBM.Options.DebugSound
 		DBM:AddMsg("Debug Sound is " .. (DBM.Options.DebugSound and "ON" or "OFF"))
+	elseif cmd:match("^debug%s+keepvartimers") then
+		local value = cmd:match("^debug%s+keepvartimers%s*(.-)%s*$")
+		if value == "true" then
+			DBM.Options.DebugKeepVarianceTimers = true
+		elseif value == "false" then
+			DBM.Options.DebugKeepVarianceTimers = false
+		elseif value == "" then
+			DBM.Options.DebugKeepVarianceTimers = not DBM.Options.DebugKeepVarianceTimers
+		else
+			DBM:AddMsg("Usage: /dbm debug keepvartimers [true|false]")
+			return
+		end
+		DBM:AddMsg("Keeping expired variance timers at debug level 3 is " .. (DBM.Options.DebugKeepVarianceTimers and "ON" or "OFF"))
 	elseif cmd:sub(1, 4) == "dlog" or cmd:sub(1, 8) == "debuglog" then
 		if not DBM.Options.DebugMode then
 			DBM:AddMsg("Debug Log requires Debug Mode. Use '/dbm debug' to enable it first.")

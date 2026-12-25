@@ -1,4 +1,4 @@
-## Interface: 120105, 120107
+## Interface: 120107, 120200
 ## AllowLoadGameType: standard
 ## Version: @project-version@
 ## Category: DBM

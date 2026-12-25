@@ -54,6 +54,7 @@ function DBM:ENCOUNTER_WARNING(encounterWarningInfo)
 			self:Debug("|cffff4000ENCOUNTER_WARNING: |r fired for text: "..text.." with severity: "..severity.." and casterName: "..casterName, 3, nil, nil, true, true)
 		end
 	end
+	if private.debugDispatchLog then private.debugDispatchLog() end
 	local consumedBlizzTargetAnnounce = self:ConsumeBlizzTargetAnnounce(formattedTargetName or UNKNOWN)
 	local consumedBlizzTargetSpecWarn = self:ConsumeBlizzTargetSpecialWarning(formattedTargetName or UNKNOWN)
 	local consumedBlizzYouSpecWarn = self:ConsumeBlizzYouSpecialWarning(severity)
@@ -69,6 +70,7 @@ function DBM:ENCOUNTER_WARNING(encounterWarningInfo)
 		end
 	end--Set by modules, not core options to filter blizz events for hard coded mods
 	if self.Options.HideDBMWarnings then return end
+	if private.debugDispatchFallback then private.debugDispatchFallback() end
 	local iconFileID = encounterWarningInfo.iconFileID
 	local formatedText = string.format(text, casterName, formattedTargetName)
 	if severity == 0 then
@@ -107,10 +109,12 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
 		color = C_EncounterTimeline.GetEventColor(eventID)
 	end
 	self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_ADDED: |r fired for eventID: "..eventID.." with spellID: "..C_ColorUtil.WrapTextInColor(spellId, color).." with spellName: "..C_ColorUtil.WrapTextInColor(spellName, color).." and duration: "..C_ColorUtil.WrapTextInColor(tostring(duration).." (Rounded: "..tostring(durationRounded)..")", color).." and state: "..tostring(eventState), 4, nil, nil, true, true)
+	if private.debugDispatchLog then private.debugDispatchLog() end
 	if self.Options.HideDBMBars then return end
 	if self.Options.DontShowBossTimers and source == 0 then return end
 	if self.Options.DontShowUserTimers and source == 1 then return end
 	if self.Options.IgnoreBlizzAPI then return end--Set by modules, not core options to filter blizz events for hard coded mods
+	if private.debugDispatchFallback then private.debugDispatchFallback() end
 	--Hacky workaround to de-white blizzard timers out of combat that do not have eventIds (such as test mode)
 	if not DBT.Options.ColorByType or not self:hasanysecretvalues(color.r, color.g, color.b) then--Any color that's not secret should be safe to nil out since it's not an EncounterEvent timer
 		color = nil
@@ -125,7 +129,7 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
 	--end
 	--self:Unschedule(removeEntry, self.startedTimers, eventID)
 	--self:Schedule(duration, removeEntry, self.startedTimers, eventID)
-	if DBT.Options.VarianceEnabled2 and maxQueueDuration and maxQueueDuration > 0 then--Currently not functional due to a bug where maxQueueDuration always returns 0 even if it's not
+	if DBT.Options.VarianceEnabled3 and maxQueueDuration and maxQueueDuration > 0 then--Currently not functional due to a bug where maxQueueDuration always returns 0 even if it's not
 		DBT:CreateBar("v"..tostring(duration).."-"..tostring(maxQueueDuration+duration), eventID, iconId, nil, nil, color, nil, nil, nil, nil, nil, nil, nil, nil, spellName, true, eventState == 1)--barState 1 is "paused"
 	else
 		DBT:CreateBar(duration, eventID, iconId, nil, nil, color, nil, nil, nil, nil, nil, nil, nil, nil, spellName, true, eventState == 1)--barState 1 is "paused"
@@ -168,6 +172,7 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 	local textOnly = not bar and not ignoredEventID and not staleHardcodedEvent and hardcodedTimerId and self.TextTimers and self.TextTimers:GetBarlessRemaining(hardcodedTimerId) ~= nil
 	local textOwner = textOnly and private.hardCodedTimerOwners and private.hardCodedTimerOwners[hardcodedTimerId]
 	local eventState = C_EncounterTimeline.GetEventState(eventID)
+	if bar and not hardcodedTimerId and private.debugDispatchFallback then private.debugDispatchFallback() end
 	if eventState == 1 then
 		if bar or textOnly then
 			if bar then bar:Pause() end
@@ -175,7 +180,7 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 				if textOwner then textOwner:PauseTextOnly(hardcodedTimerId) else DBM:FireEvent("DBM_TimerPause", hardcodedTimerId) end
 			end
 		elseif staleHardcodedEvent then
-			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale pause for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, DBM.Options.DebugLevel >= 3, true)
+			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale pause for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, true, true, 2)
 		end
 	elseif eventState == 0 then
 		if bar or textOnly then
@@ -184,21 +189,22 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 				if textOwner then textOwner:ResumeTextOnly(hardcodedTimerId) else DBM:FireEvent("DBM_TimerResume", hardcodedTimerId) end
 			end
 		elseif staleHardcodedEvent then
-			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale resume for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, DBM.Options.DebugLevel >= 3, true)
+			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale resume for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, true, true, 2)
 		end
 	else--Finished or canceled (sometimes blizzard sends state changed instead of event removed when canceling events)
 		--Ignore Finished or canceled event for a bugged ID, since it's onen of blizzards early cancel bugs
 		if ignoredEventID then
-			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring cancel for eventID: "..tostring(eventID).." (timerID belongs to a known bugged Blizzard timer)", 4, nil, nil, DBM.Options.DebugLevel >= 3, true)
+			self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring cancel for eventID: "..tostring(eventID).." (timerID belongs to a known bugged Blizzard timer)", 4, nil, nil, true, true, 2)
 			--Don't clear buggedBlizzardTimers here; the module's handler still needs to check IsBuggedEventID and will call UnsetBuggedEventID itself
 		else
 			if bar or textOnly then
 				if bar then bar:Cancel() end
 				if hardcodedTimerId then
 					if textOwner then textOwner:StopTextOnly(hardcodedTimerId) else DBM:FireEvent("DBM_TimerStop", hardcodedTimerId) end
+					if private.debugDispatchTimerUpdated then private.debugDispatchTimerUpdated() end
 				end
 			elseif staleHardcodedEvent then
-				self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale cancel for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, DBM.Options.DebugLevel >= 3, true)
+				self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r ignoring stale cancel for eventID: "..tostring(eventID).." (timerID now belongs to a newer event)", 4, nil, nil, true, true, 2)
 			end
 			if hardcodedTimerId then
 				if private.hardCodedTimerEvents[hardcodedTimerId] == eventID then
@@ -218,6 +224,7 @@ function DBM:ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED(eventID)
 		end
 	end
 	self:Debug("|cffffff00ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED: |r fired for eventID: "..tostring(eventID).." with state: "..tostring(eventState), 4, nil, nil, true, true)
+	if private.debugDispatchLog then private.debugDispatchLog() end
 end
 
 function DBM:ENCOUNTER_TIMELINE_EVENT_COLOR_CHANGED(eventID)
@@ -258,7 +265,11 @@ function DBM:RecoverBlizzardTimers()
 		for _, v in ipairs(eventList) do
 			local eventInfo = C_EncounterTimeline.GetEventInfo(v)
 			local remaining = C_EncounterTimeline.GetEventTimeRemaining(v)
-			self:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
+			if private.debugDispatchRecovery then
+				private.debugDispatchRecovery(eventInfo, remaining)
+			else
+				self:ENCOUNTER_TIMELINE_EVENT_ADDED(eventInfo, remaining)
+			end
 		end
 	end
 end

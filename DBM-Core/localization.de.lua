@@ -2,9 +2,24 @@ if GetLocale() ~= "deDE" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.DEBUG_LOG_BINARY = "Binäre Aufnahmeschrift"
-L.DEBUG_LOG_TEXT = "Menschenlesbare Schrift"
-L.DEBUG_LOG_FONT_ERROR = "Die binäre Debug-Schrift konnte nicht geladen werden. Die lesbare Schrift wurde wiederhergestellt."
+L.DEBUG_LOG_AUTO_CAPTURE = "Automatische Screenshots"
+L.DEBUG_LOG_HC_YES = "HC Ja"
+L.DEBUG_LOG_HC_NO = "HC Nein"
+L.DEBUG_LOG_FALLBACK = "Fallback"
+L.DEBUG_LOG_NO_OUTPUT = "keine Ausgabe"
+L.DEBUG_LOG_PENDING = "ausstehend"
+L.DEBUG_LOG_CLEAR_ALL = "Alles löschen"
+L.DEBUG_LOG_CLEAR_PULL = "Versuch löschen"
+L.DEBUG_LOG_CLEAR_SEGMENT = "Abschnitt löschen"
+L.DEBUG_LOG_GENERAL = "Allgemein"
+L.DEBUG_LOG_PULL = "Versuch %d (Schwierigkeit %d)"
+L.DEBUG_LOG_SEGMENT = "Abschnitt %d"
+L.DEBUG_LOG_LIMIT_COUNT = "Bis zu %d Abschnitte speichern"
+L.DEBUG_LOG_OPEN_AUTO = "Beim Öffnen: Automatisch"
+L.DEBUG_LOG_OPEN_PULL = "Beim Öffnen: Letzter Versuch"
+L.DEBUG_LOG_OPEN_ANY = "Beim Öffnen: Letzter Abschnitt"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "Keine Speicherbegrenzung"
+L.DEBUG_LOG_LEVEL = "Logfilter: Stufe %d"
 L.CONSUMABLES_SHAMAN_IMBUES = {"Windzorn", "Flammenzunge", "Lebensgeister"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Ritus der Heiligung", "Ritus der Vereidigung"}
 L.AURA_FONT_RESET = "Ungültige Aura-Text-Schrifteinstellungen wurden erkannt und auf die Standardeinstellungen zurückgesetzt."
@@ -18,6 +33,7 @@ end
 
 L.HOW_TO_USE_MOD			= "Willkommen bei "..L.DBM..". Tippe /dbm help für eine Liste unterstützter Kommandos. Für den Zugriff auf Einstellungen tippe /dbm in den Chat um die Konfiguration zu beginnen. Lade gewünschte Zonen manuell um jegliche Boss-spezifische Einstellungen nach deinen Wünschen zu konfigurieren. "..L.DBM.." setzt Standardeinstellungen für deine Spezialisierung, die du aber noch genauer anpassen kannst."
 L.SILENT_REMINDER			= "Erinnerung: "..L.DBM.." befindet sich noch im Lautlos-Modus."
+L.LOGS_NEEDED = "Dieses Modul ist noch nicht vollständig. Weitere Kampflogs würden uns helfen, es zu verbessern. Du kannst freiwillig Logs beisteuern, indem du diese Anleitung befolgst: |Haddon:DBM:logsneeded|h|cff3588ff[So kannst du helfen]|r|h"
 L.NEWS_UPDATE				= "|h|c11ff1111Neuigkeiten|r|h: DBM wurde um eine Funktion zum Umbenennen von Fähigkeiten erweitert. Gib einfach /dbm ein, gehe zur Mod-Kategorie (Schlachtzüge, Dungeons usw.) und öffne das Mod, bei dem du Fähigkeiten umbenennen möchtest."
 L.COPY_URL_DIALOG_NEWS		= "Die aktuellsten Meldungen findest du immer unter dem unten stehenden Link"
 
@@ -73,6 +89,7 @@ L.SCENARIO_COMPLETE_NR		= "%s abgeschlossen nach %s! Das ist ein neuer Rekord! (
 L.COMBAT_ENDED_AT			= "Kampf gegen %s (%s) hat nach %s aufgehört."
 L.COMBAT_ENDED_AT_LONG		= "Kampf gegen %s (%s) hat nach %s aufgehört. Das war deine %d. Niederlage auf diesem Schwierigkeitsgrad."
 L.GUILD_COMBAT_ENDED_AT		= "Die Gildengruppe von %s erlitt bei %s (%s) nach %s eine Niederlage."
+L.GUILD_COMBAT_ENDED		= "Die Gildengruppe von %s erlitt bei %s nach %s eine Niederlage."
 L.SCENARIO_ENDED_AT			= "%s abgebrochen nach %s."
 L.SCENARIO_ENDED_AT_LONG	= "%s abgebrochen nach %s. Das war dein %d. Abbruch auf diesem Schwierigkeitsgrad."
 L.COMBAT_STATE_RECOVERED	= "Kampf gegen %s hat vor %s begonnen, Neukalibrierung der Timer erfolgt..."
@@ -310,7 +327,7 @@ L.SLASHCMD_HELP2				= {
 	"Verfügbare Slash-Kommandos:",
 	"-----------------",
 	"/dbm version: Führt eine Boss Mod Versionsprüfung durch (Alias: ver).",
-	"/dbm version2: Führt eine Boss Mod Versionsprüfung durch und flüstert Nutzer mit veralteten Versionen an (Alias: ver2).",
+	version2 = "/dbm version2: Führt eine Boss Mod Versionsprüfung durch und flüstert Nutzer mit veralteten Versionen an (Alias: ver2).",
 	"/range <number> oder /distance <number>: Zeige Abstandsfenster. /rrange oder /rdistance um die Farben zu invertieren.",
 	"/dbm arrow: Zeigt den DBM-Pfeil, siehe '/dbm arrow help' für Details.",
 	"/dbm hud: Zeige die DBM-HudMap, siehe '/dbm hud' für Details.",
@@ -321,6 +338,7 @@ L.DBT_DEBUG_HEADER			= "DBT-Diagnosen (bereinigt; keine Begegnungs- oder Geheimt
 L.DBT_DEBUG_EMPTY			= "Seit dem Neuladen des Interfaces wurden keine DBT-Stilaktualisierungen erfasst."
 L.DBT_DEBUG_DISABLED			= "Die Erfassung ist deaktiviert. Aktiviere den DBM-Debug-Modus, bevor du das Problem reproduzierst."
 L.DBT_DEBUG_NOTICE			= "Bitte füge diese Chat-Ausgabe deinem Fehlerbericht bei."
+L.DBT_ANNOUNCE_IN_COMBAT		= "Timer können im Kampf nicht im Chat geteilt werden."
 L.TIMER_USAGE	= {
 	L.DBM .. "-Timer Kommandos:",
 	"-----------------",
@@ -647,6 +665,7 @@ L.AUTO_AURASOUND_BOSS			= "Spiele Aura-Soundwarnungen für $spell:%s auf jeder B
 L.AUTO_AURASOUND_COTANK			= "Spiele Aura-Soundwarnungen für $spell:%s auf konfigurierten Co-Tanks."
 L.AUTO_AURASOUND_NAMEPLATE		= "Spiele Aura-Soundwarnungen für $spell:%s auf Namensplaketten, einschließlich freundlicher."
 L.AUTO_AURASOUND_UNIT			= "Spiele Aura-Soundwarnungen für $spell:%s auf Einheit %s."
+L.AUTO_GOSSIP_QUESTS				= "Gesammelte Questgegenstände automatisch abgeben (Umschalt gedrückt halten zum Überspringen)"
 
 -- New special warnings
 L.MOVE_WARNING_BAR			= "bewegbare Schlachtzugwarnung"
@@ -726,3 +745,19 @@ L.TOOLTIP_FASTEST				= "Schnellster Kill (%s)"
 --L.KEYSTONE_NAMES[505] = 'DAWN' -- The Dawnbreaker
 --L.KEYSTONE_NAMES[525] = 'FLOOD' -- Operation Floodgate
 --L.KEYSTONE_NAMES[542] = 'DOME' -- Eco-Dome Al'dani
+
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
+
+-- Midnight jazz
+L.MN_TIMELINE_HEADER	= "Do you want to use the Blizzard Timeline or DBM Bars?"
+L.MN_BLIZZARD_TIMELINE	= "Blizzard Timeline"
+L.MN_DBM_TIMELINE		= "DBM Bars"
+L.MN_WARNINGS_HEADER	= "Do you want to use Blizzard Encounter Warnings, or DBM Encounter Warnings?"
+L.MN_BLIZZARD_WARNINGS	= "Blizzard Warnings"
+L.MN_DBM_WARNINGS		= "DBM Warnings"
+L.MN_TEXT_TIMERS_HEADER	= "Do you want to use timer text?\n(Uses DBM bar data, even if not shown)"

@@ -87,10 +87,10 @@ DBM.Revision = parseCurseDate("@project-date-integer@")
 private.fakeBWVersion, private.fakeBWHash = 427, "fe75de4"--427.7
 
 -- The string that is shown as version
-DBM.DisplayVersion = "12.1.26 alpha"--Core version
+DBM.DisplayVersion = "12.1.31 alpha"--Core version
 DBM.classicSubVersion = 0
 DBM.dungeonSubVersion = 0
-DBM.ReleaseRevision = releaseDate(2026, 11, 22) -- the date of the latest stable version that is available, optionally pass hours, minutes, and seconds for multiple releases in one day
+DBM.ReleaseRevision = releaseDate(2026, 12, 14) -- the date of the latest stable version that is available, optionally pass hours, minutes, and seconds for multiple releases in one day
 DBM.HighestRelease = DBM.ReleaseRevision --Updated if newer version is detected, used by update nags to reflect critical fixes user is missing on boss pulls
 
 -- support for github downloads, which doesn't support curse keyword expansion
@@ -1128,6 +1128,25 @@ do
 		return DBM:GetCIDFromGUID(self.destGUID)
 	end
 
+	local function dispatchEvent(event, isUnitEvent, ...)
+		for _, v in ipairs(registeredEvents[event]) do
+			local zones = v.zones
+			local handler = v[event]
+			local modEvents = v.registeredUnitEvents
+			if (not isUnitEvent or not modEvents or modEvents[event .. ...]) and (not zones or zones[DBM:GetCurrentArea()]) and not (not v.isTrashModBossFightAllowed and v.isTrashMod and #inCombat > 0) then
+				if private.debugDispatchHandler then
+					private.debugDispatchHandler(v, event, ...)
+				else
+					if handler then
+						handler(v, ...)
+					end
+					if v.OnEvent then
+						v:OnEvent(event, ...)
+					end
+				end
+			end
+		end
+	end
 	local function handleEvent(self, event, ...)
 		local isUnitEvent = event:sub(0, 5) == "UNIT_" and event ~= "UNIT_DIED" and event ~= "UNIT_DESTROYED"
 		if self == mainFrame and isUnitEvent then
@@ -1136,18 +1155,10 @@ do
 			isUnitEvent = false -- not actually a real unit id for this function...
 		end
 		if not registeredEvents[event] or not dbmIsEnabled then return end
-		for _, v in ipairs(registeredEvents[event]) do
-			local zones = v.zones
-			local handler = v[event]
-			local modEvents = v.registeredUnitEvents
-			if (not isUnitEvent or not modEvents or modEvents[event .. ...]) and (not zones or zones[DBM:GetCurrentArea()]) and not (not v.isTrashModBossFightAllowed and v.isTrashMod and #inCombat > 0) then
-				if handler then
-					handler(v, ...)
-				end
-				if v.OnEvent then
-					v:OnEvent(event, ...)
-				end
-			end
+		if private.debugDispatchEvent then
+			private.debugDispatchEvent(event, dispatchEvent, isUnitEvent, ...)
+		else
+			dispatchEvent(event, isUnitEvent, ...)
 		end
 	end
 	local registerUnitEvent, unregisterUnitEvent, registerSpellId, unregisterSpellId, registerCLEUEvent, unregisterCLEUEvent
@@ -1888,7 +1899,7 @@ do
 					local timerStartRed, timerStartGreen, timerStartBlue = DBT:GetColorForType(0)
 					local timerEndRed, timerEndGreen, timerEndBlue = DBT:GetColorForType(0, true)
 					--https://wago.tools/db2/EncounterEvent?page=25
-					for i = 1, 850 do
+					for i = 1, 1282 do
 						DBM:EE_SetEventColor(i, timerStartRed, timerStartGreen, timerStartBlue, timerEndRed, timerEndGreen, timerEndBlue)
 					end
 				end
@@ -1959,6 +1970,7 @@ do
 								minExpansion	= tonumber(C_AddOns.GetAddOnMetadata(i, "X-DBM-Mod-MinExpansion") or 0),
 								minToc			= minToc,
 								modId			= addonName,
+								announcePrefix	= C_AddOns.GetAddOnMetadata(i, "X-DBM-Mod-AnnouncePrefix"), -- shown when sharing its timers to chat
 							})
 							if self.AddOns[#self.AddOns].subTabs then
 								local subTabs = self.AddOns[#self.AddOns].subTabs
@@ -2301,9 +2313,16 @@ do
 	local callbacks = {}
 
 	function fireEvent(event, ...)
+		if private.debugDispatchOutput then
+			private.debugDispatchOutput(event, ...)
+		end
 		if not callbacks[event] then return end
 		for _, v in ipairs(callbacks[event]) do
-		    securecall(v, event, ...)
+			if private.debugDispatchCallback then
+				private.debugDispatchCallback(v, event, ...)
+			else
+				securecall(v, event, ...)
+			end
 		end
 	end
 
@@ -4215,6 +4234,9 @@ do
 			--Might need more validation if people figure out they can just whisper people with chatPrefix to trigger it.
 			--However if I have to add more validation it probably won't work in most languages :\ So lets hope antispam and combat check is enough
 			DBM:PlaySoundFile(997890)--"sound\\creature\\aggron1\\VO_60_HIGHMAUL_AGGRON_1_AGGRO_1.ogg"
+		elseif DBM:IsRestricted() then
+			-- Await Blizzard's supported automatic status reply solution.
+			return
 		elseif msg == "status" and #inCombat > 0 and DBM.Options.AutoRespond then--Delves still allow "status" specific whispers to be permissive
 			difficulties:RefreshCache()
 			local mod
@@ -4541,8 +4563,21 @@ DBT:SetAnnounceHook(function(bar)
 	elseif bar.color and bar.color.r == 0 and bar.color.g == 0 and bar.color.b == 1 then
 		prefix = FACTION_ALLIANCE
 	end
-	if prefix then
-		return ("%s: %s  %d:%02d"):format(prefix, _G[bar.frame:GetName() .. "BarName"]:GetText(), floor(bar.timer / 60), bar.timer % 60)
+	-- Addons can name themselves in their shared timers with ## X-DBM-Mod-AnnouncePrefix, e.g. "[DBM-PvP] Alliance: Stables 1:15"
+	local addonPrefix
+	if bar.modId then
+		for _, addon in ipairs(DBM.AddOns) do
+			if addon.modId == bar.modId then
+				addonPrefix = addon.announcePrefix
+				break
+			end
+		end
+	end
+	local text = _G[bar.frame:GetName() .. "BarName"]:GetText()
+	if addonPrefix then
+		return ("[%s] %s%s %d:%02d"):format(addonPrefix, prefix and prefix .. ": " or "", (text:gsub("|T.-|t", "")), floor(bar.timer / 60), bar.timer % 60)
+	elseif prefix then
+		return ("%s: %s  %d:%02d"):format(prefix, text, floor(bar.timer / 60), bar.timer % 60)
 	end
 end)
 
@@ -4591,7 +4626,8 @@ function DBM:RoleCheck(ignoreLoot)
 			roleSetByDBM = false
 			lastRoleSetByDBM = nil
 		end
-		local roleCanBeUpdated = not lessAccurateRoleClient or (self.Options.AutoSetRole and (currentRole == "NONE" or roleWasSetByDBM))
+		--Blizzard can assign DAMAGER on group join, so only preserve non-DBM tank/healer roles.
+		local roleCanBeUpdated = not lessAccurateRoleClient or (self.Options.AutoSetRole and (currentRole == "NONE" or currentRole == "DAMAGER" or roleWasSetByDBM))
 		if roleCanBeUpdated and currentRole ~= role then
 			UnitSetRole("player", role)
 			if lessAccurateRoleClient then

@@ -86,7 +86,7 @@ DBT.DefaultOptions = {
 	Bar7ForceLarge = true,
 	Bar7CustomInline = true,
 	-- Variance
-	VarianceEnabled2 = wowTOC < 120000 and true or false,
+	VarianceEnabled3 = wowTOC < 120000 and true or false,
 	VarColorR = 1,
 	VarColorG = 1,
 	VarColorB = 1,
@@ -306,6 +306,108 @@ function DBT:AddDefaultOptions(t1, t2)
 	end
 end
 
+-- Shift-click sharing on retail and Forever. Chat sent by addon code is a blocked action there, and so is chat
+-- the player sends from a chat box an addon put text into (the text is tainted). A shift-click on a bar therefore
+-- hits a macro button laid over it, and the game sends the text as the player's own chat command.
+-- The button only exists after the first hover with Shift held, and the modifier event is only registered while
+-- the mouse is over a bar. Classic clients keep barPrototype:Announce. (DBT loads before DBM-Core, so the client
+-- check happens when bars are created.)
+local barOnEnter, barOnLeave, updateShareProxy
+do
+	local CreateFrame, IsShiftKeyDown, InCombatLockdown, IsInGroup, IsInRaid = CreateFrame, IsShiftKeyDown, InCombatLockdown, IsInGroup, IsInRaid
+	local proxy, modifierFrame, hoveredFrame
+
+	---@param bar DBTBar?
+	local function macroText(bar)
+		local text = bar and bar:GetAnnounceText()
+		local slash = IsInGroup(2) and SLASH_INSTANCE_CHAT1 or IsInRaid() and SLASH_RAID1 or IsInGroup() and SLASH_PARTY1
+		return text and slash and slash .. " " .. text or nil
+	end
+
+	local function createProxy()
+		proxy = CreateFrame("Button", nil, UIParent, "InsecureActionButtonTemplate")
+		proxy:Hide()
+		proxy:RegisterForClicks("LeftButtonUp")
+		proxy:SetAttribute("useOnKeyDown", false)
+		proxy:SetAttribute("type", "macro")
+		proxy:SetScript("PreClick", function(self)
+			if InCombatLockdown() then
+				self:SetAttribute("macrotext", nil)
+				DBM:AddMsg(DBM_CORE_L.DBT_ANNOUNCE_IN_COMBAT)
+			else
+				self:SetAttribute("macrotext", macroText(self.bar))
+			end
+		end)
+		proxy:SetScript("PostClick", function(self)
+			self:SetAttribute("macrotext", nil)
+		end)
+		-- The button covers the bar, so it also takes the bar's right-click cancel
+		proxy:SetScript("OnMouseUp", function(self, btn)
+			if btn == "RightButton" and self.bar and not DBT.Options.DisableRightClick then
+				self.bar:Cancel()
+			end
+		end)
+		proxy:SetScript("OnLeave", function()
+			if hoveredFrame and not hoveredFrame:IsMouseOver() then
+				hoveredFrame = nil
+			end
+			updateShareProxy()
+		end)
+		proxy:SetScript("OnHide", function(self)
+			self.bar = nil
+			-- The bar under it ended: hide for real, or the button would come back with the reused bar frame
+			local parent = self:GetParent()
+			if parent and not parent:IsVisible() then
+				self:Hide()
+				updateShareProxy()
+			end
+		end)
+	end
+
+	function updateShareProxy()
+		if hoveredFrame and not (hoveredFrame:IsVisible() and hoveredFrame:IsMouseEnabled()) then
+			hoveredFrame = nil -- the bar ended, or click-through was turned on while hovering
+		end
+		local frame = hoveredFrame
+		if frame and frame.obj and IsShiftKeyDown() and not DBT.movable then
+			if not proxy then
+				createProxy()
+			end
+			proxy:SetParent(frame)
+			proxy:ClearAllPoints()
+			proxy:SetAllPoints(frame)
+			proxy:SetFrameLevel(frame:GetFrameLevel() + 10)
+			proxy.bar = frame.obj
+			proxy:Show()
+		elseif proxy then
+			proxy:Hide()
+		end
+		if hoveredFrame then
+			if not modifierFrame then
+				modifierFrame = CreateFrame("Frame")
+				modifierFrame:SetScript("OnEvent", function() updateShareProxy() end)
+			end
+			modifierFrame:RegisterEvent("MODIFIER_STATE_CHANGED")
+		elseif modifierFrame then
+			modifierFrame:UnregisterEvent("MODIFIER_STATE_CHANGED")
+		end
+	end
+
+	function barOnEnter(self)
+		hoveredFrame = self
+		updateShareProxy()
+	end
+
+	function barOnLeave(self)
+		-- Moving onto the proxy also leaves the bar
+		if proxy and proxy:IsShown() and proxy:IsMouseOver() then return end
+		if hoveredFrame == self then
+			hoveredFrame = nil
+		end
+		updateShareProxy()
+	end
+end
+
 do
 	local CreateFrame, IsShiftKeyDown = CreateFrame, IsShiftKeyDown
 
@@ -315,11 +417,16 @@ do
 		if obj then
 			local currentTime = GetTime()
 			local delta = currentTime - obj.lastUpdate
+			if delta < 0.01 then
+				return
+			end
 			local updateInterval
 			if obj.isHidden and not obj.callback then
 				-- Hidden bars only need periodic expiry/visibility checks. Preserve the existing cadence for callback users.
 				updateInterval = 0.25
 			elseif obj.enlarged or obj.moving == "move" or obj.moving == "enlarge" then
+				updateInterval = 0.01
+			elseif not obj.isHidden and not obj.paused and (obj.totalTime <= 15 or obj.timer - delta - (DBT.Options.VarianceEnabled3 and obj.hasVariance and obj.varianceDuration or 0) <= (DBT.Options.EnlargeBarTime or 11)) then
 				updateInterval = 0.01
 			else
 				updateInterval = 0.04
@@ -370,6 +477,10 @@ do
 		frame:SetScript("OnMouseDown", onMouseDown)
 		frame:SetScript("OnMouseUp", onMouseUp)
 		frame:SetScript("OnHide", onHide)
+		if DBM:IsRestricted() then
+			frame:SetScript("OnEnter", barOnEnter)
+			frame:SetScript("OnLeave", barOnLeave)
+		end
 		---@type DBTBar
 		frame.obj = nil
 		local bar = CreateFrame("StatusBar", "$parentBar", frame)
@@ -466,7 +577,7 @@ do
 		local varianceMaxTimer, varianceMinTimer, varianceDuration
 		varianceMaxTimer, varianceMinTimer, varianceDuration = parseTimer(timer)
 		if varianceMaxTimer then
-			if DBT.Options.VarianceEnabled2 then
+			if DBT.Options.VarianceEnabled3 then
 				timer = varianceMaxTimer
 			else
 				timer = varianceMinTimer or varianceMaxTimer
@@ -766,12 +877,14 @@ do
 				end
 			end
 		end
+		updateShareProxy() -- hide the share button if the bar under it just became click-through
 	end
 
 	---@param self DBT
 	local function moveEnd(self)
 		updateClickThrough(self, self.Options.ClickThrough)
 		self.movable = false
+		updateShareProxy()
 		DBM.Options.InfoFrameLocked = oldInfoFrameLocked
 		DBM.InfoFrame:Hide()
 --		DBM.Options.RangeFrameLocked = oldRangeFrameLocked
@@ -794,6 +907,7 @@ do
 		end
 		updateClickThrough(self, false)
 		self.movable = true
+		updateShareProxy()
 		DBM:Unschedule(moveEnd, self)
 		DBM:Schedule(moveDuration, moveEnd, self)
 		oldInfoFrameLocked = DBM.Options.InfoFrameLocked
@@ -1193,7 +1307,7 @@ function barPrototype:SetVariance()
 	local frame_name = self.frame:GetName()
 	local varianceTex = _G[frame_name.."BarVariance"]
 	local varianceTexBorder = _G[frame_name.."BarVarianceBorder"]
-	if DBT.Options.VarianceEnabled2 and self.hasVariance then
+	if DBT.Options.VarianceEnabled3 and self.hasVariance then
 		local varianceWidth = self.frame:GetWidth() * (self.varianceDuration / self.totalTime)
 		varianceTex:SetWidth(varianceWidth)
 
@@ -1305,9 +1419,9 @@ function barPrototype:Update(elapsed)
 	local hiddenBarTime = barOptions.HiddenBarTime or 60
 	local fillUpBars = isEnlarged and barOptions.FillUpLargeBars or not isEnlarged and barOptions.FillUpBars
 	local ExpandUpwards = isEnlarged and barOptions.ExpandUpwardsLarge or not isEnlarged and barOptions.ExpandUpwards
-	local VarianceEnabled2 = barOptions.VarianceEnabled2
---	local varianceBehaviorZeroMax = VarianceEnabled2 self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMaxTimer"
-	local varianceBehaviorNeg = VarianceEnabled2 and self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMinTimerAndNeg"
+	local VarianceEnabled3 = barOptions.VarianceEnabled3
+--	local varianceBehaviorZeroMax = VarianceEnabled3 self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMaxTimer"
+	local varianceBehaviorNeg = VarianceEnabled3 and self.hasVariance and barOptions.VarianceBehavior == "ZeroAtMinTimerAndNeg"
 	local timerCorrectedNegative = varianceBehaviorNeg and timerLowestValueFromVariance or timerValue
 	local r, g, b
 	local updateNeeded, sortingNeeded = false, false
@@ -1460,14 +1574,14 @@ function barPrototype:Update(elapsed)
 			updateNeeded = true
 		end
 	end
-	if (DBM.Options.fixBlizzApi or barOptions.HideLongBars) and not isHidden and ((barOptions.VarianceEnabled2 and timerLowestValueFromVariance or timerValue) > hiddenBarTime) then
+	if (DBM.Options.fixBlizzApi or barOptions.HideLongBars) and not isHidden and ((barOptions.VarianceEnabled3 and timerLowestValueFromVariance or timerValue) > hiddenBarTime) then
 		self:RemoveFromList()
 		self.isHidden = true
 		self.moving = nil
 		self.enlarged = false
 		self:ResetAnimations()
 		updateNeeded = true
-	elseif isHidden and ((barOptions.VarianceEnabled2 and timerLowestValueFromVariance or timerValue) <= hiddenBarTime) then
+	elseif isHidden and ((barOptions.VarianceEnabled3 and timerLowestValueFromVariance or timerValue) <= hiddenBarTime) then
 		self:RemoveFromList()
 		self.isHidden = nil
 		self.moving = nil
@@ -1476,7 +1590,7 @@ function barPrototype:Update(elapsed)
 		sortingNeeded = true
 		updateNeeded = true
 	--This line looks iffy. isn't this checking if a small bar should enlarge? why is it checking not self.small instead of self.huge?
-	elseif not paused and ((barOptions.VarianceEnabled2 and timerLowestValueFromVariance or timerValue) <= enlargeTime) and not self.small and not isEnlarged and isMoving ~= "enlarge" and enlargeEnabled and not isHidden then
+	elseif not paused and ((barOptions.VarianceEnabled3 and timerLowestValueFromVariance or timerValue) <= enlargeTime) and not self.small and not isEnlarged and isMoving ~= "enlarge" and enlargeEnabled and not isHidden then
 		self:RemoveFromList()
 		self:Enlarge()
 		sortingNeeded = true
@@ -1761,21 +1875,36 @@ end
 
 do
 	local tostring, mfloor = tostring, math.floor
+	local canaccesstable = _G.canaccesstable or function() return true end
 	local ChatEdit_GetActiveWindow, SendChatMessage, IsInGroup, IsInRaid = ChatEdit_GetActiveWindow, C_ChatInfo.SendChatMessage or SendChatMessage, IsInGroup, IsInRaid
-	function barPrototype:Announce()
-		if DBM:IsRestricted() then return end--Don't announce if it's past midnight, secrets can't be shared
+	---The text for sharing the bar to chat, nil if it can't be shared (secret text, time or color)
+	---@return string?
+	function barPrototype:GetAnnounceText()
+		if self.isSecret or not self.frame then return end
+		local text = _G[self.frame:GetName().."BarName"]:GetText()
+		local color = self.color
+		if DBM:hasanysecretvalues(text, self.timer, color) then return end
+		if color and (not canaccesstable(color) or DBM:hasanysecretvalues(color.r, color.g, color.b)) then return end
 		local msg
 		if DBT.announceHook then
 			msg = DBT.announceHook(self)
+			if DBM:issecretvalue(msg) then return end
 		end
-		msg = msg or ("%s %d:%02d"):format(tostring(_G[self.frame:GetName().."BarName"]:GetText()):gsub("|T.-|t", ""), mfloor(self.timer / 60), self.timer % 60)
+		msg = msg or ("%s %d:%02d"):format(tostring(text):gsub("|T.-|t", ""), mfloor(self.timer / 60), self.timer % 60)
+		-- One line only: timer labels can come from other players, and the share button runs the text as a macro
+		return (msg:gsub("[\r\n]", " "))
+	end
+
+	-- Classic clients; retail and Forever share through the macro button over the bar (see barOnEnter)
+	function barPrototype:Announce()
+		if DBM:IsRestricted() then return end
+		local msg = self:GetAnnounceText()
+		if not msg then return end
 		local chatWindow = ChatEdit_GetActiveWindow()
 		if chatWindow then
 			chatWindow:Insert(msg)
-		else
-			if not DBM:IsRestricted() then
-				SendChatMessage(msg, (IsInGroup(2) and "INSTANCE_CHAT") or (IsInRaid() and "RAID") or "PARTY")
-			end
+		elseif not DBM:MidRestrictionsActive(false, false, true) then -- addon chat is blocked during chat lockdown (encounters, Mythic+, PvP matches)
+			SendChatMessage(msg, (IsInGroup(2) and "INSTANCE_CHAT") or (IsInRaid() and "RAID") or "PARTY")
 		end
 	end
 end

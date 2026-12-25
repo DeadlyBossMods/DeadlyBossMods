@@ -1,4 +1,4 @@
-## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504, 120105, 120107
+## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504, 120107, 120200
 ## Category: DBM
 ## Group: DBM-Core
 ## Title:|cffffe00a<|r|cffff7d0aDBM Core|r|cffffe00a>|r |cff69ccf0Main Core|r
@@ -12,7 +12,7 @@
 ## Title-frFR:|cffffe00a<|r|cffff7d0aDBM Core|r|cffffe00a>|r |cff69ccf0Noyau|r
 ## Notes: Deadly Boss Mods
 ## Dependencies: DBM-StatusBarTimers
-## OptionalDependencies: LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibChatAnims, LibDBIcon-1.0, LibSpecialization, LibKeystone, CustomNames, Masque, ChatThrottleLib
+## OptionalDependencies: LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibChatAnims, LibDBIcon-1.0, LibSpecialization, LibKeystone, CustomNames, Masque, ChatThrottleLib, LibExfiltrator
 ## SavedVariables: DBM_AllSavedOptions, DBM_MinimapIcon, DBM_AnnoyingPopupDisables, DBM_Keystones
 ## SavedVariablesPerCharacter: DBM_UsedProfile, DBM_UseDualProfile, DBM_CharSavedRevision
 ## IconTexture: Interface\AddOns\DBM-Core\textures\dbm_airhorn
@@ -36,7 +36,8 @@ Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\lib.xml
 Libs\LibSpecialization\LibSpecialization.lua
 Libs\LibDropDownMenu\LibDropDownMenu.xml [AllowLoadGameType tbc, wrath]
-Libs\LibCustomGlow-1.0\LibCustomGlow-1.0.xml
+Libs\LibCustomGlow-1.0\LibCustomGlow-1.0.xml [AllowLoadGameType classic]
+Libs\LibExfiltrator\LibExfiltrator.lua
 
 localization.en.lua
 localization.br.lua [AllowLoadTextLocale ptBR]
@@ -118,6 +119,7 @@ modules\objects\EnrageTimer.lua
 modules\objects\Announce.lua
 modules\objects\SpecialWarning.lua
 modules\objects\Yell.lua
+modules\objects\QuestTurnIn.lua
 modules\objects\Sorting.lua
 DBM-TextTimers.lua
 modules\AuraTracking.lua [AllowLoadGameType mainline]

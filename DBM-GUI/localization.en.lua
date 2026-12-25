@@ -158,6 +158,7 @@ L.CustomOptions						= "This category contains custom options for an ability or 
 --
 
 -- Panel: Common Trash
+L.GenericTrashBossTargetNote		= "Boss-level enemies (-1) are treated like your target for filtering, sound, and throttling; disabled categories still apply."
 L.GenericTrashForeverDungeonDescription = "Generic cast warnings, enabled by default for dungeon trash of all levels. Boss alerts require an active, enabled boss module explicitly enrolled for generic warnings. Dungeon and raid settings are independent and saved in core profiles. Uses the normal warning sound. Your selected target bypasses throttling."
 L.GenericTrashForeverRaidDescription = "Generic cast warnings, enabled by default for raid trash of all levels. Boss alerts require an active, enabled boss module explicitly enrolled for generic warnings. Dungeon and raid settings are independent and saved in core profiles. Uses the normal warning sound. Your selected target bypasses throttling."
 L.GenericTrashForeverEnabled		= "Enable in all dungeons"
@@ -167,6 +168,7 @@ L.GenericTrashElite					= "Elite mob casts"
 L.GenericTrashEliteFilter			= "Elite mobs"
 L.GenericTrashStandardMobs			= "Standard mobs"
 L.GenericTrashTitle					= "Common Trash"
+L.GenericTrashDelveTitle			= "Delves"
 L.GenericTrashDungeonDescription	= "Dungeon trash warnings; boss alerts require an active, enabled boss module explicitly enrolled for generic warnings. On Retail, enemies from 3 levels below to 2 above you, or boss level: Standard at -3 to 0; Lieutenants at +1/+2 or boss level (-1). Dungeon settings are independent and saved in core profiles. Uses the normal warning sound. Your target bypasses throttling."
 L.GenericTrashRaidDescription		= "Raid trash warnings; boss alerts require an active, enabled boss module explicitly enrolled for generic warnings. On Retail, enemies from 3 levels below to 2 above you, or boss level; all admitted enemies use Standard settings. Raid settings are independent and saved in core profiles. Uses the normal warning sound. Your target bypasses throttling."
 L.GenericTrashDelveDescription		= "Delve trash warnings; boss alerts require an active, enabled boss module explicitly enrolled for generic warnings. Enemies from 3 levels below to 2 above you, or boss level: Standard at -3 to 0; Lieutenants at +1/+2 or boss level (-1). Delve settings are independent and saved in core profiles. Uses the normal warning sound. Your target bypasses throttling."
@@ -228,6 +230,7 @@ L.AutoReplySound					= "Play alert sound and flash application icon when receivi
 L.Area_CombatAlerts					= "Combat Alert Options"
 L.Area_CombatAlertsRetail			= "Combat Alert Options (outdoor only)"
 L.AFKHealthWarning					= "Play alert sound and flash application icon if you are losing health (at any percent) while AFK flag present"
+L.AFKCombatWarning					= "Play alert sound and flash application icon when entering combat while AFK (outside restricted content)"
 L.HealthWarningLow					= "Play alert sound and flash application icon if you are losing health (while below 35 percent)"
 L.EnteringCombatAlert				= "Play alert sound and flash application icon when you enter combat"
 L.LeavingCombatAlert				= "Play alert sound when you leave combat"
@@ -368,6 +371,7 @@ L.SetPAIconSpacing					= "Icon spacing"--Slider, Reused for personal and tank
 L.HidePATooltip						= "Disable on hover spell tooltip"--checkbox
 L.HidePABorder						= "Disable border"--checkbox
 L.OnlyBossOrRoleAuras				= "Show only Boss/Role Auras (Note Blizzard curated and does not show all important auras)"
+L.HideOnPartyFramesFilter			= "Use Blizzard's Hide on Party Frames filter (may hide important auras)"
 L.Area_TankPrivateAuras				= "Co-Tank Debuff Aura Options"
 L.EnableTankPrivateAuraIcons		= "Show aura icons for the first tank-role player that isn't you"--checkbox
 L.CoTankVisibility					= "Show co tank when:"
@@ -469,6 +473,7 @@ L.EventEngageMusic					= "Set music played during encounters"
 L.Area_EventSoundsExtras			= "Event Sound Options"
 L.EventMusicCombined				= "Allow all music choices in dungeon and encounter selections (changing this option requires UIReload to reflect changes)"
 L.DisableBuiltInMusic				= "Disable built in event sounds music and only load 3rd party music packs"
+L.EventMusicRandomNext				= "Play a new song when the previous one finishes if 'Random' is selected. Only music with a supplied duration is eligible."
 L.Area_EventSoundsFilters			= "Event Sound Filter Conditions"
 L.EventFilterDungMythicMusic		= "Do not play dungeon music on Mythic/Mythic+ difficulty"
 L.EventFilterMythicMusic			= "Do not play encounter music on Mythic/Mythic+ difficulty"
@@ -591,7 +596,7 @@ L.FillUpBars						= "Fill up"
 L.ClickThrough						= "Disable mouse events (click through)"
 L.Bar_Decimal						= "Decimal shows below time"
 L.Bar_Alpha							= "Alpha"
-L.Bar_EnlargeTime					= "Bar enlarges below time"
+L.Bar_EnlargeTime					= "Enlarge / smooth small bars below"
 L.Bar_AppearTime					= "Bar are hidden above time"--Used for when hidden bars show on the small bar anchor
 L.Bar_HideLongBars					= "Hide bars until they are below above threshold"
 L.BarSpark							= "Bar spark"
@@ -750,7 +755,7 @@ L.ConfigAreaFooter2					= "Recommended to consider all roles and do not exclude 
 
 L.Area_receivingOptions				= "Receiving Options (NYI, coming later)"--NYI
 L.NoAnnounceOverride				= "Do not accept announce overrides from raid leaders."--NYI
-L.NoTimerOverridee					= "Do not accept timer overrides from raid leaders."--NYI
+L.NoTimerOverride					= "Do not accept timer overrides from raid leaders."--NYI
 L.ReplaceMyConfigOnOverride			= "WARNING: Perminantly replace my mod configurations with Raid leaders, on override"--NYI
 L.ReceivingFooter					= "Icon and chat bubble option overrides cannot be opted out since these settings affect other players around you"--NYI
 L.ReceivingFooter2					= "If you enable these options, it's between you and RL if your configuration causes conflict with their intent"--NYI
@@ -771,7 +776,7 @@ L.EnableWBSharing 					= "Share when you pull/defeat a world boss with your guil
 
 -- Tab: Frames & Integrations
 L.TabCategory_Frames				= "Frames & Integrations"
-L.Area_NamelateInfo					= "DBM Nameplate Auras Info"
+L.Area_NameplateInfo				= "DBM Nameplate Auras Info"
 -- Panel: InfoFrame
 L.Panel_InfoFrame					= "Infoframe"
 

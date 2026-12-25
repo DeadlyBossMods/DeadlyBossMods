@@ -1,13 +1,34 @@
+-- Diablohu(diablohudream@gmail.com)
+-- yleaf(yaroot@gmail.com)
+----Mini Dragon <流浪者酒馆-Brilla@金色平原(The Golden Plains-CN)> projecteurs@gmail.NOSPAM.com 20260626
 -- 泰坦重铸时光服-时光2-法师-旺仔芒果/椰奶冻-2026.11.13--
 
 if GetLocale() ~= "zhCN" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
+L.LOGS_NEEDED = "此模块尚未完善。我们需要更多这场战斗的日志来改进它。你可以按照此处的说明自愿提供日志：|Haddon:DBM:logsneeded|h|cff3588ff[了解如何提供帮助]|r|h"
+L.DEBUG_LOG_AUTO_CAPTURE = "自动截图"
+L.DEBUG_LOG_HC_YES = "HC 是"
+L.DEBUG_LOG_HC_NO = "HC 否"
+L.DEBUG_LOG_FALLBACK = "回退"
+L.DEBUG_LOG_NO_OUTPUT = "无输出"
+L.DEBUG_LOG_PENDING = "待处理"
+L.DEBUG_LOG_CLEAR_ALL = "清除全部"
+L.DEBUG_LOG_CLEAR_PULL = "清除战斗"
+L.DEBUG_LOG_CLEAR_SEGMENT = "清除片段"
+L.DEBUG_LOG_GENERAL = "常规"
+L.DEBUG_LOG_PULL = "战斗 %d（难度 %d）"
+L.DEBUG_LOG_SEGMENT = "片段 %d"
+L.DEBUG_LOG_LIMIT_COUNT = "最多保存 %d 个片段"
+L.DEBUG_LOG_OPEN_AUTO = "打开时：自动"
+L.DEBUG_LOG_OPEN_PULL = "打开时：最近的战斗"
+L.DEBUG_LOG_OPEN_ANY = "打开时：最近的片段"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "存储无限制"
+L.DEBUG_LOG_LEVEL = "日志过滤：等级 %d"
+L.CONSUMABLES_SHAMAN_IMBUES = {"风怒", "火舌", "大地生命"}
+L.CONSUMABLES_PALADIN_IMBUES = {"圣言祭礼", "恳求祭礼"}
 L.AURA_FONT_RESET = "检测到无效的光环文本字体设置，已重置为默认值。"
-	L.DEBUG_LOG_BINARY					= "二进制捕获字体"
-	L.DEBUG_LOG_TEXT					= "普通可读字体"
-	L.DEBUG_LOG_FONT_ERROR				= "无法加载二进制调试字体，已还原为普通可读字体。"
 
 local dateTable = date("*t")
 if dateTable.day and dateTable.month and dateTable.day == 1 and dateTable.month == 4 then
@@ -42,7 +63,6 @@ L.TEXT_ONLY_RANGE			= "因API限制，距离窗体只能显示绝对距离值。
 L.NO_RANGE					= "距离窗体已无法使用。本命令将会被移除。"
 L.NO_ARROW					= "箭头在副本中无法使用"
 L.HUDMAP_NOT_INSTALLED			= "DBM-HudMap 未安装或未启用。"
-L.NO_HUD					= "HUDMap 在副本中无法使用"
 L.NO_COMMS					= "插件之间的通信在战斗或激活的大秘中无法使用。战斗或地下城结束后，请再次使用此命令。"
 
 L.DYNAMIC_DIFFICULTY_CLUMP	= "由于玩家数量不足，" .. L.DBM .. " 无法开启动态距离检测。"
@@ -68,7 +88,7 @@ L.BOSS_DOWN_L				= "%s战斗胜利！用时%s！上次用时%s，最快用时%s�
 L.BOSS_DOWN_NR				= "%s战斗胜利！用时%s！新的纪录诞生了！原纪录为%s。总计%d次胜利。"
 L.RAID_DOWN					= "%s目标达成，用时%s！"
 L.RAID_DOWN_L				= "%s目标达成，用时%s！最快用时%s！"
-L.RAID_DOWN_NR				= "%s目标达成，用时%s！最快用时%s！新的纪录诞生了！原纪录为%s！"
+L.RAID_DOWN_NR				= "%s目标达成，用时%s！新的纪录诞生了！原纪录为%s！"
 L.GUILD_BOSS_DOWN			= "%2$s开组的公会版%1$s战斗胜利！用时%3$s！"
 L.SCENARIO_COMPLETE			= "场景战役-%s战斗胜利！用时%s!"
 L.SCENARIO_COMPLETE_I		= "场景战役-%s战斗胜利！总计%d次胜利。"
@@ -317,6 +337,7 @@ L.SLASHCMD_HELP				= {
 	"/dbm key: 执行大秘钥石和评级检查，适用于队伍/公会，并提供副本传送的快捷方式。 (也可使用: key, keys, keystone)",
 	"/dbm lag: 检测全团网络延时",
 	"/dbm durability: 检测全团装备耐久度",
+	"/dbm consumables: 进行团队消耗品检查 (alias: cons, consumes).",
 	"/dbm brez: 显示战复计时器框架以供定位。",
 	"/dbm help2: 显示额外的/命令"
 }
@@ -335,9 +356,8 @@ L.SLASHCMD_HELP2				= {
 	"可用命令:",
 	"-----------------",
 	"/dbm version: 进行团队范围的" .. L.DBM .. "版本检测(也可使用: ver)",
-	"/dbm version2: 进行团队范围的" .. L.DBM .. "版本检测并密语那些过期版本用户(也可使用: ver2)",
+	version2 = "/dbm version2: 进行团队范围的" .. L.DBM .. "版本检测并密语那些过期版本用户(也可使用: ver2)",
 	"/range <码> 或者 /distance <码>: 显示距离雷达窗体。使用 /rrange 或者 /rdistance 翻转颜色。",
-	"/hudar <码>: 显示基于HUD的距离显示器提示器。",
 	"/dbm arrow: 显示" .. L.DBM .. "箭头，输入'/dbm arrow'查询更多信息。",
 	"/dbm hud: 显示DBM hud，输入'/dbm hud'查询更多信息。",
 	"/dbm dbtdebug: 显示用于错误报告的已净化计时条诊断信息。"
@@ -346,6 +366,7 @@ L.DBT_DEBUG_HEADER			= "DBT 诊断信息（已净化；不含首领战或保密�
 L.DBT_DEBUG_EMPTY			= "自界面重载后，未捕获到 DBT 样式刷新。"
 L.DBT_DEBUG_DISABLED			= "捕获已禁用。请在重现问题前启用 DBM 调试模式。"
 L.DBT_DEBUG_NOTICE			= "请在错误报告中附上此聊天输出。"
+L.DBT_ANNOUNCE_IN_COMBAT		= "战斗中无法将计时条分享到聊天频道。"
 L.TIMER_USAGE	= {
 	L.DBM .. "计时器可用命令:",
 	"-----------------",
@@ -684,8 +705,6 @@ L.AUTO_YELL_ANNOUNCE_TEXT.icontarget		= "{rt%%1$d}{rt%%1$d}{rt%%1$d}"
 --
 L.AUTO_YELL_CUSTOM_POSITION				= "{rt%d}%s"--Doesn't need translating. Has no strings (Used in niche situations such as icon repeat yells)
 L.AUTO_YELL_CUSTOM_FADE				= "%s 消失"
-L.AUTO_HUD_OPTION_TEXT				= "为$spell:%s显示HudMap(退休了)"
-L.AUTO_HUD_OPTION_TEXT_MULTI			= "为多个机制显示HudMap(退休了)"
 L.AUTO_NAMEPLATE_OPTION_TEXT			= "为$spell:%s显示姓名面板光环，包括兼容插件和"..L.DBM
 L.AUTO_NAMEPLATE_OPTION_TEXT_FORCED		= "为$spell:%s显示姓名面板光环，只包括"..L.DBM
 L.AUTO_RANGE_OPTION_TEXT				= "距离监视(%s码)：$spell:%s"--string used for range so we can use things like "5/2" as a value for that field
@@ -706,6 +725,7 @@ L.AUTO_CUSTOMALERT_OPTION_TEXT			= "设置$spell:%s即将施放时的警报音�
 L.AUTO_GOSSIP_BUFFS					= "自动选择NPC对话来开启专业增益"
 L.AUTO_GOSSIP_PERFORM_ACTION		= "自动选择NPC对话来执行动作（例如传送）"
 L.AUTO_GOSSIP_START_ENCOUNTER		= "自动选择NPC对话来开始战斗"--This will never need to be plural, since it won't be in a trash mod like other two
+L.AUTO_GOSSIP_QUESTS				= "自动交付收集的任务物品（按住Shift跳过）"
 
 -- New special warnings
 L.MOVE_WARNING_BAR				= "可拖动的团队警告"
@@ -714,21 +734,6 @@ L.MOVE_SPECIAL_WARNING_BAR		= "可拖动的特别警告"
 L.MOVE_SPECIAL_WARNING_TEXT		= "特别警告"
 L.MOVE_PRIVATE_AURA_TEXT				= "<secret value> 瞄准你使用法术 <secret value>"
 L.MOVE_PRIVATE_AURA_DISABLED			= "预览被禁用，因为光环框架在选项中全局禁用。"
-
-L.HUD_INVALID_TYPE				= "无效的HUD类型"
-L.HUD_INVALID_TARGET				= "没有给定HUD目标"
-L.HUD_INVALID_SELF				= "不能把自己设定成HUD目标"
-L.HUD_INVALID_ICON				= "当使用团队标记作为HUD目标定义时，不能定义一个没有团队标记的目标"
-L.HUD_SUCCESS					= "HUD成功地使用了你的参数启动了。HUD会在%s关闭, 或者输入 '/dbm hud hide'来关闭"
-L.HUD_USAGE	= {
-	L.DBM .. "-HudMap 可用命令：",
-	"-----------------",
-	"/dbm hud <类型> <目标> <持续时间> 新建一个指向玩家的HUD指示器",
-	"变量-类型: arrow, dot, red, blue, green, yellow, icon (请输入英语。需要相应的带团队标记的目标。)",
-	"变量-目标: target, focus, <玩家名字> (如果是玩家名字是拉丁字母请区分大小写)",
-	"变量-持续时间: 秒数. 如果这个参数留空, 默认为20分钟",
-	"/dbm hud hide: 清空并关闭HUD"
-}
 
 L.ARROW_MOVABLE				= "可移动箭头"
 L.ARROW_WAY_USAGE				= "/dway <x> <y>: 新建一个箭头到指定位置 (使用区域地图坐标系)"
@@ -765,8 +770,6 @@ L.CONSUMABLES_WEAPON			= "武器"
 L.CONSUMABLES_HS				= "治疗石"
 L.CONSUMABLES_RUNE				= "符文"
 L.CONSUMABLES_NA				= "N/A"
-L.CONSUMABLES_SHAMAN_IMBUES	= "风怒火舌大地生命武器"
-L.CONSUMABLES_PALADIN_IMBUES	= "圣化仪式裁决仪式"
 L.BREZ_HEADER					= "战斗复活"
 
 L.OVERRIDE_ACTIVATED			= "本次战斗的配置已经被队长的配置覆盖"
@@ -801,7 +804,6 @@ L.DBM_INSTALL_PACKAGE_MOP		= "熊猫人之谜模块"
 L.DBM_INSTALL_PACKAGE_DUNGEON	= "五人本与事件模块"
 
 -- Tests
-L.DBM_TAINTED_BY_TESTS			= "DBM曾经在当前进程中使用过测试模式的时间卷曲功能，建议你在正式战斗前 /reload 界面以防止DBM出现奇怪的问题。"
 
 -- Boss tooltip
 L.TOOLTIP_DBM					= L.DBM .. " 信息"
@@ -845,22 +847,29 @@ L.KEYSTONE_NAMES[556] = '萨隆' -- Pit of Saron
 L.KEYSTONE_NAMES[557] = '风行' -- Windrunner Spire
 L.KEYSTONE_NAMES[558] = '魔导' -- Magister's Terrace
 L.KEYSTONE_NAMES[559] = '节点' -- Nexus-Point Xenas
-L.KEYSTONE_NAMES[560] = '迈萨拉' -- Maisara Caverns
+L.KEYSTONE_NAMES[560] = '洞窟' -- Maisara Caverns
 L.KEYSTONE_NAMES[583] = '执政' -- Seat of the Triumvirate
 L.KEYSTONE_NAMES[249] = '诸王' -- King's Rest
-L.KEYSTONE_NAMES[250] = '塞塔' -- Temple of Sethraliss
+L.KEYSTONE_NAMES[250] = '神庙' -- Temple of Sethraliss
 L.KEYSTONE_NAMES[399] = '红玉' -- Ruby Life Pools
-L.KEYSTONE_NAMES[584] = '眩光' -- The Blinding Vale
-L.KEYSTONE_NAMES[585] = '虚空' -- Voidscar Arena
-L.KEYSTONE_NAMES[586] = '纳洛' -- Den of Nalorakk
+L.KEYSTONE_NAMES[584] = '夺目谷' -- The Blinding Vale
+L.KEYSTONE_NAMES[585] = '竞技场' -- Voidscar Arena
+L.KEYSTONE_NAMES[586] = '洞穴' -- Den of Nalorakk
 L.KEYSTONE_NAMES[587] = '密谋' -- Murder Row
 L.KEYSTONE_NAMES[588] = '毒牙' -- Altar of Fangs
+
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "你想使用游戏自带的计时条还是DBM的计时条？"
 L.MN_BLIZZARD_TIMELINE	= "游戏自带计时条"
 L.MN_DBM_TIMELINE		= "DBM计时条"
-L.MN_WARNIGS_HEADER		= "你想使用游戏自带的战斗警告，还是DBM战斗警告？"
+L.MN_WARNINGS_HEADER	= "你想使用游戏自带的战斗警告，还是DBM战斗警告？"
 L.MN_BLIZZARD_WARNINGS	= "游戏自带警告"
 L.MN_DBM_WARNINGS		= "DBM警告"
 L.MN_TEXT_TIMERS_HEADER	= "要使用文字计时器吗？\n（使用 DBM 计时条数据，即使计时条未显示）"

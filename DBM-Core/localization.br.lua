@@ -2,9 +2,25 @@ if GetLocale() ~= "ptBR" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.DEBUG_LOG_BINARY = "Fonte de captura binária"
-L.DEBUG_LOG_TEXT = "Fonte legível"
-L.DEBUG_LOG_FONT_ERROR = "Não foi possível carregar a fonte binária de depuração. A fonte legível foi restaurada."
+L.LOGS_NEEDED = "Este módulo ainda está incompleto. Mais registros desta luta nos ajudariam a melhorá-lo. Se quiser, você pode contribuir com seus registros seguindo estas instruções: |Haddon:DBM:logsneeded|h|cff3588ff[Saiba como ajudar]|r|h"
+L.DEBUG_LOG_AUTO_CAPTURE = "Capturas automáticas"
+L.DEBUG_LOG_HC_YES = "HC Sim"
+L.DEBUG_LOG_HC_NO = "HC Não"
+L.DEBUG_LOG_FALLBACK = "Alternativa"
+L.DEBUG_LOG_NO_OUTPUT = "sem saída"
+L.DEBUG_LOG_PENDING = "pendente"
+L.DEBUG_LOG_CLEAR_ALL = "Limpar tudo"
+L.DEBUG_LOG_CLEAR_PULL = "Limpar tentativa"
+L.DEBUG_LOG_CLEAR_SEGMENT = "Limpar segmento"
+L.DEBUG_LOG_GENERAL = "Geral"
+L.DEBUG_LOG_PULL = "Tentativa %d (dificuldade %d)"
+L.DEBUG_LOG_SEGMENT = "Segmento %d"
+L.DEBUG_LOG_LIMIT_COUNT = "Guardar até %d segmentos"
+L.DEBUG_LOG_OPEN_AUTO = "Ao abrir: Automático"
+L.DEBUG_LOG_OPEN_PULL = "Ao abrir: Última tentativa"
+L.DEBUG_LOG_OPEN_ANY = "Ao abrir: Último segmento"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "Sem limite de armazenamento"
+L.DEBUG_LOG_LEVEL = "Filtro do registro: nível %d"
 L.CONSUMABLES_SHAMAN_IMBUES = {"Fúria dos Ventos", "Labaredas", "Terraviva"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Rito da Santificação", "Rito da Adjuração"}
 L.AURA_FONT_RESET = "Configurações de fonte de texto de aura inválidas detectadas e redefinidas para os padrões."
@@ -321,7 +337,7 @@ L.SLASHCMD_HELP2					= {
 	"Comandos disponíveis:",
 	"-----------------",
 	"/dbm version: Realiza uma verificação de versão de toda a raide. (ou: ver).",
-	"/dbm version2: Realiza uma verificação de versão de toda a raide e sussurra para avisando os membros que estão desatualizados (alias: ver2).",
+	version2 = "/dbm version2: Realiza uma verificação de versão de toda a raide e sussurra para avisando os membros que estão desatualizados (alias: ver2).",
 	"/range <número> ou /distance <número>: Mostra o quadro de distância. /rrange ou /rdistance para inverter as cores.",
 	"/dbm arrow: Mostra a seta do " .. L.DBM .. ", veja /dbm arrow help para detalhes.",
 	"/dbm hud: Mostra o HUD do " .. L.DBM .. ", veja '/dbm hud' para detalhes.",
@@ -331,6 +347,7 @@ L.DBT_DEBUG_HEADER					= "Diagnósticos DBT (sanitizados; sem texto de encontro 
 L.DBT_DEBUG_EMPTY					= "Nenhuma atualização de estilo do DBT foi capturada desde que a interface foi recarregada."
 L.DBT_DEBUG_DISABLED					= "A captura está desativada. Ative o Modo de Depuração do DBM antes de reproduzir o problema."
 L.DBT_DEBUG_NOTICE					= "Inclua esta saída do chat no seu relatório de erro."
+L.DBT_ANNOUNCE_IN_COMBAT				= "Os cronômetros não podem ser compartilhados no bate-papo em combate."
 --Translate all of these
 L.TIMER_USAGE						= {
 	"Comandos de cronômetro do DBM:",
@@ -683,6 +700,7 @@ L.AUTO_PRIVATEAURA_OPTION_GTFO_TEXT		= "Reproduzir alertas sonoros do DBM quando
 L.AUTO_PRIVATEAURA_OPTION_POST_TEXT   	= "Reproduzir alertas sonoros do DBM para efeitos persistentes de $spell:%s."
 L.AUTO_CUSTOMTIMER_OPTION_TEXT        	= "Exibir cronômetro para $spell:%s"
 L.AUTO_CUSTOMALERT_OPTION_TEXT        	= "Definir alerta sonoro quando $spell:%s estiver prestes a ser lançado"
+L.AUTO_GOSSIP_QUESTS				= "Entregar automaticamente itens de missão coletados (segure Shift para ignorar)"
 
 -- New special warnings
 L.MOVE_WARNING_BAR 						= "Anúncio móvel"
@@ -788,11 +806,18 @@ L.DUOS						= "Duetos"
 --L.KEYSTONE_NAMES[525] = 'FLOOD' -- Operation Floodgate
 --L.KEYSTONE_NAMES[542] = 'DOME' -- Eco-Dome Al'dani
 
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
+
 -- Midnight
 L.MN_TIMELINE_HEADER   = "Deseja usar a linha temporal da Blizzard ou as barras do DBM?"
 L.MN_BLIZZARD_TIMELINE = "Linha temporal da Blizzard"
 L.MN_DBM_TIMELINE      = "Barras do DBM"
-L.MN_WARNIGS_HEADER   = "Deseja usar as alertas de encontro da Blizzard ou as alertas de encontro do DBM?"
+L.MN_WARNINGS_HEADER   = "Deseja usar as alertas de encontro da Blizzard ou as alertas de encontro do DBM?"
 L.MN_BLIZZARD_WARNINGS= "Alertas da Blizzard"
 L.MN_DBM_WARNINGS     = "Alertas do DBM"
 L.MN_TEXT_TIMERS_HEADER = "Deseja usar temporizadores em texto?\n(Utiliza dados das barras do DBM, mesmo que não estejam visíveis)"

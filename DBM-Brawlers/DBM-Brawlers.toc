@@ -1,4 +1,4 @@
-## Interface: 120105, 120107
+## Interface: 120107, 120200
 ## AllowLoadGameType: standard
 ## Category: DBM
 ## Title:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cff4565ffBrawlers|r

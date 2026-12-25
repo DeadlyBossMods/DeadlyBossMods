@@ -1,8 +1,28 @@
 ---@class DBMLocale
 local L = {}
-L.DEBUG_LOG_BINARY = "Binary capture font"
-L.DEBUG_LOG_TEXT = "Human-readable font"
-L.DEBUG_LOG_FONT_ERROR = "The binary debug font could not be loaded. Restored the human-readable font."
+L.DEBUG_LOG_AUTO_CAPTURE = "Automatic screenshots"
+L.DEBUG_LOG_HC_YES = "HC Yes"
+L.DEBUG_LOG_HC_NO = "HC No"
+L.DEBUG_LOG_FALLBACK = "Fallback"
+L.DEBUG_LOG_NO_OUTPUT = "no output"
+L.DEBUG_LOG_PENDING = "pending"
+L.DEBUG_LOG_NO_LIBRARY = "The debug log window needs LibExfiltrator, which is not installed."
+L.DEBUG_LOG_EXPORTED = "Debug log saved as %d screenshot(s)."
+L.DEBUG_LOG_EXPORT_FAILED = "Debug log screenshots failed: %s"
+L.DEBUG_LOG_LINE_CUT = " [cut off: too long to export]"
+L.DEBUG_LOG_HEADER = "DBM debug log: %s, %s (DBM %s, WoW %s)"
+L.DEBUG_LOG_CLEAR_ALL = "Clear All"
+L.DEBUG_LOG_CLEAR_PULL = "Clear Pull"
+L.DEBUG_LOG_CLEAR_SEGMENT = "Clear Segment"
+L.DEBUG_LOG_GENERAL = "General"
+L.DEBUG_LOG_PULL = "Pull %d (difficulty %d)"
+L.DEBUG_LOG_SEGMENT = "Segment %d"
+L.DEBUG_LOG_LIMIT_COUNT = "Store up to %d segments"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "No storage limit"
+L.DEBUG_LOG_LEVEL = "Log filter: Level %d"
+L.DEBUG_LOG_OPEN_AUTO = "On Open: Auto"
+L.DEBUG_LOG_OPEN_PULL = "On Open: Most recent pull"
+L.DEBUG_LOG_OPEN_ANY = "On Open: Most recent segment"
 L.AURA_FONT_RESET = "Invalid aura text font settings were detected and reset to defaults."
 
 DBM_CORE_L = L
@@ -22,6 +42,7 @@ end
 
 L.HOW_TO_USE_MOD						= "Welcome to " .. L.DBM .. ". Type /dbm help for a list of supported commands. To access options type /dbm in your chat to begin configuration. Load specific zones manually to configure any boss specific settings to your liking as well. " .. L.DBM .. " will setup defaults for your spec, but you may want to fine tune these."
 L.SILENT_REMINDER						= "Reminder: " .. L.DBM .. " is still in silent mode."
+L.LOGS_NEEDED							= "This module is still a work in progress. Logs from this fight would help us improve it. You can optionally contribute logs by following these instructions: |Haddon:DBM:logsneeded|h|cff3588ff[Learn how to help]|r|h"
 L.NEWS_UPDATE							= "|h|c11ff1111News|r|h: DBM has been updated with ability rename feature. Just do /dbm and go to mods category (raids, dungeons, etc) and navigate to the mod you want to rename abilities for."
 L.NEWS_UPDATE_REPEAT					= "|h|c11ff1111News|r|h: DBM has been updated with changes to mod structure so classic and mainline can now use unified (same) modules. This means that Vanilla (including SoD), TBC, Wrath, and Cata raid modules now need to be downloaded separately using same packages as retail. You are currently in a raid that has a missing module. This message will keep showing (and you'll have no functional alerts for this zone) until you've installed missing raid module."
 
@@ -342,7 +363,7 @@ L.SLASHCMD_HELP2						= {
 	"Available slash commands:",
 	"-----------------",
 	"/dbm version: Performs a boss mod version check (alias: ver).",
-	"/dbm version2: Performs a boss mod version check that also whispers out of date users (alias: ver2).",
+	version2 = "/dbm version2: Performs a boss mod version check that also whispers out of date users (alias: ver2).",
 	"/range <number> or /distance <number>: Shows range frame. /rrange or /rdistance to reverse colors.",
 	"/dbm arrow: Shows the " .. L.DBM .. " arrow, see '/dbm arrow help' for details.",
 	"/dbm hud: Shows the " .. L.DBM .. " hud, see '/dbm hud' for details.",
@@ -352,6 +373,7 @@ L.DBT_DEBUG_HEADER						= "DBT diagnostics (sanitized; no encounter or secret te
 L.DBT_DEBUG_EMPTY						= "No DBT style refreshes have been captured since this UI reload."
 L.DBT_DEBUG_DISABLED					= "Capture is disabled. Enable DBM Debug Mode before reproducing the problem."
 L.DBT_DEBUG_NOTICE						= "Please include this chat output with your bug report."
+L.DBT_ANNOUNCE_IN_COMBAT					= "Timers cannot be shared to chat in combat."
 L.TIMER_USAGE							= {
 	L.DBM .. " timer commands:",
 	"-----------------",
@@ -732,6 +754,7 @@ L.AUTO_CUSTOMALERT_OPTION_TEXT			= "Set alert sound for when $spell:%s is about 
 L.AUTO_GOSSIP_BUFFS						= "Auto select gossip choice(s) for npc or profession buffs"
 L.AUTO_GOSSIP_PERFORM_ACTION			= "Auto select gossip choice(s) to perform actions (such as using transports)"
 L.AUTO_GOSSIP_START_ENCOUNTER			= "Auto select gossip choice to start encounter"--This will never need to be plural, since it won't be in a trash mod like other two
+L.AUTO_GOSSIP_QUESTS					= "Auto turn in quests for collected quest items (hold Shift to skip)"
 
 -- New special warnings
 L.MOVE_WARNING_BAR						= "Announce movable"
@@ -870,13 +893,20 @@ L.KEYSTONE_NAMES = {
 	[586] = 'DEN', -- Den of Nalorakk
 	[587] = 'MURDER', -- Murder Row
 	[588] = 'ALTAR', -- Altar of Fangs
+
+	[169] = 'DOCKS', -- Iron Docks
+	[251] = 'ROT', -- The Underrot
+	[316] = 'SC', -- The Stonecore
+	[382] = 'SANG', -- Sanguine Depths
+	[409] = 'ULD', -- Uldaman: Legacy of Tyr
+	[593] = 'TGS', -- Thraegar's Stand
 }
 
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "Do you want to use the Blizzard Timeline or DBM Bars?"
 L.MN_BLIZZARD_TIMELINE	= "Blizzard Timeline"
 L.MN_DBM_TIMELINE		= "DBM Bars"
-L.MN_WARNIGS_HEADER		= "Do you want to use Blizzard Encounter Warnings, or DBM Encounter Warnings?"
+L.MN_WARNINGS_HEADER	= "Do you want to use Blizzard Encounter Warnings, or DBM Encounter Warnings?"
 L.MN_BLIZZARD_WARNINGS	= "Blizzard Warnings"
 L.MN_DBM_WARNINGS		= "DBM Warnings"
 L.MN_TEXT_TIMERS_HEADER	= "Do you want to use timer text?\n(Uses DBM bar data, even if not shown)"

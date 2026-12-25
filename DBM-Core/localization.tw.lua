@@ -2,9 +2,25 @@ if GetLocale() ~= "zhTW" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.DEBUG_LOG_BINARY = "二進位擷取字型"
-L.DEBUG_LOG_TEXT = "一般可讀字型"
-L.DEBUG_LOG_FONT_ERROR = "無法載入二進位除錯字型，已還原一般可讀字型。"
+L.LOGS_NEEDED = "此模組尚未完善。我們需要更多這場戰鬥的日誌來改進它。你可以按照此處的說明自願提供日誌：|Haddon:DBM:logsneeded|h|cff3588ff[了解如何協助]|r|h"
+L.DEBUG_LOG_AUTO_CAPTURE = "自動截圖"
+L.DEBUG_LOG_HC_YES = "HC 是"
+L.DEBUG_LOG_HC_NO = "HC 否"
+L.DEBUG_LOG_FALLBACK = "回退"
+L.DEBUG_LOG_NO_OUTPUT = "無輸出"
+L.DEBUG_LOG_PENDING = "待處理"
+L.DEBUG_LOG_CLEAR_ALL = "清除全部"
+L.DEBUG_LOG_CLEAR_PULL = "清除戰鬥"
+L.DEBUG_LOG_CLEAR_SEGMENT = "清除區段"
+L.DEBUG_LOG_GENERAL = "一般"
+L.DEBUG_LOG_PULL = "戰鬥 %d（難度 %d）"
+L.DEBUG_LOG_SEGMENT = "區段 %d"
+L.DEBUG_LOG_LIMIT_COUNT = "最多儲存 %d 個區段"
+L.DEBUG_LOG_OPEN_AUTO = "開啟時：自動"
+L.DEBUG_LOG_OPEN_PULL = "開啟時：最近的戰鬥"
+L.DEBUG_LOG_OPEN_ANY = "開啟時：最近的區段"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "儲存無限制"
+L.DEBUG_LOG_LEVEL = "記錄篩選：等級 %d"
 L.CONSUMABLES_SHAMAN_IMBUES = {"風怒", "火舌", "大地生命武器"}
 L.CONSUMABLES_PALADIN_IMBUES = {"聖化儀式", "裁決儀式"}
 L.AURA_FONT_RESET = "Invalid aura text font settings were detected and reset to defaults."
@@ -325,7 +341,7 @@ L.SLASHCMD_HELP2						= {--AI translated (check me)
 	"可用的斜線命令:",
 	"-----------------",
 	"/dbm version: 執行首領模組版本檢查（別名：ver）。",
-	"/dbm version2: 執行首領模組版本檢查，並私聊過期用戶（別名：ver2）。",
+	version2 = "/dbm version2: 執行首領模組版本檢查，並私聊過期用戶（別名：ver2）。",
 	"/range <number> 或 /distance <number>: 顯示範圍框架。/rrange 或 /rdistance 反轉顏色。",
 	"/dbm arrow: 顯示 " .. L.DBM .. " 箭頭，詳情請參見 '/dbm arrow help'。",
 	"/dbm hud: 顯示 " .. L.DBM .. " hud，詳情請參見 '/dbm hud'。",
@@ -335,6 +351,7 @@ L.DBT_DEBUG_HEADER			= "DBT 診斷資訊（已清理；不含首領戰或保密�
 L.DBT_DEBUG_EMPTY			= "自重新載入介面後，未擷取到 DBT 樣式更新。"
 L.DBT_DEBUG_DISABLED			= "擷取已停用。請在重現問題前啟用 DBM 偵錯模式。"
 L.DBT_DEBUG_NOTICE			= "請將此聊天輸出附在錯誤回報中。"
+L.DBT_ANNOUNCE_IN_COMBAT		= "戰鬥中無法將計時條分享到聊天頻道。"
 L.TIMER_USAGE	= {
 	L.DBM .. "計時器指令：",
 	"-----------------",
@@ -686,6 +703,7 @@ L.AUTO_CUSTOMALERT_OPTION_TEXT			= "設定$spell:%s即將施放時的警報音�
 L.AUTO_GOSSIP_BUFFS						= "自動選擇npc的對話選項或專業增益"
 L.AUTO_GOSSIP_PERFORM_ACTION			= "自動選擇對話選項來執行動作 (例如使用傳送功能)"
 L.AUTO_GOSSIP_START_ENCOUNTER			= "自動選擇對話選項來開始遭遇戰"
+L.AUTO_GOSSIP_QUESTS				= "自動繳交收集的任務物品（按住Shift跳過）"
 
 -- New special warnings
 L.MOVE_WARNING_BAR			= "可移動提示"
@@ -819,11 +837,18 @@ L.KEYSTONE_NAMES[586] = '納羅拉克' -- Den of Nalorakk
 L.KEYSTONE_NAMES[587] = '兇殺' -- Murder Row
 L.KEYSTONE_NAMES[588] = '毒牙' -- Altar of Fangs
 
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
+
 -- Midnight jazz
 L.MN_TIMELINE_HEADER	= "您想使用暴雪時間線還是DBM計時條呢？"
 L.MN_BLIZZARD_TIMELINE	= "暴雪時間線"
 L.MN_DBM_TIMELINE		= "DBM計時條"
-L.MN_WARNIGS_HEADER		= "您想使用暴雪首領戰警告還是DBM首領戰警告呢？"
+L.MN_WARNINGS_HEADER	= "您想使用暴雪首領戰警告還是DBM首領戰警告呢？"
 L.MN_BLIZZARD_WARNINGS	= "暴雪的警告"
 L.MN_DBM_WARNINGS		= "DBM的警告"
 L.MN_TEXT_TIMERS_HEADER	= "要使用文字計時器嗎？\n（使用 DBM 計時條資料，即使計時條未顯示）"

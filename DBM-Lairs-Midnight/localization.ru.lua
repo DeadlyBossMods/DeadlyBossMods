@@ -7,5 +7,5 @@ local L
 L = DBM:GetModLocalization(2896)
 
 L:SetOptionLocalization({
-	warnAddCasts = "Добавлять общие оповещения заклинаний и целей в период, когда активны большие адды"
+	warnAddCasts = "Общие предупреждения о заклинаниях и целях, пока активны большие адды"
 })

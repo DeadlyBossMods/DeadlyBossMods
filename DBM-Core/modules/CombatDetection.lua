@@ -34,6 +34,7 @@ local lastValidCombat = 0
 local combatInitialized, healthCombatInitialized = false, false
 local questieWatchRestore, bossuIdFound = false, false
 local delayedFunction
+local debugWorldBossMod
 
 local playerName = private.playerName
 local normalizedPlayerRealm = private.isForever and "" or GetRealmName():gsub("[%s-]+", "")
@@ -95,7 +96,7 @@ end
 
 function module:RegisterCoreEvents()
 	DBM:RegisterSafeEvents("PLAYER_REGEN_DISABLED", "ENCOUNTER_START", "ENCOUNTER_END", "BOSS_KILL")
-	if private.isRetail then
+	if private.isRetail or private.isForever then
 		DBM:RegisterSafeEvents("SCENARIO_COMPLETED", "UNIT_HEALTH mouseover target focus player")
 	elseif private.isClassic or private.isMop then
 		DBM:RegisterEvents("UNIT_HEALTH_FREQUENT mouseover target player targettarget")
@@ -246,7 +247,7 @@ do
 			end
 		end
 		--Prio the afk warning if afk
-		if not private.isRetail and (self.Options.AFKHealthWarning2 and not private.IsEncounterInProgress() and UnitIsAFK("player") and self:AntiSpam(3, "AFK")) then--You are afk and losing health, some griever is trying to kill you while you are afk/tabbed out.
+		if self.Options.AFKHealthWarning2 and not private.IsEncounterInProgress() and (not (private.isRetail or private.isForever) or not C_ChatInfo.InChatMessagingLockdown()) and UnitIsAFK("player") and self:AntiSpam(3, "AFK") then
 			self:FlashClientIcon()
 			local voice = DBM.Options.ChosenVoicePack2
 			local path = 566558--Nightelf Bell
@@ -254,7 +255,7 @@ do
 				path = "Interface\\AddOns\\DBM-VP" .. voice .. "\\checkhp.ogg"
 			end
 			self:PlaySoundFile(path)
-			if UnitHealthMax("player") ~= 0 then
+			if not private.isRetail and not private.isForever and UnitHealthMax("player") ~= 0 then
 				local health = UnitHealth("player") / UnitHealthMax("player") * 100
 				self:AddMsg(L.AFK_WARNING:format(health))
 			end
@@ -327,7 +328,8 @@ do
 	end
 
 	function DBM:ENCOUNTER_START(encounterID, name, difficulty, size)
-		private:StartDebugLogFight()
+		debugWorldBossMod = nil
+		private:StartDebugLogFight(encounterID, name, difficulty)
 		self:Debug("|cffff8800ENCOUNTER_START: |r event fired: " .. encounterID .. " " .. name .. " " .. difficulty .. " " .. size, 1, nil, nil, true)
 		if self:IsEnabled() then
 			--Only nag in raids on engage
@@ -389,7 +391,7 @@ do
 
 	function DBM:ENCOUNTER_END(encounterID, name, difficulty, size, success, encounterUnitStatus)
 		self:Debug("|cffff8800ENCOUNTER_END: |r event fired: " .. encounterID .. " " .. name .. " " .. difficulty .. " " .. size .. " " .. success, 1, nil, nil, true)
-		private:EndDebugLogFight()
+		private:EndDebugLogFight(encounterID)
 		if success == 0 then
 			--Only nag on wipes (in any content)
 			self:CheckAvailableMods()
@@ -834,6 +836,11 @@ do
 			--HACK: makes sure that we don't detect a false pull if the event fires again when the boss dies...
 			if mod.lastKillTime and GetTime() - mod.lastKillTime < (mod.reCombatTime or 120) and event ~= "LOADING_SCREEN_DISABLED" then return end
 			if mod.lastWipeTime and GetTime() - mod.lastWipeTime < (event == "ENCOUNTER_START" and 3 or mod.reCombatTime2 or 20) and event ~= "LOADING_SCREEN_DISABLED" then return end
+			difficulties:RefreshCache(true)
+			if event ~= "ENCOUNTER_START" and difficulties.savedDifficulty == "worldboss" and not IsInInstance() and not debugWorldBossMod then
+				debugWorldBossMod = mod
+				private:StartDebugLogFight(mod.combatInfo.eId or mod.id, mod.combatInfo.name, difficulties.difficultyIndex)
+			end
 			if event then
 				self:Debug("StartCombat called by : " .. event .. ". DBM:GetCurrentArea() is " .. self:GetCurrentArea(), 1, nil, nil, true, true)
 				if event ~= "ENCOUNTER_START" then
@@ -864,7 +871,6 @@ do
 				delay = delay + select(4, GetNetStats()) / 1000
 			end
 			--set mod default info
-			difficulties:RefreshCache(true)
 			local name = mod.combatInfo.name
 			local modId = mod.combatInfo.eId or mod.id
 			if private.isRetail then
@@ -933,6 +939,7 @@ do
 					self.Options.RestoreSettingAmbiance = true
 				end
 				if self.Options.DisableMusic and GetCVar("Sound_EnableMusic") == "1" then
+					self:CancelEventMusicRotation()
 					SetCVar("Sound_EnableMusic", 0)
 					self.Options.RestoreSettingMusic = true
 				end
@@ -1094,22 +1101,7 @@ do
 							self.Options.RestoreSettingCustomMusic = nil--Don't actually need it
 						end
 					end
-					local path = "MISSING"
-					if self.Options.EventSoundMusic == "Random" then
-						local usedTable = self.Options.EventSoundMusicCombined and self:GetMusic() or self:GetBattleMusic()
-						if #usedTable >= 3 then
-							local random = fastrandom(3, #usedTable)
-							---@diagnostic disable-next-line: cast-local-type
-							path = usedTable[random].value
-						end
-					else
-						path = self.Options.EventSoundMusic
-					end
-					if path ~= "MISSING" then
-						PlayMusic(path)
-						self.Options.musicPlaying = true
-						--self:Debug("Starting combat music with file: " .. path)
-					end
+					self:PlayEventMusic(self.Options.EventSoundMusic, false)
 				end
 			else
 				self:AddMsg(L.COMBAT_STATE_RECOVERED:format(difficulties.difficultyText .. name, stringUtils.strFromTime(delay)))
@@ -1131,7 +1123,7 @@ do
 		end
 		local cId = self:GetUnitCreatureId(uId)
 		local health = 10--above 2 less than 97, so the usual classic checks will succeed on retail as always "in progress world boss"
-		if not private.isRetail then
+		if not private.isRetail and not private.isForever then
 			--Health is always secret on enemies, even outdoors
 			local currentHealth, maxHealth = UnitHealth(uId), UnitHealthMax(uId)
 			if maxHealth ~= 0 then
@@ -1151,7 +1143,7 @@ do
 					end
 				end
 			end
-			if private.isRetail then return end
+			if private.isRetail or private.isForever then return end
 			if UnitIsUnit("player", uId) and health < 100 and not private.IsEncounterInProgress() then
 				--PRIO afk alert first (still disabled on retail because UnitIsAFK is restricted in combat)
 				if self.Options.AFKHealthWarning2 and (health < (private.isHardcoreServer and 95 or 85)) and UnitIsAFK("player") and self:AntiSpam(5, "AFK") then
@@ -1235,6 +1227,10 @@ do
 			if event then
 				self:Debug("EndCombat called by : " .. event .. ". DBM:GetCurrentArea() is " .. self:GetCurrentArea(), 2, nil, nil, true)
 			end
+			if debugWorldBossMod == mod then
+				debugWorldBossMod = nil
+				private:EndDebugLogFight(mod.combatInfo.eId or mod.id)
+			end
 			if private.enableIcons and not self.Options.DontSetIcons and not self.Options.DontRestoreIcons then
 				-- restore saved previous icon
 				for uId, icon in pairs(mod.iconRestore) do
@@ -1264,6 +1260,9 @@ do
 			local usedDifficultyModifier = mod.engagedDiffModifier or difficulties.difficultyModifier or 0
 			local name = mod.combatInfo.name
 			local modId = mod.combatInfo.eId or mod.id
+			if mod.logsNeeded then
+				self:AddMsg(L.LOGS_NEEDED, nil, true)
+			end
 			if wipe and mod.stats and not mod.noStatistics then
 				mod.lastWipeTime = GetTime()
 				--Fix for "attempt to perform arithmetic on field 'pull' (a nil value)" (which was actually caused by stats being nil, so we never did getTime on pull, fixing one SHOULD fix the other)

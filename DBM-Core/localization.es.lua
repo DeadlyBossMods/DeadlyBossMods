@@ -2,9 +2,25 @@ if GetLocale() ~= "esES" and GetLocale() ~= "esMX" then return end
 if not DBM_CORE_L then DBM_CORE_L = {} end
 
 local L = DBM_CORE_L
-L.DEBUG_LOG_BINARY = "Fuente de captura binaria"
-L.DEBUG_LOG_TEXT = "Fuente legible"
-L.DEBUG_LOG_FONT_ERROR = "No se pudo cargar la fuente binaria de depuración. Se ha restaurado la fuente legible."
+L.LOGS_NEEDED = "Este módulo aún está incompleto. Contar con más registros de este combate nos ayudaría a mejorarlo. Si quieres, puedes contribuir con registros siguiendo estas instrucciones: |Haddon:DBM:logsneeded|h|cff3588ff[Descubre cómo ayudar]|r|h"
+L.DEBUG_LOG_AUTO_CAPTURE = "Capturas automáticas"
+L.DEBUG_LOG_HC_YES = "HC Sí"
+L.DEBUG_LOG_HC_NO = "HC No"
+L.DEBUG_LOG_FALLBACK = "Alternativa"
+L.DEBUG_LOG_NO_OUTPUT = "sin salida"
+L.DEBUG_LOG_PENDING = "pendiente"
+L.DEBUG_LOG_CLEAR_ALL = "Borrar todo"
+L.DEBUG_LOG_CLEAR_PULL = "Borrar intento"
+L.DEBUG_LOG_CLEAR_SEGMENT = "Borrar segmento"
+L.DEBUG_LOG_GENERAL = "General"
+L.DEBUG_LOG_PULL = "Intento %d (dificultad %d)"
+L.DEBUG_LOG_SEGMENT = "Segmento %d"
+L.DEBUG_LOG_LIMIT_COUNT = "Guardar hasta %d segmentos"
+L.DEBUG_LOG_OPEN_AUTO = "Al abrir: Automático"
+L.DEBUG_LOG_OPEN_PULL = "Al abrir: Último intento"
+L.DEBUG_LOG_OPEN_ANY = "Al abrir: Último segmento"
+L.DEBUG_LOG_LIMIT_UNLIMITED = "Sin límite de almacenamiento"
+L.DEBUG_LOG_LEVEL = "Filtro del registro: nivel %d"
 L.CONSUMABLES_SHAMAN_IMBUES = {GetLocale() == "esMX" and "Viento Furioso" or "Viento furioso", "Lengua de Fuego", "Vida terrestre"}
 L.CONSUMABLES_PALADIN_IMBUES = {"Rito de santificación", GetLocale() == "esMX" and "Rito de adjuración" or "Rito de ruego"}
 L.AURA_FONT_RESET = "Se detectaron configuraciones de fuente de texto de aura no válidas y se restablecieron a los valores predeterminados."
@@ -78,6 +94,7 @@ L.COMBAT_ENDED					= "El encuentro de %s ha terminado en %s." --No health (post 
 L.COMBAT_ENDED_AT_LONG			= "El encuentro de %s (%s) ha terminado en %s. Tienes %d |4derrota:derrotas; en total en esta dificultad." --Health Included
 L.COMBAT_ENDED_LONG    			= "El encuentro de %s ha terminado en %s. Tienes %d |4derrota:derrotas; en total en esta dificultad." --No health (post midnight)
 L.GUILD_COMBAT_ENDED_AT			= "El grupo de hermandad de %s ha sido derrotado en el encuentro de %s (%s) en %s."
+L.GUILD_COMBAT_ENDED			= "El grupo de hermandad de %s ha sido derrotado en el encuentro de %s en %s."
 L.SCENARIO_ENDED_AT				= "%s ha terminado en %s."
 L.SCENARIO_ENDED_AT_LONG		= "%s ha terminado en %s. Lo has intentado %d |4vez:veces; sin éxito en esta dificultad."
 L.COMBAT_STATE_RECOVERED		= "El encuentro de %s inició hace %s. Recalibrando temporizadores..."
@@ -323,7 +340,7 @@ L.SLASHCMD_HELP2						= {
 	"Comandos de barra disponibles:",
 	"-----------------",
 	"/dbm version: Realiza una verificación de versión del mod de jefe (alias: ver).",
-	"/dbm version2: Realiza una verificación de versión del mod de jefe que también susurra a los usuarios desactualizados (alias: ver2).",
+	version2 = "/dbm version2: Realiza una verificación de versión del mod de jefe que también susurra a los usuarios desactualizados (alias: ver2).",
 	"/range <número> o /distance <número>: Muestra el marco de distancia. /rrange o /rdistance para invertir colores.",
 	"/dbm arrow: Muestra la flecha de " .. L.DBM .. ", consulta '/dbm arrow help' para más detalles.",
 	"/dbm hud: Muestra el HUD de " .. L.DBM .. ", consulta '/dbm hud' para más detalles.",
@@ -333,6 +350,7 @@ L.DBT_DEBUG_HEADER			= "Diagnósticos de DBT (depurados; sin texto de encuentro 
 L.DBT_DEBUG_EMPTY			= "No se han capturado actualizaciones de estilo de DBT desde que se recargó la interfaz."
 L.DBT_DEBUG_DISABLED			= "La captura está desactivada. Activa el modo de depuración de DBM antes de reproducir el problema."
 L.DBT_DEBUG_NOTICE			= "Incluye esta salida del chat en tu informe de error."
+L.DBT_ANNOUNCE_IN_COMBAT		= "Los temporizadores no se pueden compartir en el chat en combate."
 L.TIMER_USAGE	= {
 	L.DBM .. " Comandos de temporizador:",
 	"-----------------",
@@ -681,6 +699,7 @@ L.AUTO_PRIVATEAURA_OPTION_GTFO_TEXT		= "Reproducir alertas de sonido de DBM cuan
 L.AUTO_PRIVATEAURA_OPTION_POST_TEXT   	= "Reproducir alertas de sonido de DBM para efectos persistentes de $spell:%s."
 L.AUTO_CUSTOMTIMER_OPTION_TEXT        	= "Mostrar temporizador para $spell:%s"
 L.AUTO_CUSTOMALERT_OPTION_TEXT        	= "Establecer alerta sonora cuando $spell:%s esté a punto de ser lanzado"
+L.AUTO_GOSSIP_QUESTS				= "Entregar automáticamente los objetos de misión recogidos (mantén Mayús para omitir)"
 
 -- New special warnings
 L.MOVE_WARNING_BAR			= "Anuncio desplazable"
@@ -785,11 +804,18 @@ L.KEYSTONE_NAMES[505] = 'ALBA' -- The Dawnbreaker
 L.KEYSTONE_NAMES[525] = 'OPER' -- Operation Floodgate
 L.KEYSTONE_NAMES[542] = 'ECO' -- Eco-Dome Al'dani
 
+--L.KEYSTONE_NAMES[169] = 'DOCKS' -- Iron Docks
+--L.KEYSTONE_NAMES[251] = 'ROT' -- The Underrot
+--L.KEYSTONE_NAMES[316] = 'SC' -- The Stonecore
+--L.KEYSTONE_NAMES[382] = 'SANG' -- Sanguine Depths
+--L.KEYSTONE_NAMES[409] = 'ULD' -- Uldaman: Legacy of Tyr
+--L.KEYSTONE_NAMES[593] = 'TGS' -- Thraegar's Stand
+
 -- Midnight
 L.MN_TIMELINE_HEADER   = "¿Quieres usar la línea temporal de Blizzard o las barras de DBM?"
 L.MN_BLIZZARD_TIMELINE = "Línea temporal de Blizzard"
 L.MN_DBM_TIMELINE      = "Barras de DBM"
-L.MN_WARNIGS_HEADER   = "¿Quieres usar los avisos de encuentro de Blizzard o los avisos de encuentro de DBM?"
+L.MN_WARNINGS_HEADER   = "¿Quieres usar los avisos de encuentro de Blizzard o los avisos de encuentro de DBM?"
 L.MN_BLIZZARD_WARNINGS= "Avisos de Blizzard"
 L.MN_DBM_WARNINGS     = "Avisos de DBM"
 L.MN_TEXT_TIMERS_HEADER = "¿Quieres usar temporizadores de texto?\n(Usa datos de las barras de DBM, aunque no se muestren)"

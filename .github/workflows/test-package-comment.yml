@@ -1,0 +1,94 @@
+name: Test Package Comment
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  comment:
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Link test package on pull request
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            if (run.path !== '.github/workflows/ci.yml' || !run.head_repository) {
+              throw new Error('Unexpected CI workflow or missing head repository');
+            }
+
+            const { owner, repo } = context.repo;
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: 'open',
+              base: 'master',
+              head: `${run.head_repository.owner.login}:${run.head_branch}`,
+            });
+            const matches = pulls.filter((pr) =>
+              pr.head.sha === run.head_sha &&
+              pr.head.repo?.full_name === run.head_repository.full_name
+            );
+            if (matches.length === 0) {
+              core.notice('No open pull request matches this CI run; it may have been updated or closed.');
+              return;
+            }
+            if (matches.length !== 1) {
+              throw new Error('Multiple pull requests match this CI run');
+            }
+
+            const issue_number = matches[0].number;
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              owner,
+              repo,
+              run_id: run.id,
+            });
+            const name = `DBM-Retail-pr-${issue_number}-${run.head_sha}`;
+            const artifact = artifacts.find((item) => item.name === name && !item.expired);
+            if (!artifact) {
+              throw new Error(`Test package artifact ${name} was not found`);
+            }
+
+            const artifactUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${run.id}/artifacts/${artifact.id}`;
+            const marker = '<!-- dbm-retail-test-package -->';
+            const body = [
+              marker,
+              '## DBM-Retail test package',
+              '',
+              `[Download the packaged test ZIPs](${artifactUrl})`,
+              '',
+              `Commit: ${run.head_sha}`,
+              '',
+              'This artifact includes packager-fetched dependencies and substitutions. It expires after 14 days.',
+            ].join('\n');
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+            });
+            const existingComment = comments.find((comment) =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker)
+            );
+
+            if (existingComment) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existingComment.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body,
+              });
+            }

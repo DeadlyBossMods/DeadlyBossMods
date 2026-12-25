@@ -215,7 +215,7 @@ do
 		local timerExact = eventInfo.duration
 		local timer = math.floor(timerExact + 0.5)
 		if not badStateDetected then
-			if self:IsNormal() then
+			if self:IsEasy() then
 				timersNormal(self, timer, timerExact, eventID)
 			else
 				timersHard(self, timer, timerExact, eventID)
