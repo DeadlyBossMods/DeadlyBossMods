@@ -107,14 +107,35 @@ font1u:Hide()
 font2u:Hide()
 font3u:Hide()
 
-local font1elapsed, font2elapsed, font3elapsed
+local font1elapsed, font2elapsed, font3elapsed = 0, 0, 0
+local font1duration, font2duration, font3duration
+local font1fading, font2fading, font3fading = false, false, false
+local warningOrder, font1order, font2order, font3order = 0, 0, 0, 0
 local font2Secret, font3Secret = false, false
 
-local function fontHide1(overrideDuration)
+---@param font FontString
+---@param elapsed number
+---@param overrideDuration number?
+---@return boolean
+local function syncFontAlpha(font, elapsed, overrideDuration)
 	local duration = overrideDuration or DBM.Options.WarningDuration2
+	if elapsed > duration then
+		local alpha = 1 - (elapsed - duration) / (duration * 0.3)
+		font:SetAlpha(alpha > 0 and alpha or 0)
+		return true
+	else
+		font:SetAlpha(1)
+		return false
+	end
+end
+
+local function fontHide1()
+	local duration = font1duration or DBM.Options.WarningDuration2
 	if font1elapsed > duration * 1.3 then
 		font1u:Hide()
 		font1:Hide()
+		font1duration = nil
+		font1fading = false
 		if frame.font1ticker then
 			frame.font1ticker:Cancel()
 			frame.font1ticker = nil
@@ -123,17 +144,24 @@ local function fontHide1(overrideDuration)
 		font1elapsed = font1elapsed + 0.05
 		local alpha = 1 - (font1elapsed - duration) / (duration * 0.3)
 		font1:SetAlpha(alpha > 0 and alpha or 0)
+		font1fading = true
 	else
 		font1elapsed = font1elapsed + 0.05
-		font1:SetAlpha(1)
+		if font1fading then
+			font1:SetAlpha(1)
+			font1fading = false
+		end
 	end
 end
 
-local function fontHide2(overrideDuration)
-	local duration = overrideDuration or DBM.Options.WarningDuration2
+local function fontHide2()
+	local duration = font2duration or DBM.Options.WarningDuration2
 	if font2elapsed > duration * 1.3 then
 		font2u:Hide()
 		font2:Hide()
+		font2duration = nil
+		font2fading = false
+		font2Secret = false
 		if frame.font2ticker then
 			frame.font2ticker:Cancel()
 			frame.font2ticker = nil
@@ -142,17 +170,24 @@ local function fontHide2(overrideDuration)
 		font2elapsed = font2elapsed + 0.05
 		local alpha = 1 - (font2elapsed - duration) / (duration * 0.3)
 		font2:SetAlpha(alpha > 0 and alpha or 0)
+		font2fading = true
 	else
 		font2elapsed = font2elapsed + 0.05
-		font2:SetAlpha(1)
+		if font2fading then
+			font2:SetAlpha(1)
+			font2fading = false
+		end
 	end
 end
 
-local function fontHide3(overrideDuration)
-	local duration = DBM.Options.WarningDuration2
+local function fontHide3()
+	local duration = font3duration or DBM.Options.WarningDuration2
 	if font3elapsed > duration * 1.3 then
 		font3u:Hide()
 		font3:Hide()
+		font3duration = nil
+		font3fading = false
+		font3Secret = false
 		if frame.font3ticker then
 			frame.font3ticker:Cancel()
 			frame.font3ticker = nil
@@ -161,9 +196,13 @@ local function fontHide3(overrideDuration)
 		font3elapsed = font3elapsed + 0.05
 		local alpha = 1 - (font3elapsed - duration) / (duration * 0.3)
 		font3:SetAlpha(alpha > 0 and alpha or 0)
+		font3fading = true
 	else
 		font3elapsed = font3elapsed + 0.05
-		font3:SetAlpha(1)
+		if font3fading then
+			font3:SetAlpha(1)
+			font3fading = false
+		end
 	end
 end
 
@@ -278,44 +317,74 @@ function DBM:AddWarning(text, force, announceObject, useSound, prefix, overrideD
 	else
 		formatedText = text
 	end
-	local replaceLast = force or (frame.font1ticker and frame.font2ticker and frame.font3ticker and (font2Secret or font3Secret or hasCustomIcon))
+	local allActive = frame.font1ticker and frame.font2ticker and frame.font3ticker
+	local replaceLast = force or (allActive and (font2Secret or font3Secret or hasCustomIcon or (font3order < font1order and font3order < font2order)))
 	if not frame.font1ticker then
 		font1elapsed = 0
+		font1duration = overrideDuration
+		font1fading = false
+		warningOrder = warningOrder + 1
+		font1order = warningOrder
 		font1.lastUpdate = GetTime()
 		font1:SetText(formatedText)
+		font1:SetAlpha(1)
 		font1:Show()
 		font1u:Show()
 		added = true
-		frame.font1ticker = frame.font1ticker or C_Timer.NewTicker(0.05, function() fontHide1(overrideDuration) end)
+		frame.font1ticker = C_Timer.NewTicker(0.05, fontHide1)
 	elseif not frame.font2ticker then
 		font2elapsed = 0
+		font2duration = overrideDuration
+		font2fading = false
+		warningOrder = warningOrder + 1
+		font2order = warningOrder
 		font2.lastUpdate = GetTime()
 		font2:SetText(formatedText)
 		font2Secret = self:issecretvalue(formatedText)
+		font2:SetAlpha(1)
 		font2:Show()
 		font2u:Show()
 		added = true
-		frame.font2ticker = frame.font2ticker or C_Timer.NewTicker(0.05, function() fontHide2(overrideDuration) end)
+		frame.font2ticker = C_Timer.NewTicker(0.05, fontHide2)
 	elseif not frame.font3ticker or replaceLast then
 		font3elapsed = 0
+		font3duration = overrideDuration
+		font3fading = false
+		warningOrder = warningOrder + 1
+		font3order = warningOrder
 		font3.lastUpdate = GetTime()
 		font3:SetText(formatedText)
 		font3Secret = self:issecretvalue(formatedText)
+		font3:SetAlpha(1)
 		font3:Show()
 		font3u:Show()
-		fontHide3()
 		added = true
-		frame.font3ticker = frame.font3ticker or C_Timer.NewTicker(0.05, function() fontHide3(overrideDuration) end)
+		frame.font3ticker = frame.font3ticker or C_Timer.NewTicker(0.05, fontHide3)
 	end
 	if not added then
 		if not hasCustomIcon then
-			--Secret slots are replaced above instead of being read back for rotation.
-			local prevText1 = font2:GetText()
-			local prevText2 = font3:GetText()
-			font1:SetText(prevText1)
-			font1elapsed = font2elapsed
-			font2:SetText(prevText2)
-			font2elapsed = font3elapsed
+			--Secret slots and slot-3-oldest overflow are replaced above instead of being read back for rotation.
+			if font2order < font1order then
+				local prevText = font3:GetText()
+				font2:SetText(prevText)
+				font2elapsed = font3elapsed
+				font2duration = font3duration
+				font2order = font3order
+				font2fading = syncFontAlpha(font2, font2elapsed, font2duration)
+			else
+				local prevText1 = font2:GetText()
+				local prevText2 = font3:GetText()
+				font1:SetText(prevText1)
+				font1elapsed = font2elapsed
+				font1duration = font2duration
+				font1order = font2order
+				font1fading = syncFontAlpha(font1, font1elapsed, font1duration)
+				font2:SetText(prevText2)
+				font2elapsed = font3elapsed
+				font2duration = font3duration
+				font2order = font3order
+				font2fading = syncFontAlpha(font2, font2elapsed, font2duration)
+			end
 			-- Prefix is already applied; let the recursive call own sound/chat output.
 			return self:AddWarning(text, true, announceObject, useSound, nil, overrideDuration, customIcon)
 		end
@@ -378,6 +447,9 @@ do
 			anchorFrame.ticker:Cancel()
 			anchorFrame.ticker = nil
 		end
+		font1duration = nil
+		font2duration = nil
+		font3duration = nil
 		font1elapsed = self.Options.WarningDuration2
 		font2elapsed = self.Options.WarningDuration2
 		font3elapsed = self.Options.WarningDuration2
