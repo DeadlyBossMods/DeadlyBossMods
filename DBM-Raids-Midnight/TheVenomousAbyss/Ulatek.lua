@@ -50,6 +50,8 @@ local timerCirclingPreyCD				= mod:NewCDCountTimer(20.5, 1301510, nil, nil, nil,
 local timerVirulentSpitCD				= mod:NewCDCountTimer(20.5, 1302982, nil, nil, nil, 3)
 local timerMephiticThrashCD				= mod:NewCDCountTimer(20.5, 1296301, nil, nil, nil, 2)
 local timerSubmergeCD					= mod:NewCDCountTimer(20.5, 1292999, nil, nil, nil, 6)
+local timerMaliceCD						= mod:NewCDTimer(14.5, 1290779, nil, nil, nil, 4)
+local timerGraspingFangsCD				= mod:NewCDTimer(26.5, 1301117, nil, nil, nil, 3)
 
 --local timerBerserkCD					= mod:NewBerserkTimer(600)
 
@@ -89,6 +91,7 @@ local heroicStage3SixtyCount = 0--Heroic stage 3: Call of the Serpent then Subme
 local mythicStage1OneCount = 0
 local mythicStage1FiftySevenCount = 0
 local mythicStage1SeventyCount = 0
+local mythicWardenTimersStarted = false
 local stage2Pending = false--Opening Rage completion arms the boss1 targetability-loss transition into stage 2
 local mephiticThrashScheduledEvents = {}
 local spectralCoilsScheduledEvents = {}
@@ -225,6 +228,7 @@ function mod:OnLimitedCombatStart()
 	mythicStage1OneCount = 0
 	mythicStage1FiftySevenCount = 0
 	mythicStage1SeventyCount = 0
+	mythicWardenTimersStarted = false
 	stage2Pending = false
 	resetMythicScheduledEvents(self)
 	resetMephiticThrashScheduledEvents(self)
@@ -1069,6 +1073,11 @@ do
 				timerRageoftheShackledCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "rage", "rageCount"))
 			elseif timer == 30 or timer == 40 then
 				startMythicScheduledEvent(self, timerVirulentSpitCD, timerExact, eventID, "virulentSpit", "virulentSpitCount")
+				if timer == 30 and not mythicWardenTimersStarted then
+					mythicWardenTimersStarted = true
+					timerMaliceCD:Start()
+					timerGraspingFangsCD:Start()
+				end
 			elseif timer == 10 then
 				--The intermission is not covered by the Mythic captures yet.
 				DBM:Debug("Ula'tek Mythic: unsupported intermission timeline, falling back to Blizzard API", nil, true, nil, true)
