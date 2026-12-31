@@ -15,12 +15,12 @@ mod:RegisterCombat("combat")
 --Desolatation Beam is currently bugged on blizzards end and not firing timeline or warning events yet
 --Stage One: Rift Expanse
 mod:AddTimerLine(DBM:EJ_GetSectionInfo(35958))
-local specWarnDarkDischarge			= mod:NewSpecialWarningDefensive(1325608, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnPhantasmalInvocation	= mod:NewSpecialWarningCount(1317638, nil, nil, nil, 2, 21, nil, nil, "staggeredkicks")
---local specWarnFixate				= mod:NewSpecialWarningBlizzYou(1324021, nil, nil, nil, 2, 2, nil, nil, "placeholder")--Debuff used instead, since it's throttled
-local specWarnCosmicThreads			= mod:NewSpecialWarningDodgeCount(1316609, nil, nil, nil, 2, 2, nil, nil, "farfromline")
-local specWarnShadeInvocation		= mod:NewSpecialWarningSwitchCount(1324007, "Dps", nil, nil, 1, 2, nil, nil, "killmob")
-local specWarnRiftshred				= mod:NewSpecialWarningCount(1318075, nil, nil, nil, 2, 2, nil, nil, "helpsoak")
+local specWarnDarkDischarge			= mod:Warning({type = "defensive", spellId = 1325608, color = 1, special = true, voiceVersion = 2, voice = "defensive"})
+local specWarnPhantasmalInvocation	= mod:Warning({type = "count", spellId = 1317638, color = 2, special = true, voiceVersion = 21, voice = "staggeredkicks"})
+--local specWarnFixate				= mod:Warning({type = "blizzyou", spellId = 1324021, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})--Debuff used instead, since it's throttled
+local specWarnCosmicThreads			= mod:Warning({type = "dodgecount", spellId = 1316609, color = 2, special = true, voiceVersion = 2, voice = "farfromline"})
+local specWarnShadeInvocation		= mod:Warning({type = "switchcount", spellId = 1324007, color = 1, special = true, optionDefault = "Dps", voiceVersion = 2, voice = "killmob"})
+local specWarnRiftshred				= mod:Warning({type = "count", spellId = 1318075, color = 2, special = true, voiceVersion = 2, voice = "helpsoak"})
 
 local timerDarkDischargeCD			= mod:NewCDCountTimer(20.5, 1325608, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 local timerCosmicThreadsCD			= mod:NewCDCountTimer(20.5, 1316609, nil, nil, nil, 3)
@@ -34,9 +34,9 @@ mod:AddAuraSoundOption(1326672, true, 1324007, 1, 3, "stunyou", 19)--Consume
 mod:AddAuraSoundOption(1334881, false, 1324007, 1, 1, "stilldanger", 2, nil, nil, nil, "nameplate")--Rift-Charged
 --Turalyan
 --mod:AddTimerLine(DBM:EJ_GetSectionInfo(35960))
-local specWarnRallytheLight			= mod:NewSpecialWarningSwitchCount(1322753, "-Healer", nil, nil, 1, 2, nil, nil, "mobsoon")
---local specWarnLightsHammer		= mod:NewSpecialWarningCount(1317592, nil, nil, nil, 2, 2, nil, nil, "placeholder")--Heroic+Mythic only
-local specWarnAtonementStrike		= mod:NewSpecialWarningDefensive(1319530, nil, nil, nil, 1, 2, nil, nil, "lineyou")
+local specWarnRallytheLight			= mod:Warning({type = "switchcount", spellId = 1322753, color = 1, special = true, optionDefault = "-Healer", voiceVersion = 2, voice = "mobsoon"})
+--local specWarnLightsHammer		= mod:Warning({type = "count", spellId = 1317592, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})--Heroic+Mythic only
+local specWarnAtonementStrike		= mod:Warning({type = "defensive", spellId = 1319530, color = 1, special = true, voiceVersion = 2, voice = "lineyou"})
 
 local timerRallytheLightCD			= mod:NewCDCountTimer(20.5, 1322753, nil, nil, nil, 1)
 local timerLightsHammerCD			= mod:NewCDCountTimer(20.5, 1317592, nil, nil, nil, 3, nil, DBM_COMMON_L.HEROIC_ICON)--Heroic+Mythic only
@@ -49,9 +49,9 @@ mod:AddAuraSoundOption(1317550, true, 1322753, 1, 3, "stunyou", 19)--Blinding Li
 mod:AddAuraSoundOption(1319533, false, 1319530, 1, 3, "debuffyou", 2)--Light's Scars (Atonement Strike)
 --Arathor
 mod:AddTimerLine(DBM:EJ_GetSectionInfo(37401))
-local specWarnLonelinessManifest		= mod:NewSpecialWarningSwitchCount(1319544, "Dps", nil, nil, 1, 2, nil, nil, "killmob")
-local specWarnHymnoftheForgotten		= mod:NewSpecialWarningDodgeCount(1321215, nil, nil, nil, 2, 2, nil, nil, "watchstep")
---local specWarnResentmentManifest		= mod:NewSpecialWarningCount(1323448, nil, nil, nil, 2, 2, nil, nil, "placeholder")
+local specWarnLonelinessManifest		= mod:Warning({type = "switchcount", spellId = 1319544, color = 1, special = true, optionDefault = "Dps", voiceVersion = 2, voice = "killmob"})
+local specWarnHymnoftheForgotten		= mod:Warning({type = "dodgecount", spellId = 1321215, color = 2, special = true, voiceVersion = 2, voice = "watchstep"})
+--local specWarnResentmentManifest		= mod:Warning({type = "count", spellId = 1323448, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})
 
 local timerLonelinessManifestCD		= mod:NewCDCountTimer(20.5, 1319544, nil, nil, nil, 1)
 local timerHymnoftheForgottenCD		= mod:NewCDCountTimer(20.5, 1321215, nil, nil, nil, 2)
@@ -61,8 +61,8 @@ mod:AddAuraSoundOption(1334201, true, 1320608, 1, 3, "debuffyou", 2)--Fire of Re
 mod:AddAuraSoundOption(1321084, true, 1319544, 1, 3, "stunyou", 19)--Touch of Emptiness (Loneliness Manifest)
 --Stage Two: Desolation Strikes
 mod:AddTimerLine(DBM:EJ_GetSectionInfo(37409))
-local specWarnMindCrush				= mod:NewSpecialWarningSoakCount(1326343, nil, nil, nil, 2, 2, nil, nil, "gathershare")
-local specWarnDesolationBeam		= mod:NewSpecialWarningDodgeCount(1319578, nil, nil, nil, 3, 2, nil, nil, "beamincoming")
+local specWarnMindCrush				= mod:Warning({type = "soakcount", spellId = 1326343, color = 2, special = true, voiceVersion = 2, voice = "gathershare"})
+local specWarnDesolationBeam		= mod:Warning({type = "dodgecount", spellId = 1319578, color = 3, special = true, voiceVersion = 2, voice = "beamincoming"})
 
 local timerDesolationBeamCD			= mod:NewCDCountTimer(20.5, 1319578, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)
 local timerMindCrushCD				= mod:NewCDCountTimer(20.5, 1326343, nil, nil, nil, 3)--Parent effect of Mind Assault

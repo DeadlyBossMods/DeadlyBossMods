@@ -13,12 +13,12 @@ mod:RegisterCombat("combat")
 DBM:RegisterAltSpellName(1277025, DBM_COMMON_L.TANKCOMBO)--Apex Predator --> Tank Combo
 DBM:RegisterAltSpellName(1305959, DBM_COMMON_L.CIRCLES)--Venomous Surge --> Circles
 DBM:RegisterAltSpellName(1285425, DBM_COMMON_L.KNOCK.. " " .. DBM_COMMON_L.DEBUFFS)--Raging Crosswinds --> Knock Debuffs
-local warnVenomousSurge					= mod:NewCountAnnounce(1305959, 2)
+local warnVenomousSurge					= mod:Warning({type = "count", spellId = 1305959, color = 1, legacyOption = "announce1305959count"})
 
-local specWarnRagingCrosswinds			= mod:NewSpecialWarningBlizzYou(1285425, nil, nil, nil, 1, 17, nil, nil, "debuffyou")
-local specWarnApexPedator				= mod:NewSpecialWarningCount(1277025, nil, nil, nil, 1, 19, nil, nil, "tankcombo")
-local specWarnHowlingMaelstrom			= mod:NewSpecialWarningCount(1285732, nil, nil, nil, 2, 13, nil, nil, "pushbackincoming")
-local specWarnCausticClaws				= mod:NewSpecialWarningCount(1285733, nil, nil, nil, 2, 2, nil, nil, "scatter")--Sub mechanic of Venomous Surge
+local specWarnRagingCrosswinds			= mod:Warning({type = "blizzyou", spellId = 1285425, color = 1, special = true, voiceVersion = 17, voice = "debuffyou", legacyOption = "SpecWarn1285425blizzyou"})
+local specWarnApexPedator				= mod:Warning({type = "count", spellId = 1277025, color = 1, special = true, voiceVersion = 19, voice = "tankcombo", legacyOption = "SpecWarn1277025count"})
+local specWarnHowlingMaelstrom			= mod:Warning({type = "count", spellId = 1285732, color = 2, special = true, voiceVersion = 13, voice = "pushbackincoming", legacyOption = "SpecWarn1285732count"})
+local specWarnCausticClaws				= mod:Warning({type = "count", spellId = 1285733, color = 2, special = true, voiceVersion = 2, voice = "scatter", legacyOption = "SpecWarn1285733count"})--Sub mechanic of Venomous Surge
 
 local timerRagingCrosswindsCD			= mod:NewCDCountTimer(20.5, 1285425, nil, nil, nil, 3)
 local timerVenomousSurgeCD				= mod:NewCDCountTimer(20.5, 1305959, nil, nil, nil, 3)

@@ -20,17 +20,17 @@ DBM:RegisterAltSpellName(1272726, DBM_COMMON_L.FRONTAL)--Rending Tear -> Frontal
 DBM:RegisterAltSpellName(1262289, DBM_COMMON_L.GROUPSOAK)--Alndust Upheaval -> Group Soak
 DBM:RegisterAltSpellName(1257087, DBM_COMMON_L.DISPELS)--Consuming Miasma -> Dispels
 DBM:RegisterAltSpellName(1264780, DBM_COMMON_L.PLAYERSWAPS)--Rift Madness -> Player Swaps
-local warnRiftEmergence					= mod:NewCountAnnounce(1251021, 2)
+local warnRiftEmergence					= mod:Warning({type = "count", spellId = 1251021, color = 1, legacyOption = "announce1251021count"})
 
-local specWarnRavenousDive				= mod:NewSpecialWarningCount(1245404, nil, nil, nil, 2, 2, nil, nil, "phasechange")
-local specWarnCausticPhlegm				= mod:NewSpecialWarningCount(1246621, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnRendingTear				= mod:NewSpecialWarningDodgeCount(1272726, nil, nil, nil, 2, 2, nil, nil, "frontal")
-local specWarnCorruptedDevastation		= mod:NewSpecialWarningDodgeCount(1245452, nil, nil, nil, 2, 2, nil, nil, "breathsoon")
-local specWarnFearsomecry				= mod:NewSpecialWarningInterrupt(1249017, "HasInterrupt", nil, nil, 1, 2, nil, nil, "kickcast")--Add alert
-local specWarnDiscordantRoar			= mod:NewSpecialWarningCount(1245451, false, nil, nil, 2, 2, nil, nil, "aesoon")--Add alert (evalulate default by cast frequency)
-local specWarnAlndustUpheaval			= mod:NewSpecialWarningBlizzTarget(1262289, nil, nil, nil, 2, 2, nil, nil, "soakincoming")
-local specWarnConsume					= mod:NewSpecialWarningCount(1245396, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnCannibalized				= mod:NewSpecialWarningSpell(1245844, nil, nil, nil, 1, 2, nil, nil, "stilldanger")--Basically screwing up the add killing
+local specWarnRavenousDive				= mod:Warning({type = "count", spellId = 1245404, color = 2, special = true, voiceVersion = 2, voice = "phasechange", legacyOption = "SpecWarn1245404count"})
+local specWarnCausticPhlegm				= mod:Warning({type = "count", spellId = 1246621, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1246621count"})
+local specWarnRendingTear				= mod:Warning({type = "dodgecount", spellId = 1272726, color = 2, special = true, voiceVersion = 2, voice = "frontal", legacyOption = "SpecWarn1272726dodgecount"})
+local specWarnCorruptedDevastation		= mod:Warning({type = "dodgecount", spellId = 1245452, color = 2, special = true, voiceVersion = 2, voice = "breathsoon", legacyOption = "SpecWarn1245452dodgecount"})
+local specWarnFearsomecry				= mod:Warning({type = "interrupt", spellId = 1249017, color = 1, special = true, optionDefault = "HasInterrupt", voiceVersion = 2, voice = "kickcast", legacyOption = "SpecWarn1249017interrupt"})--Add alert
+local specWarnDiscordantRoar			= mod:Warning({type = "count", spellId = 1245451, color = 2, special = true, optionDefault = false, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1245451count"})--Add alert (evalulate default by cast frequency)
+local specWarnAlndustUpheaval			= mod:Warning({type = "blizztarget", spellId = 1262289, color = 2, special = true, voiceVersion = 2, voice = "soakincoming", legacyOption = "SpecWarn1262289blizztarget"})
+local specWarnConsume					= mod:Warning({type = "count", spellId = 1245396, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1245396count"})
+local specWarnCannibalized				= mod:Warning({type = "spell", spellId = 1245844, color = 1, special = true, voiceVersion = 2, voice = "stilldanger", legacyOption = "SpecWarn1245844spell"})--Basically screwing up the add killing
 mod:GroupSpells(1245396, 1245844)--Group Cannibalized with Consume
 
 local timerRavenousDiveCD				= mod:NewCDCountTimer(20.5, 1245404, nil, nil, nil, 6)--Stage 1 bar, shortname "Dive"

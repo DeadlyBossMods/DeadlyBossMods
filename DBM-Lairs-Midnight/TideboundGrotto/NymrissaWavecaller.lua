@@ -18,12 +18,12 @@ mod:RegisterCombat("combat")
 --TODO, is rush an aoe or something you dodge or both?
 DBM:RegisterAltSpellName(1276710, DBM_COMMON_L.ADDS)--Alluring Bubble --> Adds
 DBM:RegisterAltSpellName(1282937, DBM_COMMON_L.TANKBUSTER)
-local specWarnWaterJet					= mod:NewSpecialWarningYou(1268562, nil, nil, nil, 1, 17, 4, nil, "lineyou")--Mythic version
-local specWarnIcebladeFlurry			= mod:NewSpecialWarningDefensive(1282937, nil, nil, nil, 1, 2, 4, nil, "defensive")--Non Mythic version
-local specWarnAlluringBubble			= mod:NewSpecialWarningCount(1276710, nil, nil, nil, 2, 2, nil, nil, "killmob")
-local specWarnChillingFrost				= mod:NewSpecialWarningBlizzYou(1313393, nil, nil, nil, 1, 2, 3, nil, "orbrun")
-local specWarnTidepiercersRush			= mod:NewSpecialWarningCount(1258668, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnAbyssalRain				= mod:NewSpecialWarningCount(1260837, nil, nil, nil, 2, 2, nil, nil, "aesoon")
+local specWarnWaterJet					= mod:Warning({type = "you", spellId = 1268562, color = 1, special = true, voiceVersion = 17, difficulty = 4, voice = "lineyou", legacyOption = "SpecWarn1268562you"})--Mythic version
+local specWarnIcebladeFlurry			= mod:Warning({type = "defensive", spellId = 1282937, color = 1, special = true, voiceVersion = 2, difficulty = 4, voice = "defensive", legacyOption = "SpecWarn1282937defensive"})--Non Mythic version
+local specWarnAlluringBubble			= mod:Warning({type = "count", spellId = 1276710, color = 2, special = true, voiceVersion = 2, voice = "killmob", legacyOption = "SpecWarn1276710count"})
+local specWarnChillingFrost				= mod:Warning({type = "blizzyou", spellId = 1313393, color = 1, special = true, voiceVersion = 2, difficulty = 3, voice = "orbrun", legacyOption = "SpecWarn1313393blizzyou"})
+local specWarnTidepiercersRush			= mod:Warning({type = "count", spellId = 1258668, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1258668count"})
+local specWarnAbyssalRain				= mod:Warning({type = "count", spellId = 1260837, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1260837count"})
 
 local timerWaterJetCD					= mod:NewCDCountTimer(20.5, 1268562, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)--Mythic version
 local timerIcebladeFlurryCD				= mod:NewCDCountTimer(20.5, 1282937, nil, "Tank|Healer", nil, 5, nil, DBM_COMMON_L.TANK_ICON)--Non Mythic version

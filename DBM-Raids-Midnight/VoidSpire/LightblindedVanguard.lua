@@ -12,30 +12,29 @@ mod:RegisterCombat("combat")
 
 --NOTE, 1251886 is tied to a now removed spell from game, so eventID 72 useless
 --NOTE, https://www.wowhead.com/beta/spell=1249130/elekk-charge is a private aura on the boss
-local warnAuraofDevotion					= mod:NewCountAnnounce(1246162, 2)
-local warnZealousSpirit						= mod:NewCountAnnounce(1276243, 2)
-
 DBM:RegisterAltSpellName(1248721, DBM_COMMON_L.HEALABSORBS)--Tyr's Wrath -> Heal Absorbs
 DBM:RegisterAltSpellName(1248652, DBM_COMMON_L.DODGES)--Divine Toll -> Dodges
 DBM:RegisterAltSpellName(1246749, DBM_COMMON_L.AOEDAMAGE)--Sacred Toll -> AoE Damage
 DBM:RegisterAltSpellName(1276368, DBM_COMMON_L.GROUPSOAKS)--Execution Sentence -> Group Soaks
 DBM:RegisterAltSpellName(1251857, L.JudgementShield)--Judgement (Shield of the Righteous) -> localized shortname
 DBM:RegisterAltSpellName(1246736, L.JudgementFV)--Judgement (Final Verdict) -> localized shortname
+local warnAuraofDevotion					= mod:Warning({type = "count", spellId = 1246162, color = 1, legacyOption = "announce1246162count"})
+local warnZealousSpirit						= mod:Warning({type = "count", spellId = 1276243, color = 1, legacyOption = "announce1276243count"})
 
-local specWarnAuraofPeace					= mod:NewSpecialWarningDodgeCount(1248451, nil, nil, nil, 2, 2, nil, nil, "peaceaura")
-local specWarnSacredShield					= mod:NewSpecialWarningCount(1248674, nil, nil, nil, 2, 2, nil, nil, "attackshield")
---local specWarnElekkCharge					= mod:NewSpecialWarningDodge(1249130, nil, nil, nil, 2, 2)--Part of sacred shield
+local specWarnAuraofPeace					= mod:Warning({type = "dodgecount", spellId = 1248451, color = 2, special = true, voiceVersion = 2, voice = "peaceaura", legacyOption = "SpecWarn1248451dodgecount"})
+local specWarnSacredShield					= mod:Warning({type = "count", spellId = 1248674, color = 2, special = true, voiceVersion = 2, voice = "attackshield", legacyOption = "SpecWarn1248674count"})
+--local specWarnElekkCharge					= mod:Warning({type = "dodge", spellId = 1249130, color = 2, special = true, voiceVersion = 2, legacyOption = "SpecWarn1249130dodge"})--Part of sacred shield
 --mod:GroupSpells(1248674, 1249130)--Sacred Shield + Elekk Charge
-local specWarnSearingRadiance				= mod:NewSpecialWarningCount(1255738, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnEmpoweredSearingRadiance		= mod:NewSpecialWarningCount(1276639, nil, nil, nil, 2, 2, 4, nil, "aesoon")--Mythic empowered version
-local specWarnJudgementShield				= mod:NewSpecialWarningCount(1251857, nil, nil, nil, 2, 2, nil, nil, "changemt")
-local specWarnDivineToll					= mod:NewSpecialWarningDodgeCount(1248652, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnAuraofWrath					= mod:NewSpecialWarningCount(1248449, nil, nil, nil, 2, 2, nil, nil, "wrathaura")
-local specWarnjudgementFinal				= mod:NewSpecialWarningCount(1246736, nil, nil, nil, 2, 2, nil, nil, "changemt")
-local specWarnDivineStorm					= mod:NewSpecialWarningCount(1246765, "MeleeDps", nil, nil, 2, 2, nil, nil, "justrun")--review default later
-local specWarnEmpoweredDivineStorm			= mod:NewSpecialWarningCount(1272310, "MeleeDps", nil, nil, 2, 2, 4, nil, "justrun")--Mythic empowered version
-local specWarnSacredToll					= mod:NewSpecialWarningCount(1246749, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnExecutionSentence				= mod:NewSpecialWarningSoakCount(1276368, nil, nil, nil, 2, 2, nil, nil, "soakincoming")
+local specWarnSearingRadiance				= mod:Warning({type = "count", spellId = 1255738, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1255738count"})
+local specWarnEmpoweredSearingRadiance		= mod:Warning({type = "count", spellId = 1276639, color = 2, special = true, voiceVersion = 2, difficulty = 4, voice = "aesoon", legacyOption = "SpecWarn1276639count"})--Mythic empowered version
+local specWarnJudgementShield				= mod:Warning({type = "count", spellId = 1251857, color = 2, special = true, voiceVersion = 2, voice = "changemt", legacyOption = "SpecWarn1251857count"})
+local specWarnDivineToll					= mod:Warning({type = "dodgecount", spellId = 1248652, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1248652dodgecount"})
+local specWarnAuraofWrath					= mod:Warning({type = "count", spellId = 1248449, color = 2, special = true, voiceVersion = 2, voice = "wrathaura", legacyOption = "SpecWarn1248449count"})
+local specWarnjudgementFinal				= mod:Warning({type = "count", spellId = 1246736, color = 2, special = true, voiceVersion = 2, voice = "changemt", legacyOption = "SpecWarn1246736count"})
+local specWarnDivineStorm					= mod:Warning({type = "count", spellId = 1246765, color = 2, special = true, optionDefault = "MeleeDps", voiceVersion = 2, voice = "justrun", legacyOption = "SpecWarn1246765count"})--review default later
+local specWarnEmpoweredDivineStorm			= mod:Warning({type = "count", spellId = 1272310, color = 2, special = true, optionDefault = "MeleeDps", voiceVersion = 2, difficulty = 4, voice = "justrun", legacyOption = "SpecWarn1272310count"})--Mythic empowered version
+local specWarnSacredToll					= mod:Warning({type = "count", spellId = 1246749, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1246749count"})
+local specWarnExecutionSentence				= mod:Warning({type = "soakcount", spellId = 1276368, color = 2, special = true, voiceVersion = 2, voice = "soakincoming", legacyOption = "SpecWarn1276368soakcount"})
 
 local timerAuraofPeaceCD					= mod:NewCDCountTimer(20.5, 1248451, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 local timerSacredShieldCD					= mod:NewCDCountTimer(20.5, 1248674, nil, nil, nil, 5)

@@ -34,19 +34,19 @@ DBM:RegisterAltSpellName(1295935, DBM_COMMON_L.CIRCLES)--Frostfire Volley --> Ci
 --mod:AddCustomAlertSoundOption(0, true, 2)--Relentless Escalation (no event ID?)
 --mod:AddCustomAlertSoundOption(0, true, 2)--Smashing Shovel (no event ID?)
 --mod:AddCustomAlertSoundOption(1292779, true, 2)--Empowered Ascension
-local warnFlingFish						= mod:NewCountAnnounce(1295817, 3)--hardcode only?
-local warnExplosiveSurprise				= mod:NewBlizzTargetAnnounce(1296249, 3)--hardcode only
-local warnFrostfireVolley				= mod:NewCountAnnounce(1295935, 3)--hardcode only?
-local warnBlinkNova						= mod:NewTargetNoFilterAnnounce(1290711, 2)--Hardcoded only; target is secret
+local warnFlingFish						= mod:Warning({type = "count", spellId = 1295817, color = 2, legacyOption = "announce1295817count"})--hardcode only?
+local warnExplosiveSurprise				= mod:Warning({type = "blizztarget", spellId = 1296249, color = 2, noFilter = true, legacyOption = "announce1296249blizztarget"})--hardcode only
+local warnFrostfireVolley				= mod:Warning({type = "count", spellId = 1295935, color = 2, legacyOption = "announce1295935count"})--hardcode only?
+local warnBlinkNova						= mod:Warning({type = "target", spellId = 1290711, color = 1, noFilter = true, legacyOption = "announce1290711target"})--Hardcoded only; target is secret
 
-local specWarnIceboundFlames			= mod:NewSpecialWarningCount(1286921, nil, nil, nil, 1, 2, nil, nil, "kickcast")--Fix audio if targetting doable
-local specWarnBlinkNova					= mod:NewSpecialWarningBlizzYou(1290711, nil, nil, nil, 4, 2, nil, nil, "justrun")
-local specWarnMightyThud				= mod:NewSpecialWarningSoakCount(1296092, nil, nil, nil, 2, 17, nil, nil, "soakincoming")
-local specWarnShellSpin					= mod:NewSpecialWarningDodgeLoc(1291759, nil, nil, nil, 2, 15, nil, nil, "frontal")
-local specWarnThrowJunk					= mod:NewSpecialWarningDodgeCount(1291933, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnMushroomToss				= mod:NewSpecialWarningDodgeCount(1292104, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnShreddingShards			= mod:NewSpecialWarningDefensive(1295854, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnShreddingShardsTaunt		= mod:NewSpecialWarningTaunt(1295854, nil, nil, nil, 1, 2, nil, nil, "tauntboss")
+local specWarnIceboundFlames			= mod:Warning({type = "count", spellId = 1286921, color = 1, special = true, voiceVersion = 2, voice = "kickcast", legacyOption = "SpecWarn1286921count"})--Fix audio if targetting doable
+local specWarnBlinkNova					= mod:Warning({type = "blizzyou", spellId = 1290711, color = 4, special = true, voiceVersion = 2, voice = "justrun", legacyOption = "SpecWarn1290711blizzyou"})
+local specWarnMightyThud				= mod:Warning({type = "soakcount", spellId = 1296092, color = 2, special = true, voiceVersion = 17, voice = "soakincoming", legacyOption = "SpecWarn1296092soakcount"})
+local specWarnShellSpin					= mod:Warning({type = "dodgeloc", spellId = 1291759, color = 2, special = true, voiceVersion = 15, voice = "frontal", legacyOption = "SpecWarn1291759dodgeloc"})
+local specWarnThrowJunk					= mod:Warning({type = "dodgecount", spellId = 1291933, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1291933dodgecount"})
+local specWarnMushroomToss				= mod:Warning({type = "dodgecount", spellId = 1292104, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1292104dodgecount"})
+local specWarnShreddingShards			= mod:Warning({type = "defensive", spellId = 1295854, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1295854defensive"})
+local specWarnShreddingShardsTaunt		= mod:Warning({type = "taunt", spellId = 1295854, color = 1, special = true, voiceVersion = 2, voice = "tauntboss", legacyOption = "SpecWarn1295854taunt"})
 
 local timerIceboundFlamesCD				= mod:NewCDCountTimer(20.5, 1286921, nil, nil, nil, 4, nil, DBM_COMMON_L.INTERRUPT_ICON..DBM_COMMON_L.MAGIC_ICON)
 local timerBlinkNovaCD					= mod:NewCDCountTimer(20.5, 1290711, nil, nil, nil, 2)

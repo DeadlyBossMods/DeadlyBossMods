@@ -14,17 +14,16 @@ mod:RegisterCombat("combat")
 DBM:RegisterAltSpellName(1284103, DBM_COMMON_L.TANK .. " " .. DBM_COMMON_L.LINE)--Possession Barrage --> Tank Line
 DBM:RegisterAltSpellName(1295397, DBM_COMMON_L.ADDS)--Restless Amani --> Adds
 DBM:RegisterAltSpellName(1305421, DBM_COMMON_L.GROUPSOAK)--Hungering Pyre --> Group Soak
-local warnPhase2						= mod:NewPhaseAnnounce(2, 2, nil, nil, nil, nil, nil, 2)
-local warnEssenceRend					= mod:NewCountAnnounce(1287426, 2)
+local warnPhase2						= mod:Warning({type = "stage", spellId = 2, color = 1, voiceVersion = 2, voice = "ptwo", legacyOption = "announce2stage"})
+local warnEssenceRend					= mod:Warning({type = "count", spellId = 1287426, color = 1, legacyOption = "announce1287426count"})
 
---local specWarnEssenceRend				= mod:NewSpecialWarningCount(1287426, nil, nil, nil, 1, 2, nil, nil, "lineyou")
-local specWarnRestlessAmani				= mod:NewSpecialWarningCount(1295397, nil, nil, nil, 2, 2, nil, nil, "killmob")
-local specWarnPossessionBarrage			= mod:NewSpecialWarningRunCount(1284103, nil, nil, nil, 4, 2, nil, nil, "justrun")--Script uses 1292036 but it has no tooltip, so we use 1284103 on purpose
-local specWarnPossessionBarrageOther	= mod:NewSpecialWarningDodgeLoc(1284103, nil, nil, nil, 2, 2, nil, nil, "farfromline")
-local specWarnGraspingDepths			= mod:NewSpecialWarningCount(1293212, nil, nil, nil, 2, 12, 4, nil, "pullin")--Mythic Only
-local specWarnInvoke					= mod:NewSpecialWarningCount(1299673, nil, nil, nil, 2, 2, nil, nil, "specialsoon")
-local specWarnHungeringPyre				= mod:NewSpecialWarningCount(1305421, nil, nil, nil, 2, 2, nil, nil, "helpsoak")--Script uses 1305421 but it has no tooltip, so we use 1289855 on purpose
-local specWarnResidualToll				= mod:NewSpecialWarningCount(1298698, nil, nil, nil, 2, 2, nil, nil, "aesoon")--Script uses 1305993, but it has no tooltip, so we use 1298698 on purpose
+local specWarnRestlessAmani				= mod:Warning({type = "count", spellId = 1295397, color = 2, special = true, voiceVersion = 2, voice = "killmob", legacyOption = "SpecWarn1295397count"})
+local specWarnPossessionBarrage			= mod:Warning({type = "runcount", spellId = 1284103, color = 4, special = true, voiceVersion = 2, voice = "justrun", legacyOption = "SpecWarn1284103runcount"})--Script uses 1292036 but it has no tooltip, so we use 1284103 on purpose
+local specWarnPossessionBarrageOther	= mod:Warning({type = "dodgeloc", spellId = 1284103, color = 2, special = true, voiceVersion = 2, voice = "farfromline", legacyOption = "SpecWarn1284103dodgeloc"})
+local specWarnGraspingDepths			= mod:Warning({type = "count", spellId = 1293212, color = 2, special = true, voiceVersion = 12, difficulty = 4, voice = "pullin", legacyOption = "SpecWarn1293212count"})--Mythic Only
+local specWarnInvoke					= mod:Warning({type = "count", spellId = 1299673, color = 2, special = true, voiceVersion = 2, voice = "specialsoon", legacyOption = "SpecWarn1299673count"})
+local specWarnHungeringPyre				= mod:Warning({type = "count", spellId = 1305421, color = 2, special = true, voiceVersion = 2, voice = "helpsoak", legacyOption = "SpecWarn1305421count"})--Script uses 1305421 but it has no tooltip, so we use 1289855 on purpose
+local specWarnResidualToll				= mod:Warning({type = "count", spellId = 1298698, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1298698count"})--Script uses 1305993, but it has no tooltip, so we use 1298698 on purpose
 
 local timerEssenceRendCD				= mod:NewCDCountTimer(20.5, 1287426, nil, nil, nil, 3, nil, DBM_COMMON_L.MAGIC_ICON)
 local timerRestlessAmaniCD				= mod:NewCDCountTimer(20.5, 1295397, nil, nil, nil, 1, nil, DBM_COMMON_L.DAMAGE_ICON)
@@ -70,7 +69,6 @@ local function setFallback(self, dontSetAlerts)
 	--Blizz API fallbacks
 	if not dontSetAlerts then
 		specWarnPossessionBarrage:SetAlert(710, "justrun", 2, 2, 0)--Doesn't need tank scope, gets a personal ENCOUNTER_WARNING
---		specWarnEssenceRend:SetAlert(675, "runout", 2, 2, 0)
 		specWarnRestlessAmani:SetAlert(695, "killmob", 2, 2)
 --		warnPhase2:SetAlert(712, "ptwo", 2, 2, 0)
 		specWarnGraspingDepths:SetAlert(731, "pullin", 12, 2)
@@ -336,8 +334,6 @@ do
 			if not eventCount then return end
 			if eventType == "essencerend" then
 				warnEssenceRend:Show(eventCount)
---				specWarnEssenceRend:Show(eventCount)
---				specWarnEssenceRend:Play("lineyou")
 			elseif eventType == "restlessamani" then
 				specWarnRestlessAmani:Show(eventCount)
 				specWarnRestlessAmani:Play("killmob")

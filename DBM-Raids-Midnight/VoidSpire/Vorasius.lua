@@ -17,11 +17,11 @@ DBM:RegisterAltSpellName(1241836, 182557)--Shadowclaw Slam -> Slam
 DBM:RegisterAltSpellName(1243853, 17088)--Void Breath -> Breath
 DBM:RegisterAltSpellName(1260046, 140459)--Primordial Roar -> Roar
 DBM:RegisterAltSpellName(1254199, DBM_COMMON_L.ADDS)--Parasite Expulsion -> Adds
-local specWarnShadowclawSlam			= mod:NewSpecialWarningCount(1241836, nil, nil, nil, 2, 2, nil, nil, "slamincoming")
-local specWarnVoidBreath				= mod:NewSpecialWarningDodgeCount(1243853, nil, nil, nil, 2, 2, nil, nil, "breathsoon")
-local specWarnParasiteExpulsion			= mod:NewSpecialWarningDodgeCount(1254199, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnPrimordialRoar			= mod:NewSpecialWarningCount(1260046, nil, nil, nil, 2, 2, nil, nil, "pullin")
---local specWarnFixateParasite			= mod:NewSpecialWarningYou(1254112, nil, nil, nil, 1, 2)
+local specWarnShadowclawSlam			= mod:Warning({type = "count", spellId = 1241836, color = 2, special = true, voiceVersion = 2, voice = "slamincoming", legacyOption = "SpecWarn1241836count"})
+local specWarnVoidBreath				= mod:Warning({type = "dodgecount", spellId = 1243853, color = 2, special = true, voiceVersion = 2, voice = "breathsoon", legacyOption = "SpecWarn1243853dodgecount"})
+local specWarnParasiteExpulsion			= mod:Warning({type = "dodgecount", spellId = 1254199, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1254199dodgecount"})
+local specWarnPrimordialRoar			= mod:Warning({type = "count", spellId = 1260046, color = 2, special = true, voiceVersion = 2, voice = "pullin", legacyOption = "SpecWarn1260046count"})
+--local specWarnFixateParasite			= mod:Warning({type = "you", spellId = 1254112, color = 1, special = true, voiceVersion = 2, legacyOption = "SpecWarn1254112you"})
 
 local timerShadowclawSlamCD				= mod:NewCDCountTimer("d20.5", 1241836, nil, nil, 2, 5, nil, DBM_COMMON_L.TANK_ICON)--Shortname "Slam"
 --local timerVoidBreathCD				= mod:NewCDCountTimer(20.5, 1243853, nil, nil, nil, 3)

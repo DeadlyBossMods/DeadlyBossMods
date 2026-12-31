@@ -27,25 +27,25 @@ DBM:RegisterAltSpellName(1284931, DBM_COMMON_L.INTERRUPTS)--Termination Prism ->
 DBM:RegisterAltSpellName(1284980, L.MemoryGame)--Grim Symphony -> Memory Game
 DBM:RegisterAltSpellName(1281194, 1273378)--Dark Meltdown -> Stage Three
 DBM:RegisterAltSpellName(1266897, DBM_COMMON_L.GROUPSOAKS)--Light Siphon -> Group Soaks
-local warnTotalEclipse				= mod:NewSpellAnnounce(1261871, 2)--Intermission 1.5 Start
+local warnTotalEclipse				= mod:Warning({type = "spell", spellId = 1261871, color = 1, legacyOption = "announce1261871spell"})--Intermission 1.5 Start
 
-local specWarnHeavensLance			= mod:NewSpecialWarningCount(1267049, nil, nil, nil, 1, 2, nil, nil, "defensive")--Stage 1 tank ability
-local specWarnDeathsDirge			= mod:NewSpecialWarningCount(1249620, nil, nil, nil, 2, 2, nil, nil, "runesincoming")
-local specWarnHeavensGlaives		= mod:NewSpecialWarningCount(1253915, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnSafeguaredPrism		= mod:NewSpecialWarningSwitchCount(1251386, nil, nil, nil, 1, 2, nil, nil, "targetchange")
-local specWarnShatteredSky			= mod:NewSpecialWarningCount(1249796, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnLightSiphon			= mod:NewSpecialWarningCount(1266897, nil, nil, nil, 2, 2, nil, nil, "lightrifts")--Stage 3 ability
-local specWarnDarkConstellation		= mod:NewSpecialWarningCount(1266388, nil, nil, nil, 2, 2, nil, nil, "watchstep")--Stage 3 ability
-local specWarnDarkArchangel			= mod:NewSpecialWarningCount(1250898, nil, nil, nil, 3, 2, nil, nil, "findshield")--Stage 3 ability
-local specWarnDeathsRequiem			= mod:NewSpecialWarningCount(1273158, nil, nil, nil, 2, 2, nil, nil, "runesincoming")--Stage 3 ability
-local specWarnSeverance				= mod:NewSpecialWarningSpell(1276202, nil, nil, nil, 2, 2, 4, nil, "raidsplit")--Stage 3 mythic ability
-local specWarnIntoDarkwell			= mod:NewSpecialWarningSpell(1282047, nil, nil, nil, 2, 2, nil, nil, "pullin")--Stage 2 Start
-local specWarnCosmicFission			= mod:NewSpecialWarningCount(1282249, nil, nil, nil, 2, 2, nil, nil, "pullin")--Stage 2 triggered ability (not timer one)
-local specWarnCoreHarvest			= mod:NewSpecialWarningCount(1282412, nil, nil, nil, 2, 2, nil, nil, "farfromline")--Stage 2 ability
-local specWarnDarkMeltdown			= mod:NewSpecialWarningSpell(1281194, nil, nil, nil, 2, 2, nil, nil, "carefly")--Stage 2 End
-local specWarnTerminationPrism		= mod:NewSpecialWarningSwitchCount(1284931, nil, nil, nil, 2, 2, 4, nil, "targetchange")--Stage 1 Mythic version of Safeguarded Prism
-local specWarnGrimSymphony			= mod:NewSpecialWarningCount(1284980, nil, nil, nil, 2, 2, 4, nil, "runesincoming")--Stage 1 Mythic version of DeathsDirge
-local specWarnDarkQuasar			= mod:NewSpecialWarningCount(1279420, nil, nil, nil, 2, 2, nil, nil, "watchstep")--Stage 1 ability
+local specWarnHeavensLance			= mod:Warning({type = "count", spellId = 1267049, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1267049count"})--Stage 1 tank ability
+local specWarnDeathsDirge			= mod:Warning({type = "count", spellId = 1249620, color = 2, special = true, voiceVersion = 2, voice = "runesincoming", legacyOption = "SpecWarn1249620count"})
+local specWarnHeavensGlaives		= mod:Warning({type = "count", spellId = 1253915, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1253915count"})
+local specWarnSafeguaredPrism		= mod:Warning({type = "switchcount", spellId = 1251386, color = 1, special = true, voiceVersion = 2, voice = "targetchange", legacyOption = "SpecWarn1251386switchcount"})
+local specWarnShatteredSky			= mod:Warning({type = "count", spellId = 1249796, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1249796count"})
+local specWarnLightSiphon			= mod:Warning({type = "count", spellId = 1266897, color = 2, special = true, voiceVersion = 2, voice = "lightrifts", legacyOption = "SpecWarn1266897count"})--Stage 3 ability
+local specWarnDarkConstellation		= mod:Warning({type = "count", spellId = 1266388, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1266388count"})--Stage 3 ability
+local specWarnDarkArchangel			= mod:Warning({type = "count", spellId = 1250898, color = 3, special = true, voiceVersion = 2, voice = "findshield", legacyOption = "SpecWarn1250898count"})--Stage 3 ability
+local specWarnDeathsRequiem			= mod:Warning({type = "count", spellId = 1273158, color = 2, special = true, voiceVersion = 2, voice = "runesincoming", legacyOption = "SpecWarn1273158count"})--Stage 3 ability
+local specWarnSeverance				= mod:Warning({type = "spell", spellId = 1276202, color = 2, special = true, voiceVersion = 2, difficulty = 4, voice = "raidsplit", legacyOption = "SpecWarn1276202spell"})--Stage 3 mythic ability
+local specWarnIntoDarkwell			= mod:Warning({type = "spell", spellId = 1282047, color = 2, special = true, voiceVersion = 2, voice = "pullin", legacyOption = "SpecWarn1282047spell"})--Stage 2 Start
+local specWarnCosmicFission			= mod:Warning({type = "count", spellId = 1282249, color = 2, special = true, voiceVersion = 2, voice = "pullin", legacyOption = "SpecWarn1282249count"})--Stage 2 triggered ability (not timer one)
+local specWarnCoreHarvest			= mod:Warning({type = "count", spellId = 1282412, color = 2, special = true, voiceVersion = 2, voice = "farfromline", legacyOption = "SpecWarn1282412count"})--Stage 2 ability
+local specWarnDarkMeltdown			= mod:Warning({type = "spell", spellId = 1281194, color = 2, special = true, voiceVersion = 2, voice = "carefly", legacyOption = "SpecWarn1281194spell"})--Stage 2 End
+local specWarnTerminationPrism		= mod:Warning({type = "switchcount", spellId = 1284931, color = 2, special = true, voiceVersion = 2, difficulty = 4, voice = "targetchange", legacyOption = "SpecWarn1284931switchcount"})--Stage 1 Mythic version of Safeguarded Prism
+local specWarnGrimSymphony			= mod:Warning({type = "count", spellId = 1284980, color = 2, special = true, voiceVersion = 2, difficulty = 4, voice = "runesincoming", legacyOption = "SpecWarn1284980count"})--Stage 1 Mythic version of DeathsDirge
+local specWarnDarkQuasar			= mod:Warning({type = "count", spellId = 1279420, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1279420count"})--Stage 1 ability
 
 local timerDeathsDirgeCD			= mod:NewCDCountTimer(20.5, 1249620, nil, nil, nil, 5, nil, DBM_COMMON_L.IMPORTANT_ICON)
 local timerHeavensGlaivesCD			= mod:NewCDCountTimer(20.5, 1253915, nil, nil, nil, 3, nil, DBM_COMMON_L.DEADLY_ICON)--Shortname "Glaives"

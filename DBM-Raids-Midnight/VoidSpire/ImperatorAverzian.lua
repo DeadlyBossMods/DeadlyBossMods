@@ -19,13 +19,13 @@ DBM:RegisterAltSpellName(1249251, DBM_COMMON_L.AOEDAMAGE)--Dark Upheaval -> AoE
 DBM:RegisterAltSpellName(1249265, DBM_COMMON_L.GROUPSOAK)--Umbral Collapse -> Group Soak
 DBM:RegisterAltSpellName(1260712, DBM_COMMON_L.ORBS)--Oblivion's Wrath -> Orbs
 DBM:RegisterAltSpellName(1280023, DBM_COMMON_L.DEBUFFS)--Void Mark -> Debuffs
-local specWarnShadowsAdvance			= mod:NewSpecialWarningCount(1262776, nil, nil, nil, 2, 2, nil, nil, "mobsoon")
-local specWarnDarkUpheaval				= mod:NewSpecialWarningCount(1249251, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnUmbralCollapse			= mod:NewSpecialWarningCount(1249265, nil, nil, nil, 2, 2, nil, nil, "gathershare")
-local specWarnOblivionWrath				= mod:NewSpecialWarningDodgeCount(1260712, nil, nil, nil, 2, 2, nil, nil, "watchorb")
-local specWarnVoidFall					= mod:NewSpecialWarningCount(1258880, nil, nil, nil, 2, 2, nil, nil, "carefly")
-local specWarnMarchofEndless			= mod:NewSpecialWarningSpell(1260203, nil, nil, nil, 3, 2, nil, nil, "stilldanger")
-local specWarnPitchBulwark				= mod:NewSpecialWarningInterrupt(1255702, false, nil, nil, 1, 2, nil, nil, "kickcast")--Probably spammy
+local specWarnShadowsAdvance			= mod:Warning({type = "count", spellId = 1262776, color = 2, special = true, voiceVersion = 2, voice = "mobsoon", legacyOption = "SpecWarn1262776count"})
+local specWarnDarkUpheaval				= mod:Warning({type = "count", spellId = 1249251, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1249251count"})
+local specWarnUmbralCollapse			= mod:Warning({type = "count", spellId = 1249265, color = 2, special = true, voiceVersion = 2, voice = "gathershare", legacyOption = "SpecWarn1249265count"})
+local specWarnOblivionWrath				= mod:Warning({type = "dodgecount", spellId = 1260712, color = 2, special = true, voiceVersion = 2, voice = "watchorb", legacyOption = "SpecWarn1260712dodgecount"})
+local specWarnVoidFall					= mod:Warning({type = "count", spellId = 1258880, color = 2, special = true, voiceVersion = 2, voice = "carefly", legacyOption = "SpecWarn1258880count"})
+local specWarnMarchofEndless			= mod:Warning({type = "spell", spellId = 1260203, color = 3, special = true, voiceVersion = 2, voice = "stilldanger", legacyOption = "SpecWarn1260203spell"})
+local specWarnPitchBulwark				= mod:Warning({type = "interrupt", spellId = 1255702, color = 1, special = true, optionDefault = false, voiceVersion = 2, voice = "kickcast", legacyOption = "SpecWarn1255702interrupt"})--Probably spammy
 
 local timerShadowsAdvanceCD				= mod:NewCDCountTimer("d20.5", 1262776, nil, nil, 2, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 local timerDarkUpheavalCD				= mod:NewCDCountTimer(20.5, 1249251, nil, nil, nil, 2, nil, DBM_COMMON_L.HEALER_ICON)

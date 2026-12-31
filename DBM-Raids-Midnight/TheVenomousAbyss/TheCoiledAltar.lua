@@ -26,24 +26,24 @@ DBM:RegisterAltSpellName(1287227, DBM_COMMON_L.TANK .. " " .. DBM_COMMON_L.FRONT
 DBM:RegisterAltSpellName(1286441, DBM_COMMON_L.ADDS)--Spiritcackle --> Adds
 DBM:RegisterAltSpellName(1298381, DBM_COMMON_L.POOLS)--Defilement of the Crucible --> Pools
 DBM:RegisterAltSpellName(1289900, DBM_COMMON_L.MINDCONTROL)--Deathmarch --> Mind Control
-local warnPhase2						= mod:NewPhaseAnnounce(2, 2, nil, nil, nil, nil, nil, 2)
-local warnPhase3						= mod:NewPhaseAnnounce(3, 2, nil, nil, nil, nil, nil, 2)
+local warnPhase2						= mod:Warning({type = "stage", spellId = 2, color = 1, voiceVersion = 2, voice = "ptwo", legacyOption = "announce2stage"})
+local warnPhase3						= mod:Warning({type = "stage", spellId = 3, color = 1, voiceVersion = 2, voice = "pthree", legacyOption = "announce3stage"})
 
---local specWarnUnnervingFixation			= mod:NewSpecialWarningYou(1285911, nil, nil, nil, 1, 19, nil, nil, "fixateyou")
-local specWarnFangsoftheCoiledAlter		= mod:NewSpecialWarningCount(1282487, nil, nil, nil, 2, 2, nil, nil, "specialsoon")
-local specWarnGuilotine					= mod:NewSpecialWarningCount(1283485, nil, nil, nil, 2, 2, nil, nil, "helpsoak")
-local specWarnVenomfang					= mod:NewSpecialWarningCount(1282281, "RemovePoison", nil, nil, 2, 2, nil, nil, "helpdispel")
-local specWarnAxegrinder				= mod:NewSpecialWarningDodgeCount(1283832, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnEternalNightfall			= mod:NewSpecialWarningCount(1286918, nil, nil, nil, 3, 2, nil, nil, "attackshield")
-local specWarnGloombomb					= mod:NewSpecialWarningBlizzYou(1286895, nil, nil, nil, 1, 2, nil, nil, "bombyou")
-local specWarnDeathmarch				= mod:NewSpecialWarningCount(1289900, nil, nil, nil, 2, 2, nil, nil, "findmc")
-local specWarnSoulSevering				= mod:NewSpecialWarningCount(1286573, nil, nil, nil, 2, 15, nil, nil, "frontal")--Stage 2 tank sever
-local specWarnSpiritcackle				= mod:NewSpecialWarningCount(1286441, nil, nil, nil, 1, 2, nil, nil, "mobsoon")
-local specWarnDefilementoftheCrucible	= mod:NewSpecialWarningCount(1298381, nil, nil, nil, 2, 2, nil, nil, "specialsoon")--Stage 2 empowered version of Fang of the Crucible, same spellid but different encounter event ID
-local specWarnGrimGuillotine			= mod:NewSpecialWarningCount(1299266, nil, nil, nil, 2, 2, nil, nil, "helpsoak")--Stage 2 empowered version of Guillotine, same spellid but different encounter event ID
-local specWarnSever						= mod:NewSpecialWarningCount(1299680, nil, nil, nil, 2, 15, nil, nil, "frontal")--Stage 1 tank sever
-local specWarnToxicDeluge				= mod:NewSpecialWarningCount(1299960, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnBlightedSevering			= mod:NewSpecialWarningCount(1287227, nil, nil, nil, 2, 15, nil, nil, "frontal")--Stage 3 tank sever
+--local specWarnUnnervingFixation		= mod:Warning({type = "you", spellId = 1285911, color = 1, special = true, voiceVersion = 19, voice = "fixateyou", legacyOption = "SpecWarn1285911you"})
+local specWarnFangsoftheCoiledAlter		= mod:Warning({type = "count", spellId = 1282487, color = 2, special = true, voiceVersion = 2, voice = "specialsoon", legacyOption = "SpecWarn1282487count"})
+local specWarnGuilotine					= mod:Warning({type = "count", spellId = 1283485, color = 2, special = true, voiceVersion = 2, voice = "helpsoak", legacyOption = "SpecWarn1283485count"})
+local specWarnVenomfang					= mod:Warning({type = "count", spellId = 1282281, color = 2, special = true, optionDefault = "RemovePoison", voiceVersion = 2, voice = "helpdispel", legacyOption = "SpecWarn1282281count"})
+local specWarnAxegrinder				= mod:Warning({type = "dodgecount", spellId = 1283832, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1283832dodgecount"})
+local specWarnEternalNightfall			= mod:Warning({type = "count", spellId = 1286918, color = 3, special = true, voiceVersion = 2, voice = "attackshield", legacyOption = "SpecWarn1286918count"})
+local specWarnGloombomb					= mod:Warning({type = "blizzyou", spellId = 1286895, color = 1, special = true, voiceVersion = 2, voice = "bombyou", legacyOption = "SpecWarn1286895blizzyou"})
+local specWarnDeathmarch				= mod:Warning({type = "count", spellId = 1289900, color = 2, special = true, voiceVersion = 2, voice = "findmc", legacyOption = "SpecWarn1289900count"})
+local specWarnSoulSevering				= mod:Warning({type = "count", spellId = 1286573, color = 2, special = true, voiceVersion = 15, voice = "frontal", legacyOption = "SpecWarn1286573count"})--Stage 2 tank sever
+local specWarnSpiritcackle				= mod:Warning({type = "count", spellId = 1286441, color = 1, special = true, voiceVersion = 2, voice = "mobsoon", legacyOption = "SpecWarn1286441count"})
+local specWarnDefilementoftheCrucible	= mod:Warning({type = "count", spellId = 1298381, color = 2, special = true, voiceVersion = 2, voice = "specialsoon", legacyOption = "SpecWarn1298381count"})--Stage 2 empowered version of Fang of the Crucible, same spellid but different encounter event ID
+local specWarnGrimGuillotine			= mod:Warning({type = "count", spellId = 1299266, color = 2, special = true, voiceVersion = 2, voice = "helpsoak", legacyOption = "SpecWarn1299266count"})--Stage 2 empowered version of Guillotine, same spellid but different encounter event ID
+local specWarnSever						= mod:Warning({type = "count", spellId = 1299680, color = 2, special = true, voiceVersion = 15, voice = "frontal", legacyOption = "SpecWarn1299680count"})--Stage 1 tank sever
+local specWarnToxicDeluge				= mod:Warning({type = "count", spellId = 1299960, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1299960count"})
+local specWarnBlightedSevering			= mod:Warning({type = "count", spellId = 1287227, color = 2, special = true, voiceVersion = 15, voice = "frontal", legacyOption = "SpecWarn1287227count"})--Stage 3 tank sever
 
 local timerFangsoftheCoiledAlterCD		= mod:NewCDCountTimer(20.5, 1282487, nil, nil, nil, 2, nil, DBM_COMMON_L.HEALER_ICON)
 local timerGuilotineCD					= mod:NewCDCountTimer(20.5, 1283485, nil, nil, nil, 3)

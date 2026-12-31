@@ -8,12 +8,12 @@ mod:RegisterCombat("combat")
 
 --TODO, sonic blast will do threat check in hard code and use frontalyou instead of frontal if you're highest threat
 --TODO, a divebomb target announce will work in hardcode
-local specWarnResonatingScreech		= mod:NewSpecialWarningCount(1294383, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnDivebomb				= mod:NewSpecialWarningCount(1297079, nil, nil, nil, 1, 2, nil, nil, "gathershare")
-local specWarnEchoAssault			= mod:NewSpecialWarningMoveAwayCount(1302850, nil, nil, nil, 2, 2, nil, nil, "scatter")
-local specWarnShatterfall			= mod:NewSpecialWarningCount(1294387, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnSonicBlast			= mod:NewSpecialWarningCount(1323462, nil, nil, nil, 2, 15, nil, nil, "frontal")
---local specWarnFallingFragments	= mod:NewSpecialWarningCount(1323566, nil, nil, nil, 2, 2, nil, nil, "placeholder")
+local specWarnResonatingScreech		= mod:Warning({type = "count", spellId = 1294383, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1294383count"})
+local specWarnDivebomb				= mod:Warning({type = "count", spellId = 1297079, color = 1, special = true, voiceVersion = 2, voice = "gathershare", legacyOption = "SpecWarn1297079count"})
+local specWarnEchoAssault			= mod:Warning({type = "moveawaycount", spellId = 1302850, color = 2, special = true, voiceVersion = 2, voice = "scatter", legacyOption = "SpecWarn1302850moveawaycount"})
+local specWarnShatterfall			= mod:Warning({type = "count", spellId = 1294387, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1294387count"})
+local specWarnSonicBlast			= mod:Warning({type = "count", spellId = 1323462, color = 2, special = true, voiceVersion = 15, voice = "frontal", legacyOption = "SpecWarn1323462count"})
+--local specWarnFallingFragments	= mod:Warning({type = "count", spellId = 1323566, color = 2, special = true, voiceVersion = 2, voice = "placeholder", legacyOption = "SpecWarn1323566count"})
 
 local timerResonatingScreechCD		= mod:NewCDCountTimer(20.5, 1294383, nil, nil, nil, 2)
 local timerDivebombCD				= mod:NewCDCountTimer(20.5, 1297079, nil, nil, nil, 3)
