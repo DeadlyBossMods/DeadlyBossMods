@@ -68,6 +68,25 @@ setmetatable(PanelPrototype, {
 
 local abilityTestContextByFrame = setmetatable({}, { __mode = "k" })
 
+local function getRenameDefaultText(spellId)
+	if spellId == 123456 then
+		return L.GTFOAbilityTitle
+	end
+	return DBM:GetSpellName(spellId) or tostring(spellId)
+end
+
+local function getRenameDisplaySuffix(spellId)
+	if not spellId or spellId <= 5 then
+		return ""
+	end
+	local defaultText = getRenameDefaultText(spellId)
+	local effectiveText = DBM:GetRename(spellId, defaultText) or defaultText
+	if effectiveText == defaultText then
+		return ""
+	end
+	return DBM_CORE_L.RENAME:format(effectiveText)
+end
+
 function DBM_GUI:CollapseForPreview(duration)
 	local optionsFrame = _G["DBM_GUI_OptionsFrame"]
 	if not duration or duration <= 0 or not optionsFrame or not optionsFrame:IsShown() or not optionsFrame.SetCollapsed then
@@ -1026,12 +1045,17 @@ do
 		return dialog
 	end
 
-	local function showModOptions(row, owner)
+	local function showModOptions(row, owner, abilityFrame)
 		modOptionsDialog = modOptionsDialog or createModOptionsDialog()
 		local dialog = modOptionsDialog
 		dialog:Hide()
 		dialog:SetFrameLevel(owner:GetFrameLevel() + 10)
-		dialog.title:SetText(parseDescription(row.description))
+		local abilityContext = abilityTestContextByFrame[abilityFrame]
+		local description = parseDescription(row.description)
+		if description then
+			description = description .. getRenameDisplaySuffix(abilityContext and abilityContext.renameSpellId)
+		end
+		dialog.title:SetText(description)
 		local context = dialog.context
 		context.row, context.source, context.draft = row, row.mod.Options, {}
 		context.globalOptions, context.barOptions = DBM.Options, DBT.Options
@@ -1116,7 +1140,7 @@ do
 				compact:SetPoint("LEFT", button, "RIGHT", 2, 0)
 				compact:SetText(L.BossModOptions)
 				compact:SetSize(mmax(78, compact:GetFontString():GetStringWidth() + 24), 23)
-				compact:SetScript("OnClick", function() showModOptions(row, button) end)
+				compact:SetScript("OnClick", function() showModOptions(row, button, panel.frame) end)
 			end
 			if compact then compact:SetShown(not useInline) end
 			if inline then
@@ -1462,24 +1486,7 @@ function PanelPrototype:CreateAbility(titleText, icon, spellID, isPrivate, renam
 			end
 		end
 	end
-	local function getRenameDefaultText()
-		if renameSpellId == 123456 then
-			return L.GTFOAbilityTitle
-		end
-		return DBM:GetSpellName(renameSpellId) or tostring(renameSpellId)
-	end
-	local function getRenameDisplaySuffix()
-		if not renameSpellId or renameSpellId <= 5 then
-			return ""
-		end
-		local defaultText = getRenameDefaultText()
-		local effectiveText = DBM:GetRename(renameSpellId, defaultText) or defaultText
-		if effectiveText == defaultText then
-			return ""
-		end
-		return (DBM_CORE_L.RENAME):format(effectiveText)
-	end
-	setAbilityTitle(titleText .. getRenameDisplaySuffix())
+	setAbilityTitle(titleText .. getRenameDisplaySuffix(renameSpellId))
 	title:ClearAllPoints()
 	title:SetPoint("BOTTOMLEFT", area, "TOPLEFT", 20, 0)
 	title:SetFontObject(GameFontNormal)
@@ -1541,7 +1548,7 @@ function PanelPrototype:CreateAbility(titleText, icon, spellID, isPrivate, renam
 		end
 
 		local function updateRenameUI()
-			setAbilityTitle(titleText .. getRenameDisplaySuffix())
+			setAbilityTitle(titleText .. getRenameDisplaySuffix(renameSpellId))
 			local overrideValue = getRenameOverrideValue()
 			local hasOverride = overrideValue ~= nil
 			if hasOverride then
@@ -1552,7 +1559,7 @@ function PanelPrototype:CreateAbility(titleText, icon, spellID, isPrivate, renam
 		end
 
 		renameButton:SetScript("OnClick", function()
-			local defaultText = getRenameDefaultText()
+			local defaultText = getRenameDefaultText(renameSpellId)
 			local overrideValue = getRenameOverrideValue()
 			local explicitClear = overrideValue == ""
 			local currentText = explicitClear and "" or (DBM:GetRename(renameSpellId, defaultText) or "")
