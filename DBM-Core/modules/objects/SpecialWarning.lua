@@ -58,6 +58,22 @@ function DBM:QueueBlizzTargetSpecialWarning(specWarnObject, count, voiceName, ex
 	table.insert(queue.ordered, entry)
 end
 
+local function dispatchQueuedWarning(context, object, ...)
+	if private.debugDispatchQueued then
+		return xpcall(private.debugDispatchQueued, geterrorhandler(), context, object, ...)
+	end
+	return xpcall(object.Show, geterrorhandler(), object, ...)
+end
+
+local function showQueuedWarning(context, entry, ...)
+	if entry.specWarn.objClass == "Warning" then
+		-- Only the unified renderer needs to know whether this entry will play a voice.
+		local target = ...
+		return dispatchQueuedWarning(context, entry.specWarn, entry.count, target, entry.voiceName)
+	end
+	return dispatchQueuedWarning(context, entry.specWarn, entry.count, ...)
+end
+
 ---@param formattedTargetName string
 ---@return boolean
 function DBM:ConsumeBlizzTargetSpecialWarning(formattedTargetName)
@@ -79,12 +95,7 @@ function DBM:ConsumeBlizzTargetSpecialWarning(formattedTargetName)
 		end
 		if entry and entry.specWarn then
 			private.blizzTargetConsuming = true
-			local ok
-			if private.debugDispatchQueued then
-				ok = xpcall(private.debugDispatchQueued, geterrorhandler(), dispatchContext, entry.specWarn, entry.count, formattedTargetName)
-			else
-				ok = xpcall(entry.specWarn.Show, geterrorhandler(), entry.specWarn, entry.count, formattedTargetName)
-			end
+			local ok = showQueuedWarning(dispatchContext, entry, formattedTargetName)
 			private.blizzTargetConsuming = false
 			if ok and entry.voiceName then
 				entry.specWarn:Play(entry.voiceName)
@@ -156,12 +167,7 @@ function DBM:ConsumeBlizzYouSpecialWarning(severity)
 				removeBlizzYouSpecialWarningQueueEntry(queue, entry)
 				if entry.specWarn then
 					private.blizzYouConsuming = true
-					local ok
-					if private.debugDispatchQueued then
-						ok = xpcall(private.debugDispatchQueued, geterrorhandler(), dispatchContext, entry.specWarn, entry.count)
-					else
-						ok = xpcall(entry.specWarn.Show, geterrorhandler(), entry.specWarn, entry.count)
-					end
+					local ok = showQueuedWarning(dispatchContext, entry)
 					private.blizzYouConsuming = false
 					if ok and entry.voiceName then
 						entry.specWarn:Play(entry.voiceName)

@@ -86,7 +86,7 @@ local checkEntry = private:GetPrototype("TableUtils").checkEntry
 ---@field color? DBMWarningColor Priority, default 1. Zero is a positive message.
 ---@field special? boolean Author default, independent of eligibility and user overrides
 ---@field voice? VPSound
----@field voiceVersion? number
+---@field voiceVersion? number Minimum voice pack version; a supplied voice defaults to version 1
 ---@field sound? boolean Set false for a muted default
 ---@field optionDefault? SpecFlags|boolean
 ---@field optionName? string|false Custom localized option key, or false to omit the option
@@ -194,8 +194,8 @@ end
 ---@param customName? string
 function warning:SetText(customName)
 	local kind, id = self.type, self.spellId
-	local original = DBM:ParseSpellName(id, kind) or CL.UNKNOWN
-	local name = customName or (kind == "gtfo" and "GTFO") or original
+	local original = DBM:ParseSpellName(id, kind)
+	local name = customName or (kind == "gtfo" and "GTFO") or original or CL.UNKNOWN
 	self.customName = customName
 	self.shortText = useShortText(self:IsSpecial())
 	self.renameRevision = DBM:GetSpellRenameRevision()
@@ -467,13 +467,13 @@ function warning:PreviewSound(sound, mode)
 end
 
 ---@param self DBMWarning
-local function playSound(self, special, emphasis, suppressTrivial)
+local function playSound(self, special, emphasis, suppressTrivial, voiceVersion)
 	if special and DBM.Options.DontPlaySpecialWarningSound then return end
 	local sound = configuredSound(self, special)
 	if DBM:IsNoneValue(sound) then return end
 	if emphasis and builtin(sound) then sound = 5 end
 	local override = gtfoOverride(self, sound)
-	if not override and canVoiceReplace(special, sound, self.voiceVersion) then return end
+	if not override and canVoiceReplace(special, sound, voiceVersion) then return end
 	if suppressTrivial then
 		DBM:PlaySoundFile(DBM.Options.RaidWarningSound, nil, true)
 	else
@@ -484,13 +484,14 @@ end
 ---@param name VPSound?
 ---@param customPath? string|number
 function warning:Play(name, customPath)
+	name = name or self.voiceFile
+	if not name and not customPath then return end
 	local special = self:IsSpecial()
 	local sound = configuredSound(self, special)
-	if not canVoiceReplace(special, sound, self.voiceVersion) or not enabled(self, special, true) then return end
+	if not canVoiceReplace(special, sound, self.voiceVersion or 1) or not enabled(self, special, true) then return end
 	if not (special and DBM.Options.DontPlaySpecialWarningSound) and gtfoOverride(self, sound) then return end
-	name = name or self.voiceFile
 	if (name == "changemt" or name == "tauntboss") and not self.mod:IsTank() then return end
-	if name or customPath then DBM:PlaySoundFile(customPath or voicePath(name)) end
+	DBM:PlaySoundFile(customPath or voicePath(name))
 end
 
 local function flash(tier, suppressTrivial)
@@ -549,7 +550,7 @@ local function formatMessage(self, secret, ...)
 end
 
 ---@param self DBMWarning
-local function show(self, forcedSecret, preview, ...)
+local function show(self, forcedSecret, preview, voiceVersion, ...)
 	local special = self:IsSpecial()
 	if not enabled(self, special) then return end
 	if self.type == "gtfo" and DBM:UnitBuff("player", 27827) then return end
@@ -594,42 +595,39 @@ local function show(self, forcedSecret, preview, ...)
 	if options.IgnoreBlizzAPI and self.spellId and self.spellName then
 		DBM:Debug("|cff00ff00Showing hardcoded warning for |r spellID |cff69ccf0" .. self.spellId .. "|r spellName |cff69ccf0" .. self.spellName .. (count and " (" .. count .. ")" or "") .. "|r", 3, nil, nil, true, true)
 	end
-	playSound(self, special, emphasis, suppressTrivial)
+	playSound(self, special, emphasis, suppressTrivial, voiceVersion)
 end
 
 function warning:Show(...)
 	-- Interception owns voice playback, even if the player changes presentation while queued.
-	if self.type == "blizztarget" then
-		if not private.blizzTargetConsuming then
-			local count, voice, expireOverride = ...
-			return DBM:QueueBlizzTargetSpecialWarning(self, count, voice or self.voiceFile, expireOverride)
-		end
-		show(self, true, false, ...)
-	elseif self.type == "blizzyou" then
-		if not private.blizzYouConsuming then
-			local count, voice, expireOverride, matchSeverity = ...
-			return DBM:QueueBlizzYouSpecialWarning(self, count, voice or self.voiceFile, expireOverride, matchSeverity)
-		end
-		show(self, true, false, ...)
+	if self.type == "blizztarget" and not private.blizzTargetConsuming then
+		local count, voice, expireOverride = ...
+		return DBM:QueueBlizzTargetSpecialWarning(self, count, voice or self.voiceFile, expireOverride)
+	elseif self.type == "blizzyou" and not private.blizzYouConsuming then
+		local count, voice, expireOverride, matchSeverity = ...
+		return DBM:QueueBlizzYouSpecialWarning(self, count, voice or self.voiceFile, expireOverride, matchSeverity)
+	elseif self.type == "blizztarget" or self.type == "blizzyou" then
+		local count, target, voice = ...
+		show(self, true, false, voice and (self.voiceVersion or 1), count, target)
 	else
-		show(self, false, false, ...)
+		show(self, false, false, self.voiceVersion, ...)
 	end
 end
 
 function warning:ShowPreview(...)
 	local kind = self.type
 	if select("#", ...) > 0 or kind == "gtfo" then
-		show(self, false, true, ...)
+		show(self, false, true, self.voiceVersion, ...)
 	elseif kind == "stack" or kind == "interruptcount" then
-		show(self, false, true, private.playerName, 1)
+		show(self, false, true, self.voiceVersion, private.playerName, 1)
 	elseif kind == "targetsource" then
-		show(self, false, true, self.spellName, private.playerName)
+		show(self, false, true, self.voiceVersion, self.spellName, private.playerName)
 	elseif kind == "targetcount" or kind == "blizztarget" or kind == "youposcount" then
-		show(self, false, true, 1, private.playerName)
+		show(self, false, true, self.voiceVersion, 1, private.playerName)
 	elseif self.countIndex or kind == "stackyou" or kind == "countdown" or kind == "addsleft" or kind == "stagechange" then
-		show(self, false, true, 1)
+		show(self, false, true, self.voiceVersion, 1)
 	else
-		show(self, false, true, private.playerName)
+		show(self, false, true, self.voiceVersion, private.playerName)
 	end
 end
 
@@ -642,9 +640,9 @@ local function secretTarget(self, className, target, ...)
 	end
 	if targetIndex(self.type) == 2 then
 		local first = ...
-		show(self, true, false, first, target)
+		show(self, true, false, self.voiceVersion, first, target)
 	else
-		show(self, true, false, target, ...)
+		show(self, true, false, self.voiceVersion, target, ...)
 	end
 end
 
@@ -669,6 +667,22 @@ function warning:ScheduleSecret(delay, unit, ...)
 	return scheduler:Schedule(delay, self.SecretShowByUnit, self.mod, self, unit, ...)
 end
 
+-- A positional target can appear more than once. Split color wrappers only if every use has one.
+local function targetSeparator(text, index)
+	local nextArg, wrapped = 1, false
+	for start, directive, after in text:gmatch("()%%([%d%$%-%+ #%.]*[cdeEfgGiouqsxX%%])()") do
+		if directive ~= "%" then
+			local position = directive:match("^(%d+)%$")
+			if (tonumber(position) or nextArg) == index then
+				if text:sub(start - 1, start - 1) ~= ">" or text:sub(after, after) ~= "<" then return ", " end
+				wrapped = true
+			end
+			if not position then nextArg = nextArg + 1 end
+		end
+	end
+	return wrapped and "<, >" or ", "
+end
+
 ---@param self DBMWarning
 local function showCombined(self, ...)
 	local targets = self.combinedtext
@@ -682,14 +696,15 @@ local function showCombined(self, ...)
 	if (special and DBM.Options.SWarningAlphabetical) or (not special and DBM.Options.WarningAlphabetical) then
 		table.sort(targets)
 	end
-	local joined = table.concat(targets, "<, >")
+	local index = targetIndex(self.type)
+	local joined = #targets == 1 and targets[1] or table.concat(targets, targetSeparator(self.text, index))
 	if extra == 1 then
 		joined = joined .. " " .. L.GENERIC_WARNING_OTHERS
 	elseif extra > 1 then
 		joined = joined .. " " .. L.GENERIC_WARNING_OTHERS2:format(extra)
 	end
 	local args = {...}
-	args[targetIndex(self.type)] = joined
+	args[index] = joined
 	self:Show(unpack(args, 1, select("#", ...)))
 end
 
@@ -790,8 +805,9 @@ end
 ---@param name VPSound?
 ---@param customPath? string|number
 function warning:ScheduleVoiceOverLap(delay, name, customPath)
+	if not (name or self.voiceFile or customPath) then return end
 	local special = self:IsSpecial()
-	if not canVoiceReplace(special, configuredSound(self, special), self.voiceVersion) then return end
+	if not canVoiceReplace(special, configuredSound(self, special), self.voiceVersion or 1) then return end
 	return scheduler:Schedule(delay, self.Play, self.mod, self, name, customPath)
 end
 
