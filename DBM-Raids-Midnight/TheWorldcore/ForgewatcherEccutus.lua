@@ -12,20 +12,19 @@ mod:RegisterCombat("combat")
 --NOTE, targetted by Titantic Matrices doesn't have a debuff, but has an ENCOUNTER_WARNING. review in logs
 --TODO, change containment field audio later to be more clear? (maybe 'find safe spot' or 'walls incoming'?)
 --TODO, timer for perfected weapon (enrage)
---local warnCelestialStatic				= mod:NewCountAnnounce(1318610, 2)--Hardcode only
---local warnAlignmentBlade				= mod:NewCountAnnounce(1321359, 2)--Hardcode only
---local warnConstellatingArrow			= mod:NewCountAnnounce(1321025, 2)--Hardcode only
---local warnCynosureStaff				= mod:NewCountAnnounce(1326252, 2)--Hardcode only
+--local warnCelestialStatic				= mod:Warning({type = "count", spellId = 1318610, color = 1})--Hardcode only
+--local warnAlignmentBlade				= mod:Warning({type = "count", spellId = 1321359, color = 1})--Hardcode only
+--local warnConstellatingArrow			= mod:Warning({type = "count", spellId = 1321025, color = 1})--Hardcode only
+--local warnCynosureStaff				= mod:Warning({type = "count", spellId = 1326252, color = 1})--Hardcode only
 
-local specWarnProtocolForgeOrder		= mod:NewSpecialWarningCount(1321644, nil, nil, nil, 2, 2, nil, nil, "phasechange")
-local specWarnTitanicMatrices			= mod:NewSpecialWarningCount(1318082, nil, nil, nil, 2, 19, nil, nil, "orbsincoming")
-local specWarnHammerofConviction		= mod:NewSpecialWarningCount(1319247, nil, nil, nil, 2, 15, nil, nil, "frontal")
-local specWarnContainmentField			= mod:NewSpecialWarningDodgeCount(1319242, nil, nil, nil, 2, 2, nil, nil, "watchstep")--Heroic only (unconfirmed)
---local specWarnConstellatingArrow		= mod:NewSpecialWarningCount(1321025, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnAlignmentBlade			= mod:NewSpecialWarningBlizzYou(1321359, nil, nil, nil, 2, 17, nil, nil, "lineyou")--Fires at same time as aura sound for targetting signature
-local specWarnLensFlare					= mod:NewSpecialWarningCount(1319034, nil, nil, nil, 2, 2, nil, nil, "aesoon")
---local specWarnValdenarPerfected		= mod:NewSpecialWarningCount(1325070, nil, nil, nil, 2, 2, nil, nil, "placeholder")
-local specWarnCynosureStaff				= mod:NewSpecialWarningBlizzYou(1326252, nil, nil, nil, 2, 17, nil, nil, "lineyou")--Has no debuff
+local specWarnProtocolForgeOrder		= mod:Warning({type = "count", spellId = 1321644, color = 2, special = true, voiceVersion = 2, voice = "phasechange"})
+local specWarnTitanicMatrices			= mod:Warning({type = "count", spellId = 1318082, color = 2, special = true, voiceVersion = 19, voice = "orbsincoming"})
+local specWarnHammerofConviction		= mod:Warning({type = "count", spellId = 1319247, color = 2, special = true, voiceVersion = 15, voice = "frontal"})
+local specWarnContainmentField			= mod:Warning({type = "dodgecount", spellId = 1319242, color = 2, special = true, voiceVersion = 2, voice = "watchstep"})--Heroic only (unconfirmed)
+--local specWarnAlignmentBlade			= mod:Warning({type = "blizzyou", spellId = 1321359, color = 2, special = true, voiceVersion = 17, voice = "lineyou"})--Fires at same time as aura sound for targetting signature
+local specWarnLensFlare					= mod:Warning({type = "count", spellId = 1319034, color = 2, special = true, voiceVersion = 2, voice = "aesoon"})
+--local specWarnValdenarPerfected		= mod:Warning({type = "count", spellId = 1325070, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})
+local specWarnCynosureStaff				= mod:Warning({type = "blizzyou", spellId = 1326252, color = 2, special = true, voiceVersion = 17, voice = "lineyou"})--Has no debuff
 
 local timerProtocolForgeOrderCD			= mod:NewCDCountTimer(20.5, 1321644, nil, nil, nil, 6)
 local timerTitanicMatricesCD			= mod:NewCDCountTimer(20.5, 1318082, nil, nil, nil, 5, nil, DBM_COMMON_L.IMPORTANT_ICON)
@@ -52,7 +51,6 @@ local function setFallback(self, dontSetAlerts)
 		specWarnHammerofConviction:SetAlert(1110, "frontal", 15, 2)
 		specWarnContainmentField:SetAlert(1111, "watchstep", 2, 2)
 		--specWarnNOTUSEDHolographicCrash:SetAlert(1112, "placeholder", 2, 2)
-		--specWarnConstellatingArrow:SetAlert(1113, "placeholder", 2, 2)
 		--specWarnAlignmentBlade:SetAlert(1114, "placeholder", 2, 2, 0)
 		specWarnLensFlare:SetAlert(1116, "aesoon", 2, 2)
 		--specWarnValdenarPerfected:SetAlert(1140, "placeholder", 2, 2)

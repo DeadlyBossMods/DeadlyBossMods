@@ -27,22 +27,21 @@ DBM:RegisterAltSpellName(1237837, DBM_COMMON_L.ADDS)--Call of the Void -> Adds
 DBM:RegisterAltSpellName(1243753, DBM_COMMON_L.AVOID)--Ravenous Abyss -> Avoid
 DBM:RegisterAltSpellName(1246461, DBM_COMMON_L.TANKBUSTER)--Rift Slash -> Tank Buster
 DBM:RegisterAltSpellName(1233787, 28405)--Dark Hand -> Knockback
-local warnSilverStrikeArrow				= mod:NewCountAnnounce(1233602, 2)--P1/P3
-local warnNullCorona					= mod:NewCountAnnounce(1233865, 2, nil, "Healer")--P1+
-local warnRiftSimulacrum				= mod:NewCountAnnounce(1261016, 2)--P2 Starting
-local warnVoidStalkerSting				= mod:NewCountAnnounce(1237035, 2)--Stage 2 non mythic
+local warnSilverStrikeArrow				= mod:Warning({type = "count", spellId = 1233602, color = 1, legacyOption = "announce1233602count"})--P1/P3
+local warnNullCorona					= mod:Warning({type = "count", spellId = 1233865, color = 1, optionDefault = "Healer", legacyOption = "announce1233865count"})--P1+
+local warnRiftSimulacrum				= mod:Warning({type = "count", spellId = 1261016, color = 1, legacyOption = "announce1261016count"})--P2 Starting
+local warnVoidStalkerSting				= mod:Warning({type = "count", spellId = 1237035, color = 1, legacyOption = "announce1237035count"})--Stage 2 non mythic
 
-local specWarnVoidExpulsion				= mod:NewSpecialWarningCount(1283236, nil, nil, nil, 2, 2, nil, nil, "aesoon")--P1+
---local specWarnSingularityEruption		= mod:NewSpecialWarningDodgeCount(1235622, nil, nil, nil, 2, 2)--Intermission 1
---local specWarnVoidstalkerSting		= mod:NewSpecialWarningCount(1237035, false, nil, nil, 2, 2)--Stage 2 non mythic
-local specWarnCalloftheVoid				= mod:NewSpecialWarningSwitchCount(1237837, nil, nil, nil, 2, 2, nil, nil, "mobsoon")--P2
-local specWarnCosmicBarrier				= mod:NewSpecialWarningSwitchCount(1246918, "Dps", nil, nil, 2, 2, nil, nil, "attackshield")--P2
-local specWarnDevouringCosmos			= mod:NewSpecialWarningCount(1238843, nil, nil, nil, 3, 2, nil, nil, "changeplatform")--P3
-local specWarnDarkHand					= mod:NewSpecialWarningDefensive(1233787, nil, nil, nil, 1, 2, nil, nil, "carefly")--P1 Tank Add
-local specWarnRavenousAbyss				= mod:NewSpecialWarningDodgeCount(1243753, nil, nil, nil, 4, 2, nil, nil, "watchstep")--P1 Add
-local specWarnInterruptingTremor		= mod:NewSpecialWarningCount(1243743, nil, nil, 2, 2, 2, nil, nil, "aesoon")--P1 Add
-local specWarnCosmicPortal				= mod:NewSpecialWarningCount(1261339, nil, nil, nil, 2, 2, nil, nil, "bigmobsoon")--Mythic only mechanic of unknown nature
-local specWarnRiftSlash					= mod:NewSpecialWarningDefensive(1246461, nil, nil, nil, 1, 2, nil, nil, "defensive")--P2 Rift Simulacrum slash attack
+local specWarnVoidExpulsion				= mod:Warning({type = "count", spellId = 1283236, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1283236count"})--P1+
+--local specWarnSingularityEruption		= mod:Warning({type = "dodgecount", spellId = 1235622, color = 2, special = true, voiceVersion = 2, legacyOption = "SpecWarn1235622dodgecount"})--Intermission 1
+local specWarnCalloftheVoid				= mod:Warning({type = "switchcount", spellId = 1237837, color = 2, special = true, voiceVersion = 2, voice = "mobsoon", legacyOption = "SpecWarn1237837switchcount"})--P2
+local specWarnCosmicBarrier				= mod:Warning({type = "switchcount", spellId = 1246918, color = 2, special = true, optionDefault = "Dps", voiceVersion = 2, voice = "attackshield", legacyOption = "SpecWarn1246918switchcount"})--P2
+local specWarnDevouringCosmos			= mod:Warning({type = "count", spellId = 1238843, color = 3, special = true, voiceVersion = 2, voice = "changeplatform", legacyOption = "SpecWarn1238843count"})--P3
+local specWarnDarkHand					= mod:Warning({type = "defensive", spellId = 1233787, color = 1, special = true, voiceVersion = 2, voice = "carefly", legacyOption = "SpecWarn1233787defensive"})--P1 Tank Add
+local specWarnRavenousAbyss				= mod:Warning({type = "dodgecount", spellId = 1243753, color = 4, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1243753dodgecount"})--P1 Add
+local specWarnInterruptingTremor		= mod:Warning({type = "count", spellId = 1243743, color = 2, special = true, optionVersion = 2, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1243743count2"})--P1 Add
+local specWarnCosmicPortal				= mod:Warning({type = "count", spellId = 1261339, color = 2, special = true, voiceVersion = 2, voice = "bigmobsoon", legacyOption = "SpecWarn1261339count"})--Mythic only mechanic of unknown nature
+local specWarnRiftSlash					= mod:Warning({type = "defensive", spellId = 1246461, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1246461defensive"})--P2 Rift Simulacrum slash attack
 
 local timerNullCoronaCD					= mod:NewCDCountTimer(20.5, 1233865, nil, "-Tank", nil, 3, nil, DBM_COMMON_L.MAGIC_ICON..DBM_COMMON_L.HEALER_ICON)--P1+
 local timerVoidExpulsionCD				= mod:NewCDCountTimer(20.5, 1283236, nil, nil, nil, 3)--P1+

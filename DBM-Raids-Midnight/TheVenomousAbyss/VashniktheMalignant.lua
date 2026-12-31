@@ -19,17 +19,17 @@ DBM:RegisterAltSpellName(1281907, DBM_COMMON_L.WAVES)--Plague Froth --> Waves
 DBM:RegisterAltSpellName(1282114, DBM_COMMON_L.DEBUFFS)--Adaptive Infection --> Debuffs
 DBM:RegisterAltSpellName(1280935, DBM_COMMON_L.TANKBUSTER)--Dripping Fangs --> Tank Buster
 --DBM:RegisterAltSpellName(1282509, DBM_COMMON_L.GROUPSOAK .. DBM_COMMON_L.CIRCLES)--Malignant Catalyst --> Soak Circles
-local warnAdaptiveInfection				= mod:NewCountAnnounce(1282114, 2)--Hardcode only
---local warnToxicOutpouring				= mod:NewCountAnnounce(1280881, 2)--Hardcode only, likely not used
-local warnImbibeToxin					= mod:NewCountAnnounce(1283164, 2)--Hardcode only
+local warnAdaptiveInfection				= mod:Warning({type = "count", spellId = 1282114, color = 1, legacyOption = "announce1282114count"})--Hardcode only
+--local warnToxicOutpouring				= mod:Warning({type = "count", spellId = 1280881, color = 1, legacyOption = "announce1280881count"})--Hardcode only, likely not used
+local warnImbibeToxin					= mod:Warning({type = "count", spellId = 1283164, color = 1, legacyOption = "announce1283164count"})--Hardcode only
 
-local specWarnDrippingFangs				= mod:NewSpecialWarningCount(1280935, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnMalignantCatalyst			= mod:NewSpecialWarningSoakCount(1282509, nil, nil, nil, 2, 2, 3, nil, "helpsoak")
---local specWarnPlagueFroth				= mod:NewSpecialWarningBlizzYou(1281907, nil, nil, nil, 2, 2, nil, nil, "runout")
---local specWarnStygianInfection		= mod:NewSpecialWarningCount(1294994, nil, nil, nil, 2, 2, nil, nil, "watchstep")--Sub ability to Adaptive Infection
---local specWarnSiphoningInfection		= mod:NewSpecialWarningCount(1295224, nil, nil, nil, 2, 2, nil, nil, "gathershare")--Sub ability to Adaptive Infection
---local specWarnExplodingInfection		= mod:NewSpecialWarningCount(1295173, nil, nil, nil, 2, 2, nil, nil, "runout")--Sub ability to Adaptive Infection
-local specWarnStygianBurst				= mod:NewSpecialWarningCount(1302489, nil, nil, nil, 2, 2, nil, nil, "watchstep")
+local specWarnDrippingFangs				= mod:Warning({type = "count", spellId = 1280935, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1280935count"})
+local specWarnMalignantCatalyst			= mod:Warning({type = "soakcount", spellId = 1282509, color = 2, special = true, voiceVersion = 2, difficulty = 3, voice = "helpsoak", legacyOption = "SpecWarn1282509soakcount"})
+--local specWarnPlagueFroth				= mod:Warning({type = "blizzyou", spellId = 1281907, color = 2, special = true, voiceVersion = 2, voice = "runout", legacyOption = "SpecWarn1281907blizzyou"})
+--local specWarnStygianInfection		= mod:Warning({type = "count", spellId = 1294994, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1294994count"})--Sub ability to Adaptive Infection
+--local specWarnSiphoningInfection		= mod:Warning({type = "count", spellId = 1295224, color = 2, special = true, voiceVersion = 2, voice = "gathershare", legacyOption = "SpecWarn1295224count"})--Sub ability to Adaptive Infection
+--local specWarnExplodingInfection		= mod:Warning({type = "count", spellId = 1295173, color = 2, special = true, voiceVersion = 2, voice = "runout", legacyOption = "SpecWarn1295173count"})--Sub ability to Adaptive Infection
+local specWarnStygianBurst				= mod:Warning({type = "count", spellId = 1302489, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1302489count"})
 
 local timerDrippingFangsCD				= mod:NewCDCountTimer(20.5, 1280935, nil, "Tank|Healer", nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 local timerAdaptiveInfectionCD			= mod:NewCDCountTimer(20.5, 1282114, nil, nil, nil, 6)

@@ -34,6 +34,7 @@ local mt = {__index = bossModPrototype}
 ---@field CustomHealthUpdate fun(self: DBMMod): string
 ---@field Options table<string, any>
 ---@field DefaultOptions table<string, any>
+---@field warnings? DBMWarning[]
 ---@field stats ModStats
 ---@field registeredUnitEvents table<string, integer>?
 ---@field bossHealthUpdateTime number?
@@ -253,6 +254,7 @@ function bossModPrototype:Stop(killNameplates)
 	for _, v in ipairs(self.timers) do
 		v:Stop()
 	end
+	if self.warnings then self:ClearPendingWarnings() end
 	if killNameplates then
 		DBM:FireEvent("DBM_NameplateStopAll")
 	end
@@ -1971,7 +1973,7 @@ do
 	end
 
 	---Event for registering timeline options to encounter events
-	---@param optionId number spellId or JournalId that must match option ID
+	---@param optionId number|string spellId or JournalId that must match option ID
 	---@param encounterEventId number|table EncounterEventID from EncounterEvent.db2 that matches event we're targetting
 	---@param voice VPSound voice pack media path
 	---@param voiceVersion number Required voice pack verion (if not met, falls back to default special warning sounds)
@@ -1979,15 +1981,16 @@ do
 	---@param overrideType number? Used when we explicitely need to set sound to play on a specific type of event (0 - Text Event, 1 - Timer Finished, 2 - 5 seconds before Timer Finished)
 	---@param customOption string? Used when event supports hardcoded warnings and needs different option table lookup
 	---@param notSpecial boolean? Used to determine if this is for a special warning or not
-	function bossModPrototype:EnableAlertOptions(optionId, encounterEventId, voice, voiceVersion, color, overrideType, customOption, notSpecial)
-		--Use same global disable as special warning sounds (since UI is indistinguishable between custom alert sounds and special warning sounds, might as well just have one global disable for both)
-		if DBM.Options.HideDBMWarnings or DBM.Options.DontPlaySpecialWarningSound then return end
+	---@param warningMedia number|string? Media already resolved for a universal warning's selected presentation
+	function bossModPrototype:EnableAlertOptions(optionId, encounterEventId, voice, voiceVersion, color, overrideType, customOption, notSpecial, warningMedia)
+		-- Universal warnings have already applied the sound toggle separately from voice replacement.
+		if DBM.Options.HideDBMWarnings or (DBM.Options.DontPlaySpecialWarningSound and not warningMedia) then return end
 		--Filter tank specific voice alerts for non tanks if tank filter enabled
 		if (voice == "changemt" or voice == "tauntboss") and not self:IsTank() then return end
 		if optionId then
 			--if optionId and (customOption and self.Options[customOption] or self.Options["CustomTimerOption" .. optionId]) then
 			local enabled = customOption and self.Options[customOption] or self.Options["CustomAlertOption" .. optionId]
-			local mediaPath = checkValidVPSound(self, "CustomAlertOption", optionId, voice, voiceVersion, customOption, notSpecial)
+			local mediaPath = warningMedia or checkValidVPSound(self, "CustomAlertOption", optionId, voice, voiceVersion, customOption, notSpecial)
 			if enabled and not DBM:IsNoneValue(mediaPath) then
 				if not self.tlSoundEvents then
 					self.tlSoundEvents = {}

@@ -68,6 +68,25 @@ setmetatable(PanelPrototype, {
 
 local abilityTestContextByFrame = setmetatable({}, { __mode = "k" })
 
+local function getRenameDefaultText(spellId)
+	if spellId == 123456 then
+		return L.GTFOAbilityTitle
+	end
+	return DBM:GetSpellName(spellId) or tostring(spellId)
+end
+
+local function getRenameDisplaySuffix(spellId)
+	if not spellId or spellId <= 5 then
+		return ""
+	end
+	local defaultText = getRenameDefaultText(spellId)
+	local effectiveText = DBM:GetRename(spellId, defaultText) or defaultText
+	if effectiveText == defaultText then
+		return ""
+	end
+	return DBM_CORE_L.RENAME:format(effectiveText)
+end
+
 function DBM_GUI:CollapseForPreview(duration)
 	local optionsFrame = _G["DBM_GUI_OptionsFrame"]
 	if not duration or duration <= 0 or not optionsFrame or not optionsFrame:IsShown() or not optionsFrame.SetCollapsed then
@@ -721,83 +740,104 @@ do
 		end
 	end
 
-	local function specialWarningSounds()
-		return {
-			{ text = L.None, value = "None" },
-			{ text = L.SAOne, value = 1 },
-			{ text = L.SATwo, value = 2 },
-			{ text = L.SAThree, value = 3 },
-			{ text = L.SAFour, value = 4 },
-			{ text = L.VoiceOverrideSounds, children = sounds },
-			DBM_GUI:GetVoicePackSoundEntry()
-		}
+	local specialSoundLabels = {L.SAOne, L.SATwo, L.SAThree, L.SAFour}
+	local function warningSounds(warning, mode)
+		local entries = {}
+		local special = not warning or warning:IsSpecial(mode)
+		if warning then
+			local label = warning.defaultSound == "None" and L.None or special and specialSoundLabels[warning.defaultSound] or L.BossModRegularSound
+			tinsert(entries, {text = L.BossModAutoShort .. " - " .. label, value = 0})
+		end
+		tinsert(entries, {text = L.None, value = "None"})
+		if special then
+			for tier, label in ipairs(specialSoundLabels) do
+				tinsert(entries, {text = label, value = tier})
+			end
+		end
+		tinsert(entries, {text = L.VoiceOverrideSounds, children = sounds})
+		tinsert(entries, DBM_GUI:GetVoicePackSoundEntry())
+		return entries
 	end
 
-	local function RGBPercToHex(r, g, b)
+	local function coloredText(text, r, g, b)
 		r = r <= 1 and r >= 0 and r or 0
 		g = g <= 1 and g >= 0 and g or 0
 		b = b <= 1 and b >= 0 and b or 0
-		return string.format("%02x%02x%02x", r*255, g*255, b*255)
+		return string.format("|cff%02x%02x%02x%s|r", r*255, g*255, b*255, text)
 	end
 
-	local function createObjectColorDropdown(panel, button, mod, modvar, isTimer)
-		local option = modvar .. (isTimer and "TColor" or "Color")
-		local announce
-		if not isTimer then
-			for _, object in ipairs(mod.announces) do
-				if object.option == modvar then announce = object; break end
-			end
-		end
+	-- Inline controls always resolve the active profile. The shared dialog binds the same controls to a private draft.
+	local function optionsFor(context)
+		return context.draft or context.row.mod.Options
+	end
+
+	local function createObjectColorDropdown(panel, parent, context, suffix, width, title)
+		local isTimer = suffix == "TColor"
 		local function getRGB(value)
 			if isTimer then
 				return DBT:GetColorForType(value, true)
 			elseif type(value) == "table" then
 				return value.r, value.g, value.b
 			end
-			local color = DBM.Options.WarningColors[value] or announce and announce.color
+			local row = context.row
+			if value == 0 and row.warning then
+				return row.warning:GetDefaultColor(optionsFor(context)[row.key .. "Special"])
+			end
+			local color = DBM.Options.WarningColors[value] or row.announce and row.announce.color
 			if color then return color.r, color.g, color.b end
 			return unpack(DBM.Options.SpecialWarningFontCol)
 		end
 		local function entry(text, value, r, g, b)
-			return {text = "|cff" .. RGBPercToHex(r, g, b) .. text .. "|r", value = value}
+			return {text = coloredText(text, r, g, b), value = value}
 		end
 		local function values()
+			local row = context.row
+			local option = row.key .. suffix
 			local entries = {}
 			if isTimer then
 				local labels = {L.ColorDropGeneric, L.ColorDrop1, L.ColorDrop2, L.ColorDrop3, L.ColorDrop4, L.ColorDrop5, L.ColorDrop6, L.CDDImportant1, L.CDDImportant2}
-				local defaultColor = mod.DefaultOptions[option] or 0
+				local defaultColor = row.mod.DefaultOptions[option] or 0
 				tinsert(entries, entry(DEFAULT .. ": " .. labels[defaultColor + 1], "default", getRGB(defaultColor)))
 				for i, label in ipairs(labels) do
 					tinsert(entries, entry(label, i - 1, getRGB(i - 1)))
 				end
 			else
-				tinsert(entries, entry(DEFAULT, 0, getRGB(0)))
+				tinsert(entries, entry(row.warning and L.BossModAutoShort or DEFAULT, 0, getRGB(0)))
 				for i = 1, 4 do
 					tinsert(entries, entry(L["RaidWarnColor_" .. i], i, getRGB(i)))
 				end
 			end
-			tinsert(entries, entry(L.ColorCustom, "custom", getRGB(mod.Options[option])))
+			tinsert(entries, entry(L.ColorCustom, "custom", getRGB(optionsFor(context)[option])))
 			return entries
 		end
 		local dropdown
 		local function selectedValue()
-			local value = mod.Options[option]
+			local row = context.row
+			local option = row.key .. suffix
+			local value = optionsFor(context)[option]
 			if type(value) == "table" then return "custom" end
-			if isTimer and value == (mod.DefaultOptions[option] or 0) then return "default" end
+			if isTimer and value == (row.mod.DefaultOptions[option] or 0) then return "default" end
 			return value
 		end
 		local function refreshSelection()
-			dropdown:SetSelectedValue(selectedValue())
+			local value = selectedValue()
+			dropdown:SetSelectedValue(value)
+			if title and context.row.warning then
+				dropdown:OverrideText(value == 0 and coloredText(title, getRGB(0)) or title)
+			end
 		end
+		if not isTimer then context.refreshColor = refreshSelection end
 		dropdown = panel:CreateDropdown(nil, values, nil, nil, function(value)
 			hideColorPicker(dropdown)
 			hideTimerColorEditor(dropdown)
+			local row = context.row
+			local option = row.key .. suffix
+			local options, source = optionsFor(context), row.mod.Options
 			if value ~= "custom" then
-				mod.Options[option] = value == "default" and (mod.DefaultOptions[option] or 0) or value
+				options[option] = value == "default" and (row.mod.DefaultOptions[option] or 0) or value
 				refreshSelection()
 				return
 			end
-			local options = mod.Options
 			local original, current = options[option], options[option]
 			local globalOptions, barOptions = DBM.Options, DBT.Options
 			local function apply(color)
@@ -810,7 +850,7 @@ do
 				refreshSelection()
 			end
 			local function isCurrent()
-				return mod.Options == options and options[option] == current
+				return context.row == row and row.mod.Options == source and optionsFor(context) == options and options[option] == current
 					and DBM.Options == globalOptions and DBT.Options == barOptions
 			end
 			if isTimer then
@@ -821,7 +861,7 @@ do
 					apply({r = red, g = green, b = blue})
 				end, cancel, isCurrent)
 			end
-		end, 70, nil, button, isTimer and L.BossModTColor or L.BossModColor)
+		end, width, nil, parent, title)
 		if isTimer then dropdown.maxScrollExtent = 220 end
 		dropdown:IsSelectedCallback(function(_, v)
 			return v.value == selectedValue()
@@ -832,6 +872,7 @@ do
 			hideTimerColorEditor(self)
 		end)
 		dropdown.myheight = 0
+		if dropdown:IsVisible() then refreshSelection() end
 		return dropdown
 	end
 	local cvoice = MixinCountTable({
@@ -840,6 +881,279 @@ do
 		{ text = L.CVoiceTwo, value = 2 },
 		{ text = L.CVoiceThree, value = 3 }
 	})
+
+	local dropdowns = {
+		{"Special", DBM_CORE_L.MOVE_SPECIAL_WARNING_TEXT, 110},
+		{"Color", L.BossModColor, 70},
+		{"TColor", L.BossModTColor, 70},
+		{"SWSound", L.BossModSWSound, 120},
+		{"CVoice", L.BossModCVoice, 120},
+	}
+
+	local function hasDropdown(row, suffix)
+		if suffix == "Special" then return row.warning ~= nil end
+		if row.isTimer then return suffix == "TColor" or suffix == "CVoice" end
+		return (suffix == "Color" or suffix == "SWSound") and row.mod.Options[row.key .. suffix] ~= nil
+	end
+
+	local function canChangeSound(row)
+		if row.auraId and InCombatLockdown() then
+			DBM:AddMsg(L.PrivateAuraSoundCombatLockdown, nil, true)
+			return false
+		end
+		return true
+	end
+
+	local function createOptionDropdown(panel, parent, context, suffix, width, title)
+		if suffix == "Color" or suffix == "TColor" then
+			return createObjectColorDropdown(panel, parent, context, suffix, width, title)
+		end
+		local function authoredMode()
+			return context.row.warning.special and L.BossModSpecial or L.BossModRegular
+		end
+		local function values()
+			local row = context.row
+			if suffix == "Special" then
+				return {
+					{text = L.BossModAuto:format(authoredMode()), value = 0},
+					{text = L.BossModRegular, value = 1},
+					{text = L.BossModSpecial, value = 2},
+				}
+			end
+			return warningSounds(row.warning, row.warning and optionsFor(context)[row.key .. "Special"])
+		end
+		local function selectedValue()
+			local row, options = context.row, optionsFor(context)
+			local value = options[row.key .. suffix]
+			if suffix == "SWSound" and row.warning then
+				return row.warning:GetSoundOption(row.warning:IsSpecial(options[row.key .. "Special"]), value)
+			end
+			return value
+		end
+		local dropdown
+		local function refresh()
+			local value = selectedValue()
+			dropdown:SetSelectedValue(value)
+			if title and suffix == "Special" then
+				dropdown:OverrideText(value == 0 and (L.BossModAutoShort .. " - " .. authoredMode()) or value == 2 and L.BossModSpecial or L.BossModRegular)
+			end
+		end
+		if suffix == "SWSound" then context.refreshSound = refresh end
+		dropdown = panel:CreateDropdown(nil, suffix == "CVoice" and cvoice or values, nil, nil, function(value)
+			local row, options = context.row, optionsFor(context)
+			if suffix == "SWSound" and not canChangeSound(row) then
+				refresh()
+				return
+			end
+			options[row.key .. suffix] = value
+			if suffix == "Special" then
+				refresh()
+				context.refreshColor()
+				context.refreshSound()
+			elseif suffix == "CVoice" then
+				if type(value) == "string" then
+					DBM:PlayCountSound(1, nil, value)
+				elseif value > 0 then
+					DBM:PlayCountSound(1, value == 3 and DBM.Options.CountdownVoice3 or value == 2 and DBM.Options.CountdownVoice2 or DBM.Options.CountdownVoice)
+				end
+			elseif row.warning then
+				row.warning:PreviewSound(value, options[row.key .. "Special"])
+			else
+				if row.auraId and not context.draft then row.mod:RefreshAuraSound(row.auraId) end
+				DBM:PlaySpecialWarningSound(value, true)
+			end
+		end, width, nil, parent, title)
+		dropdown.noSoundOnSelect = true
+		dropdown.myheight = 0
+		dropdown:IsSelectedCallback(function(_, entry)
+			return entry.value == selectedValue()
+		end)
+		dropdown:SetScript("OnShow", refresh)
+		if dropdown:IsVisible() then refresh() end
+		return dropdown
+	end
+
+	local modOptionsDialog
+	function DBM_GUI:IsEditingModNote()
+		return modOptionsDialog and modOptionsDialog:IsShown() and modOptionsDialog.note:IsShown()
+	end
+
+	local function createModOptionsDialog()
+		---@class DBMModOptionsDialog: Frame, TooltipBorderBackdropTemplate
+		local dialog = CreateFrame("Frame", "DBM_GUI_ModOptions", UIParent, "TooltipBorderBackdropTemplate")
+		dialog:Hide()
+		dialog:SetWidth(520)
+		dialog:SetPoint("CENTER")
+		dialog:SetFrameStrata("DIALOG")
+		dialog:SetClampedToScreen(true)
+		dialog:EnableMouse(true)
+		dialog:SetBackdropColor(0.05, 0.05, 0.05, 1)
+		tinsert(_G["UISpecialFrames"], dialog:GetName())
+		local panel = setmetatable({frame = dialog}, {__index = PanelPrototype})
+		dialog.panel = panel
+		dialog.context = {controls = {}}
+		local context = dialog.context
+		dialog.title = dialog:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+		dialog.title:SetPoint("TOP", 0, -16)
+		dialog.title:SetWidth(450)
+		local function close() dialog:Hide() end
+		local closeButton = CreateFrame("Button", nil, dialog, "UIPanelCloseButton")
+		closeButton:SetPoint("TOPRIGHT", -2, -2)
+		closeButton:SetScript("OnClick", close)
+		dialog.note = panel:CreateEditBox(L.BossModNote, "", 468, 24)
+		dialog.note:SetScript("OnEscapePressed", close)
+		dialog.note:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:AddLine(DBM_CORE_L.NOTEHEADER:format(context.row.ability), 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		dialog.note:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		dialog.share = panel:CreateCheckButton(L.ShareNoteOnSave, false)
+		dialog.share:SetPoint("TOPLEFT", dialog.note, "BOTTOMLEFT", -6, -4)
+		local cancel = panel:CreateButton(CANCEL, 105, 24, close)
+		cancel:SetPoint("BOTTOMRIGHT", -130, 16)
+		local okay = panel:CreateButton(OKAY, 105, 24, function()
+			local row = context.row
+			if row.mod.Options ~= context.source or DBM.Options ~= context.globalOptions or DBT.Options ~= context.barOptions then
+				DBM:AddMsg(L.BossModProfileChanged, nil, true)
+				close()
+				return
+			end
+			local soundKey = row.key .. "SWSound"
+			local refreshAura = row.auraId and context.draft[soundKey] ~= context.source[soundKey]
+			if refreshAura and not canChangeSound(row) then return end
+			local text = dialog.note:GetText() or ""
+			local share = row.hasNote and dialog.share:GetChecked()
+			if row.hasNote and text ~= context.noteText then
+				context.draft[row.key .. "SWNote"] = text
+			end
+			for key, value in pairs(context.draft) do
+				context.source[key] = value
+			end
+			close()
+			if refreshAura then row.mod:RefreshAuraSound(row.auraId) end
+			if share then DBM:ShareNote(row.mod, row.key, row.ability, text) end
+		end)
+		okay:SetPoint("BOTTOMRIGHT", -18, 16)
+		dialog:SetScript("OnHide", function()
+			dialog.note:ClearFocus()
+			dialog.note:SetText("")
+			dialog.share:SetChecked(false)
+			context.row, context.source, context.draft, context.noteText = nil, nil, nil, nil
+			context.globalOptions, context.barOptions = nil, nil
+		end)
+		return dialog
+	end
+
+	local function showModOptions(row, owner, abilityFrame)
+		modOptionsDialog = modOptionsDialog or createModOptionsDialog()
+		local dialog = modOptionsDialog
+		dialog:Hide()
+		dialog:SetFrameLevel(owner:GetFrameLevel() + 10)
+		local abilityContext = abilityTestContextByFrame[abilityFrame]
+		local description = parseDescription(row.description)
+		if description then
+			description = description .. getRenameDisplaySuffix(abilityContext and abilityContext.renameSpellId)
+		end
+		dialog.title:SetText(description)
+		local context = dialog.context
+		context.row, context.source, context.draft = row, row.mod.Options, {}
+		context.globalOptions, context.barOptions = DBM.Options, DBT.Options
+		local y = 26 + dialog.title:GetStringHeight()
+		for _, info in ipairs(dropdowns) do
+			local suffix, title = info[1], info[2]
+			local control = context.controls[suffix]
+			if hasDropdown(row, suffix) then
+				local key = row.key .. suffix
+				local value = context.source[key]
+				context.draft[key] = type(value) == "table" and CopyTable(value) or value
+				if not control then
+					control = createOptionDropdown(dialog.panel, dialog, context, suffix, 283)
+					context.controls[suffix] = control
+					local label = control:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+					label:SetPoint("RIGHT", control, "LEFT", -6, 0)
+					label:SetWidth(165)
+					label:SetJustifyH("LEFT")
+					label:SetText(title)
+				end
+				control:SetPoint("TOPRIGHT", dialog, "TOPRIGHT", -18, -y)
+				control:Show()
+				y = y + 34
+			elseif control then
+				control:Hide()
+			end
+		end
+		dialog.note:SetShown(row.hasNote)
+		dialog.share:SetShown(row.hasNote)
+		if row.hasNote then
+			local note = context.source[row.key .. "SWNote"]
+			context.noteText = type(note) == "string" and note or ""
+			dialog.note:SetText(context.noteText)
+			dialog.note:SetPoint("TOPLEFT", 25, -y - 22)
+			dialog.share:SetChecked(false)
+			dialog.share:SetEnabled(not (DBM:IsRestricted() and IsInInstance()))
+			y = y + 83
+		end
+		dialog:SetHeight(y + 55)
+		dialog:Show()
+	end
+
+	local function attachModOptions(panel, button, text, row)
+		local mod, key = row.mod, row.key
+		row.hasNote = mod.Options[key .. "SWNote"] ~= nil
+		if mod.warnings then row.warning = mod:GetWarningByOption(key) end
+		if not row.warning and mod.Options[key .. "Color"] ~= nil then
+			for _, object in ipairs(mod.announces) do
+				if object.option == key then row.announce = object; break end
+			end
+		end
+		local auraId = key:match("^PrivateAuraSound(%d+)$") or key:match("^PrivateAuraSound(%d+_[%a][%w_]*)$")
+		row.auraId = tonumber(auraId) or auraId
+		local compact, inline, last, previous
+		local function layout()
+			local useInline = DBM.Options.ShowModOptionsInline == true
+			if previous == useInline then return end
+			previous = useInline
+			if useInline and not inline then
+				inline = {row = row, controls = {}}
+				last = button
+				for _, info in ipairs(dropdowns) do
+					local suffix = info[1]
+					if hasDropdown(row, suffix) then
+						local control = createOptionDropdown(panel, button, inline, suffix, info[3], info[2])
+						control:SetPoint("LEFT", last, "RIGHT", 2, 0)
+						inline.controls[suffix] = control
+						last = control
+					end
+				end
+				if row.hasNote then
+					local note = CreateFrame("Button", nil, button, "UIPanelButtonTemplate")
+					note:SetPoint("LEFT", last, "RIGHT", 2, 0)
+					note:SetSize(25, 25)
+					note:SetText("|TInterface/FriendsFrame/UI-FriendsFrame-Note.blp:14:0:2:-1|t")
+					note:SetScript("OnClick", function() DBM:ShowNoteEditor(mod, key, row.ability) end)
+					inline.controls.note = note
+					last = note
+				end
+			elseif not useInline and not compact then
+				compact = CreateFrame("Button", "DBM_GUI_Option_" .. panel:GetNewID(), button, "UIPanelButtonTemplate")
+				compact:SetPoint("LEFT", button, "RIGHT", 2, 0)
+				compact:SetText(L.BossModOptions)
+				compact:SetSize(mmax(78, compact:GetFontString():GetStringWidth() + 24), 23)
+				compact:SetScript("OnClick", function() showModOptions(row, button, panel.frame) end)
+			end
+			if compact then compact:SetShown(not useInline) end
+			if inline then
+				for _, control in pairs(inline.controls) do control:SetShown(useInline) end
+			end
+			text:SetPoint("LEFT", useInline and last or compact, "RIGHT", 2, 0)
+		end
+		button:SetScript("OnHide", function()
+			if modOptionsDialog and modOptionsDialog.context.row == row then modOptionsDialog:Hide() end
+		end)
+		text:SetScript("OnShow", layout)
+		layout()
+	end
 
 	function PanelPrototype:CreateCheckButton(name, autoplace, _, dbmvar, dbtvar, mod, modvar, globalvar, isTimer)
 		if not name then
@@ -868,72 +1182,6 @@ do
 			button.SetPointOld(...)
 		end
 		local desc, noteSpellName = parseDescription(name, true)
-		local frame, frame2
-		if modvar then -- Special warning, has modvar for sound and note
-			if isTimer then
-				frame = createObjectColorDropdown(self, button, mod, modvar, true)
-				frame.myheight = 0
-				frame2 = self:CreateDropdown(nil, cvoice, mod, modvar .. "CVoice", function(value)
-					mod.Options[modvar.."CVoice"] = value
-					if type(value) == "string" then
-						DBM:PlayCountSound(1, nil, value)
-					elseif value > 0 then
-						DBM:PlayCountSound(1, value == 3 and DBM.Options.CountdownVoice3 or value == 2 and DBM.Options.CountdownVoice2 or DBM.Options.CountdownVoice)
-					end
-				end, nil, nil, button, L.BossModCVoice)
-				frame2.myheight = 0
-				-- Old dropdown hacks
-				local isNewDropdown = frame.mytype == "dropdown2"
-				frame:SetPoint("LEFT", button, "RIGHT", isNewDropdown and 2 or -20, 2)
-				frame2:SetPoint("LEFT", frame, "RIGHT", isNewDropdown and 4 or 18, 0)
-			elseif mod.Options[modvar .. "SWSound"] ~= nil then
-				local colorDropdown
-				if mod.Options[modvar .. "Color"] ~= nil then
-					colorDropdown = createObjectColorDropdown(self, button, mod, modvar)
-					colorDropdown:SetPoint("LEFT", button, "RIGHT", 2, 0)
-				end
-				frame = self:CreateDropdown(nil, specialWarningSounds, mod, modvar .. "SWSound", function(value)
-					local auraOptionId = modvar:match("^PrivateAuraSound(%d+)$") or modvar:match("^PrivateAuraSound(%d+_[%a][%w_]*)$")
-					if auraOptionId then
-						local optionId = tonumber(auraOptionId) or auraOptionId
-						if InCombatLockdown() then
-							DBM:AddMsg(L.PrivateAuraSoundCombatLockdown, nil, true)
-							frame:SetSelectedValue(mod.Options[modvar .. "SWSound"])
-							return
-						end
-						mod.Options[modvar .. "SWSound"] = value
-						mod:RefreshAuraSound(optionId)
-						DBM:PlaySpecialWarningSound(value, true)
-						return
-					end
-					mod.Options[modvar .. "SWSound"] = value
-					DBM:PlaySpecialWarningSound(value, true)
-				end, nil, nil, button, L.BossModSWSound)
-				frame.noSoundOnSelect = true
-				frame:IsSelectedCallback(function(self, entry) return entry.value == self.value end)
-				frame:ClearAllPoints()
-				frame:SetPoint("LEFT", colorDropdown or button, "RIGHT", 2, 0)
-				if mod.Options[modvar .. "SWNote"] then -- Mod has note, insert note hack
-					---@class DBMPanelButtonWithNote: Button
-					frame2 = CreateFrame("Button", "DBM_GUI_Option_" .. self:GetNewID(), self.frame, "UIPanelButtonTemplate")
-					frame2:SetPoint("LEFT", frame, "RIGHT", 2, 1)
-					frame2:SetSize(25, 25)
-					frame2:SetText("|TInterface/FriendsFrame/UI-FriendsFrame-Note.blp:14:0:2:-1|t")
-					frame2.mytype = "button"
-					frame2.myheight = 0
-					frame2:SetScript("OnClick", function()
-						DBM:ShowNoteEditor(mod, modvar, noteSpellName)
-					end)
-				end
-			else
-				frame = createObjectColorDropdown(self, button, mod, modvar)
-				frame:SetPoint("LEFT", button, "RIGHT", 2, 0)
-			end
-			frame.myheight = 0
-			if frame2 then
-				frame2.myheight = 0
-			end
-		end
 		local buttonText
 		if desc then -- Switch all checkbutton frame to SimpleHTML frame (auto wrap)
 			buttonText = CreateFrame("SimpleHTML", "$parentText", button)
@@ -996,7 +1244,11 @@ do
 		button.text = desc or CL.UNKNOWN
 		buttonText:SetJustifyH("p", "LEFT")
 		buttonText:ClearAllPoints()
-		buttonText:SetPoint("LEFT", frame2 or frame or button, "RIGHT", 2, 0)
+		if modvar then
+			attachModOptions(self, button, buttonText, {mod = mod, key = modvar, description = name, ability = noteSpellName, isTimer = isTimer})
+		else
+			buttonText:SetPoint("LEFT", button, "RIGHT", 2, 0)
+		end
 		buttonText:SetPoint("RIGHT", self.frame, -15, 0)
 		buttonText:SetText(button.text)
 		buttonText:SetSize(buttonText:GetWidth(), buttonText:GetContentHeight())
@@ -1128,6 +1380,14 @@ local function findFirstTimerAndAnnounceForSpellKey(mod, spellKey, fallbackSpell
 		end
 	end
 	local announceObject
+	if mod.warnings then
+		for _, object in ipairs(mod.warnings) do
+			if matches(object.spellId) then
+				if object:IsSpecial() then return timerObject, object end
+				announceObject = announceObject or object
+			end
+		end
+	end
 	local specAnnounceList = mod.specwarns
 	if type(specAnnounceList) == "table" then
 		for _, object in ipairs(specAnnounceList) do
@@ -1143,7 +1403,7 @@ local function findFirstTimerAndAnnounceForSpellKey(mod, spellKey, fallbackSpell
 		local announceList = mod.announces
 		if type(announceList) == "table" then
 			for _, object in ipairs(announceList) do
-				if matches(getObjectSpellId(object)) then
+				if matches(getObjectSpellId(object)) and object.announceType ~= "blizztarget" and object.announceType ~= "blizzyou" then
 					announceObject = object
 					break
 				end
@@ -1164,12 +1424,12 @@ end
 local function triggerAbilityTestAnnounce(object)
 	if object and object.Show then
 		local show = object.ShowPreview or object.Show
-		if object.announceType == "gtfo" then
+		if object.objClass == "Warning" or object.announceType == "gtfo" then
 			show(object)
 		else
 			show(object, 1)
 		end
-		if object.voiceFile and object.Play then
+		if object.objClass ~= "Warning" and object.voiceFile and object.Play then
 			object:Play(object.voiceFile)
 		end
 		return true
@@ -1226,24 +1486,7 @@ function PanelPrototype:CreateAbility(titleText, icon, spellID, isPrivate, renam
 			end
 		end
 	end
-	local function getRenameDefaultText()
-		if renameSpellId == 123456 then
-			return L.GTFOAbilityTitle
-		end
-		return DBM:GetSpellName(renameSpellId) or tostring(renameSpellId)
-	end
-	local function getRenameDisplaySuffix()
-		if not renameSpellId or renameSpellId <= 5 then
-			return ""
-		end
-		local defaultText = getRenameDefaultText()
-		local effectiveText = DBM:GetRename(renameSpellId, defaultText) or defaultText
-		if effectiveText == defaultText then
-			return ""
-		end
-		return (DBM_CORE_L.RENAME):format(effectiveText)
-	end
-	setAbilityTitle(titleText .. getRenameDisplaySuffix())
+	setAbilityTitle(titleText .. getRenameDisplaySuffix(renameSpellId))
 	title:ClearAllPoints()
 	title:SetPoint("BOTTOMLEFT", area, "TOPLEFT", 20, 0)
 	title:SetFontObject(GameFontNormal)
@@ -1305,7 +1548,7 @@ function PanelPrototype:CreateAbility(titleText, icon, spellID, isPrivate, renam
 		end
 
 		local function updateRenameUI()
-			setAbilityTitle(titleText .. getRenameDisplaySuffix())
+			setAbilityTitle(titleText .. getRenameDisplaySuffix(renameSpellId))
 			local overrideValue = getRenameOverrideValue()
 			local hasOverride = overrideValue ~= nil
 			if hasOverride then
@@ -1316,7 +1559,7 @@ function PanelPrototype:CreateAbility(titleText, icon, spellID, isPrivate, renam
 		end
 
 		renameButton:SetScript("OnClick", function()
-			local defaultText = getRenameDefaultText()
+			local defaultText = getRenameDefaultText(renameSpellId)
 			local overrideValue = getRenameOverrideValue()
 			local explicitClear = overrideValue == ""
 			local currentText = explicitClear and "" or (DBM:GetRename(renameSpellId, defaultText) or "")

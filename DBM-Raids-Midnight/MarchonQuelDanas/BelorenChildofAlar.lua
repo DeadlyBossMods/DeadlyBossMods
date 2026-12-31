@@ -21,19 +21,19 @@ DBM:RegisterAltSpellName(1242515, L.ColorSwap)--Voidlight Convergence -> Color S
 --DBM:RegisterAltSpellName(1241292, DBM_COMMON_L.GROUPSOAK)--Light Diver -> Group Soak
 --DBM:RegisterAltSpellName(1241339, DBM_COMMON_L.GROUPSOAK)--Void Diver -> Group Soak
 --Stage 1
-local warnVoidlightConvergenceSoon		= mod:NewSoonAnnounce(1242515, 3)
+local warnVoidlightConvergenceSoon		= mod:Warning({type = "soon", spellId = 1242515, color = 2, legacyOption = "announce1242515soon"})
 
-local specWarnEmbersofBeloren			= mod:NewSpecialWarningCount(1241282, nil, nil, nil, 1, 2, nil, nil, "mobsoon")
-local specWarnRadiantEchoes				= mod:NewSpecialWarningCount(1242981, nil, nil, nil, 2, 2, nil, nil, "orbsincoming")
-local specWarnGuardiansEdict			= mod:NewSpecialWarningCount(1260763, nil, nil, nil, 1, 2, nil, nil, "tankcombo")
-local specWarnVoidlightConvergence		= mod:NewSpecialWarningBlizzYou(1242515, nil, nil, nil, 2, 2, nil, nil, "colorchange")--No PA to detect color, can only just warn to check color
---local specWarnLightFeather			= mod:NewSpecialWarningBlizzYou(1241162, nil, nil, nil, 1, 2, nil, nil, "lightyou")--Untested
---local specWarnVoidFeather				= mod:NewSpecialWarningBlizzYou(1241163, nil, nil, nil, 1, 2, nil, nil, "voidyou")--Untested
+local specWarnEmbersofBeloren			= mod:Warning({type = "count", spellId = 1241282, color = 1, special = true, voiceVersion = 2, voice = "mobsoon", legacyOption = "SpecWarn1241282count"})
+local specWarnRadiantEchoes				= mod:Warning({type = "count", spellId = 1242981, color = 2, special = true, voiceVersion = 2, voice = "orbsincoming", legacyOption = "SpecWarn1242981count"})
+local specWarnGuardiansEdict			= mod:Warning({type = "count", spellId = 1260763, color = 1, special = true, voiceVersion = 2, voice = "tankcombo", legacyOption = "SpecWarn1260763count"})
+local specWarnVoidlightConvergence		= mod:Warning({type = "blizzyou", spellId = 1242515, color = 2, special = true, voiceVersion = 2, voice = "colorchange", legacyOption = "SpecWarn1242515blizzyou"})--No PA to detect color, can only just warn to check color
+--local specWarnLightFeather			= mod:Warning({type = "blizzyou", spellId = 1241162, color = 1, special = true, voiceVersion = 2, voice = "lightyou", legacyOption = "SpecWarn1241162blizzyou"})--Untested
+--local specWarnVoidFeather				= mod:Warning({type = "blizzyou", spellId = 1241163, color = 1, special = true, voiceVersion = 2, voice = "voidyou", legacyOption = "SpecWarn1241163blizzyou"})--Untested
 --mod:GroupSpells(1242515, 1241162, 1241163)--Uncomment group when hardcode enables parent warning
-local specWarnDeathDrop					= mod:NewSpecialWarningCount(1246709, nil, nil, nil, 2, 2, nil, nil, "justrun")
+local specWarnDeathDrop					= mod:Warning({type = "count", spellId = 1246709, color = 2, special = true, voiceVersion = 2, voice = "justrun", legacyOption = "SpecWarn1246709count"})
 --Adds
---local specWarnLightDiver				= mod:NewSpecialWarningBlizzYou(1241292, nil, nil, nil, 1, 2, nil, nil, "lightsoak")
---local specWarnVoidDiver				= mod:NewSpecialWarningBlizzYou(1241339, nil, nil, nil, 1, 2, nil, nil, "voidsoak")
+--local specWarnLightDiver				= mod:Warning({type = "blizzyou", spellId = 1241292, color = 1, special = true, voiceVersion = 2, voice = "lightsoak", legacyOption = "SpecWarn1241292blizzyou"})
+--local specWarnVoidDiver				= mod:Warning({type = "blizzyou", spellId = 1241339, color = 1, special = true, voiceVersion = 2, voice = "voidsoak", legacyOption = "SpecWarn1241339blizzyou"})
 
 local timerEmbersofBelorenCD			= mod:NewCDCountTimer(20.5, 1241282, nil, nil, nil, 1)
 local timerRadiantEchoesCD				= mod:NewCDCountTimer(20.5, 1242981, nil, nil, nil, 5)
@@ -56,8 +56,8 @@ mod:AddAuraSoundOption(1241841, true, 1241339, 1, 2, "watchfeet", 8)--Void Patch
 mod:AddCustomAlertSoundOption(1241162, true, 1)--Light Feather
 mod:AddCustomAlertSoundOption(1241163, true, 1)--Void Feather
 --Stage 2
-local specWarnIncubationofFlames		= mod:NewSpecialWarningCount(1242792, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnRebirth					= mod:NewSpecialWarningCount(1241313, nil, nil, nil, 1, 2, nil, nil, "dpshard")
+local specWarnIncubationofFlames		= mod:Warning({type = "count", spellId = 1242792, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1242792count"})
+local specWarnRebirth					= mod:Warning({type = "count", spellId = 1241313, color = 1, special = true, voiceVersion = 2, voice = "dpshard", legacyOption = "SpecWarn1241313count"})
 
 local timerIncubationofFlamesCD			= mod:NewCDCountTimer(20.5, 1242792, nil, nil, nil, 3)--Might not even have a timer, if not kill object
 local timerRebirthCD					= mod:NewCastTimer(20.5, 1241313, nil, nil, nil, 6)--Iffy

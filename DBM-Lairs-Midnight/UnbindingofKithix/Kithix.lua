@@ -25,14 +25,14 @@ DBM:RegisterAltSpellName(1303406, DBM_COMMON_L.HEALABSORBS)--Abyssal Grasp -> He
 DBM:RegisterAltSpellName(1303169, DBM_COMMON_L.INTERMISSION .. " " .. DBM_COMMON_L.OVER)--Divine Radiance -> Intermission Over
 DBM:RegisterAltSpellName(1318467, DBM_COMMON_L.TANKDEBUFF)--Negation -> Tank Debuff
 --Stage 1
-local warnEightfoldEclipse				= mod:NewCountAnnounce(1301479, 4)--Hardcode Only
+local warnEightfoldEclipse				= mod:Warning({type = "count", spellId = 1301479, color = 3, legacyOption = "announce1301479count"})--Hardcode Only
 
-local specWarnDarkDevastation			= mod:NewSpecialWarningDefensive(1304930, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnVoidswarm					= mod:NewSpecialWarningCount(1301511, nil, nil, nil, 1, 2, nil, nil, "killmob")
-local warnSuffocatingDarkness			= mod:NewSpecialWarningCount(1302951, nil, nil, nil, 2, 2, nil, nil, "findshield")
-local specWarnExtinguish				= mod:NewSpecialWarningCount(1304424, nil, nil, nil, 3, 18, nil, nil, "movetoyelloworb")
-local specWarnTwistedAppendage			= mod:NewSpecialWarningDodgeCount(1303681, nil, nil, nil, 2, 2, nil, nil, "watchfeet")
-local specWarnDivineRadiance			= mod:NewSpecialWarningCount(1303169, nil, nil, nil, 2, 2, nil, nil, "phasechange")
+local specWarnDarkDevastation			= mod:Warning({type = "defensive", spellId = 1304930, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1304930defensive"})
+local specWarnVoidswarm					= mod:Warning({type = "count", spellId = 1301511, color = 1, special = true, voiceVersion = 2, voice = "killmob", legacyOption = "SpecWarn1301511count"})
+local warnSuffocatingDarkness			= mod:Warning({type = "count", spellId = 1302951, color = 2, special = true, voiceVersion = 2, voice = "findshield", legacyOption = "SpecWarn1302951count"})
+local specWarnExtinguish				= mod:Warning({type = "count", spellId = 1304424, color = 3, special = true, voiceVersion = 18, voice = "movetoyelloworb", legacyOption = "SpecWarn1304424count"})
+local specWarnTwistedAppendage			= mod:Warning({type = "dodgecount", spellId = 1303681, color = 2, special = true, voiceVersion = 2, voice = "watchfeet", legacyOption = "SpecWarn1303681dodgecount"})
+local specWarnDivineRadiance			= mod:Warning({type = "count", spellId = 1303169, color = 2, special = true, voiceVersion = 2, voice = "phasechange", legacyOption = "SpecWarn1303169count"})
 
 local timerUnspeakableHorrorsCD			= mod:NewCDCountTimer(20.5, 1304045, nil, nil, nil, 3)
 local timerDarkDevastationCD			= mod:NewCDCountTimer(20.5, 1304930, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)

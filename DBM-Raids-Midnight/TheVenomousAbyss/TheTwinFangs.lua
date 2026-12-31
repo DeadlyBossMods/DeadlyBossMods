@@ -22,18 +22,18 @@ DBM:RegisterAltSpellName(1290956, DBM_COMMON_L.WAVES)--Stir the Depths --> Waves
 DBM:RegisterAltSpellName(1290516, DBM_COMMON_L.GROUPSOAK)--Ravenous Feast --> Group Soak
 DBM:RegisterAltSpellName(1303230, DBM_COMMON_L.HEALABSORBS)--Blood Torrent --> Heal Absorbs
 DBM:RegisterAltSpellName(1308356, DBM_COMMON_L.INTERRUPTS)--Rouse the Brood
-local specWarnCausticDeluge				= mod:NewSpecialWarningDefensive(1289192, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnStoneBreaker				= mod:NewSpecialWarningSoakCount(1288484, nil, nil, nil, 1, 2, nil, nil, "helpsoak")
-local specWarnSurge						= mod:NewSpecialWarningDodgeCount(1294293, nil, nil, nil, 1, 15, nil, nil, "frontal")
---local specWarnFlood					= mod:NewSpecialWarningDodgeCount(1294921, nil, nil, nil, 1, 19, nil, nil, "beamincoming")--Likely unused
-local specWarnStirtheDepths				= mod:NewSpecialWarningCount(1290956, nil, nil, nil, 1, 2, nil, nil, "watchwave")--Likely flood's replacement
-local specWarnCoilingIchor				= mod:NewSpecialWarningDodgeCount(1290809, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnBeckonProgeny				= mod:NewSpecialWarningCount(1291404, "-Healer", nil, nil, 1, 2, nil, nil, "mobsoon")
-local specWarnRavenousFeast				= mod:NewSpecialWarningSoakCount(1290516, nil, nil, nil, 2, 2, nil, nil, "helpsoak")
-local specWarnBloodTorrent				= mod:NewSpecialWarningCount(1303230, nil, nil, nil, 1, 2, 4, nil, "bigmob")--Mythic Only
-local specWarnBarrage					= mod:NewSpecialWarningCount(1306872, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnRousetheBrood				= mod:NewSpecialWarningCount(1308356, nil, nil, nil, 1, 2, 4, nil, "mobsoon")--Mythic Only
-local specWarnCorrosiveSpit				= mod:NewSpecialWarningBlizzYou(1291478, nil, nil, nil, 1, 17, nil, nil, "lineyou")
+local specWarnCausticDeluge				= mod:Warning({type = "defensive", spellId = 1289192, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1289192defensive"})
+local specWarnStoneBreaker				= mod:Warning({type = "soakcount", spellId = 1288484, color = 1, special = true, voiceVersion = 2, voice = "helpsoak", legacyOption = "SpecWarn1288484soakcount"})
+local specWarnSurge						= mod:Warning({type = "dodgecount", spellId = 1294293, color = 1, special = true, voiceVersion = 15, voice = "frontal", legacyOption = "SpecWarn1294293dodgecount"})
+--local specWarnFlood					= mod:Warning({type = "dodgecount", spellId = 1294921, color = 1, special = true, voiceVersion = 19, voice = "beamincoming", legacyOption = "SpecWarn1294921dodgecount"})--Likely unused
+local specWarnStirtheDepths				= mod:Warning({type = "count", spellId = 1290956, color = 1, special = true, voiceVersion = 2, voice = "watchwave", legacyOption = "SpecWarn1290956count"})--Likely flood's replacement
+local specWarnCoilingIchor				= mod:Warning({type = "dodgecount", spellId = 1290809, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1290809dodgecount"})
+local specWarnBeckonProgeny				= mod:Warning({type = "count", spellId = 1291404, color = 1, special = true, optionDefault = "-Healer", voiceVersion = 2, voice = "mobsoon", legacyOption = "SpecWarn1291404count"})
+local specWarnRavenousFeast				= mod:Warning({type = "soakcount", spellId = 1290516, color = 2, special = true, voiceVersion = 2, voice = "helpsoak", legacyOption = "SpecWarn1290516soakcount"})
+local specWarnBloodTorrent				= mod:Warning({type = "count", spellId = 1303230, color = 1, special = true, voiceVersion = 2, difficulty = 4, voice = "bigmob", legacyOption = "SpecWarn1303230count"})--Mythic Only
+local specWarnBarrage					= mod:Warning({type = "count", spellId = 1306872, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1306872count"})
+local specWarnRousetheBrood				= mod:Warning({type = "count", spellId = 1308356, color = 1, special = true, voiceVersion = 2, difficulty = 4, voice = "mobsoon", legacyOption = "SpecWarn1308356count"})--Mythic Only
+local specWarnCorrosiveSpit				= mod:Warning({type = "blizzyou", spellId = 1291478, color = 1, special = true, voiceVersion = 17, voice = "lineyou", legacyOption = "SpecWarn1291478blizzyou"})
 
 local timerCausticDelugeCD				= mod:NewCDCountTimer(20.5, 1289192, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)--Also affects players near tanks
 local timerStoneBreakerCD				= mod:NewCDCountTimer(20.5, 1288484, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)--Also affects players near tanks

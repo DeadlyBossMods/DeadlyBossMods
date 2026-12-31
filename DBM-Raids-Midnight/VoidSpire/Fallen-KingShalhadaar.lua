@@ -11,7 +11,7 @@ mod:SetZone(2912)
 mod:RegisterCombat("combat")
 
 --Encounter Event 802 was added in patch 12.0.7 for Fallen Oath
---local warnDespoticCommand					= mod:NewCountAnnounce(1248697, 2)--Hardcode only
+--local warnDespoticCommand					= mod:Warning({type = "count", spellId = 1248697, color = 1, legacyOption = "announce1248697count"})--Hardcode only
 DBM:RegisterAltSpellName(1253024, 1248137)--Shattering Twilight -> Dark Star
 DBM:RegisterAltSpellName(1243453, DBM_COMMON_L.ORBS)--Void Convergence -> Orbs
 DBM:RegisterAltSpellName(1250686, DBM_COMMON_L.AOEDAMAGE)--Twilight Obscurity -> AoE
@@ -19,11 +19,11 @@ DBM:RegisterAltSpellName(1248697, DBM_COMMON_L.POOLS)--Despotic Command -> Pools
 DBM:RegisterAltSpellName(1254081, DBM_COMMON_L.INTERRUPTS)--Fractured Projection -> Interrupts
 DBM:RegisterAltSpellName(1246175, 207544)--Entropic Unraveling -> Beams
 
-local specWarnVoidConvergence				= mod:NewSpecialWarningCount(1243453, nil, nil, nil, 2, 2, nil, nil, "targetchange")
-local specWarnFracturedProjection			= mod:NewSpecialWarningCount(1254081, "HasInterrupt", nil, nil, 2, 2, nil, nil, "crowdcontrol")
-local specWarnShatteringTwilight			= mod:NewSpecialWarningCount(1253024, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnTwilightObscurity				= mod:NewSpecialWarningCount(1250686, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnEntropicUnraveling			= mod:NewSpecialWarningCount(1246175, nil, nil, nil, 2, 2, nil, nil, "dpshard")
+local specWarnVoidConvergence				= mod:Warning({type = "count", spellId = 1243453, color = 2, special = true, voiceVersion = 2, voice = "targetchange", legacyOption = "SpecWarn1243453count"})
+local specWarnFracturedProjection			= mod:Warning({type = "count", spellId = 1254081, color = 2, special = true, optionDefault = "HasInterrupt", voiceVersion = 2, voice = "crowdcontrol", legacyOption = "SpecWarn1254081count"})
+local specWarnShatteringTwilight			= mod:Warning({type = "count", spellId = 1253024, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1253024count"})
+local specWarnTwilightObscurity				= mod:Warning({type = "count", spellId = 1250686, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1250686count"})
+local specWarnEntropicUnraveling			= mod:Warning({type = "count", spellId = 1246175, color = 2, special = true, voiceVersion = 2, voice = "dpshard", legacyOption = "SpecWarn1246175count"})
 
 local timerVoidConvergenceCD				= mod:NewCDCountTimer(20.5, 1243453, nil, nil, nil, 5, nil, DBM_COMMON_L.IMPORTANT_ICON)
 local timerDespoticCommandCD				= mod:NewCDCountTimer(20.5, 1248697, nil, nil, nil, 3, nil, DBM_COMMON_L.HEALER_ICON)
