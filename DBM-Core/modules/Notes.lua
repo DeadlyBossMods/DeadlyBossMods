@@ -10,6 +10,30 @@ local SendAddonMessage = C_ChatInfo.SendAddonMessage
 
 local frame, fontstring, editBox, button, button2, button3
 
+---@param mod DBMMod
+---@param modvar string
+---@param abilityName string
+---@param text string
+function DBM:ShareNote(mod, modvar, abilityName, text)
+	if IsInInstance() and self:IsRestricted() then return end
+	if text == "" then
+		self:AddMsg(L.NOTESHAREERRORBLANK)
+	elseif IsInGroup(2) and IsInInstance() then
+		self:AddMsg(L.NOTESHAREERRORGROUPFINDER)
+	else
+		local channel = IsInRaid() and "RAID" or IsInGroup(1) and "PARTY"
+		if not channel then
+			self:AddMsg(L.NOTESHAREERRORSOLO)
+			return
+		end
+		local playerName, _, playerRealm = self:GetMyPlayerInfo()
+		local fullname = private.isForever and playerName or (playerName .. "-" .. playerRealm)
+		local msg = mod.id .. "\t" .. modvar .. "\t" .. text .. "\t" .. abilityName
+		SendAddonMessage(private.DBMPrefix, fullname .. "\t" .. private.DBMSyncProtocol .. "\tNS\t" .. msg, channel)
+		self:AddMsg(L.NOTESHARED)
+	end
+end
+
 local function applyButtonLayout()
 	if not frame then return end
 	for _, btn in ipairs({button, button2, button3}) do
@@ -126,44 +150,23 @@ local function CreateOurFrame()
 	button3:SetPushedTexture(button3:CreateTexture(nil, nil, "UIPanelButtonDownTexture"))
 	button3:SetHighlightTexture(button3:CreateTexture(nil, nil, "UIPanelButtonHighlightTexture"))
 	button3:SetText(SHARE_QUEST_ABBREV)
-	button3:SetScript("OnClick", function(self)
-		if IsInInstance() and DBM:IsRestricted() then return end--Block all in instance syncs in Midnight Alpha
-		local syncText = editBox:GetText() or ""
-		if syncText == "" then
-			DBM:AddMsg(L.NOTESHAREERRORBLANK)
-		elseif IsInGroup(2) and IsInInstance() then--For BGs, LFR and LFG (we also check IsInInstance() so if you're in queue but fighting something outside like a world boss, it'll sync in "RAID" instead)
-			DBM:AddMsg(L.NOTESHAREERRORGROUPFINDER)
-		else
-			local playerName, _, playerRealm = DBM:GetMyPlayerInfo()
-			local fullname
-			if private.isForever then
-				fullname = playerName
-			else
-				fullname = playerName.."-"..playerRealm
-			end
-			local msg = frame.mod.id.."\t"..frame.modvar.."\t"..syncText.."\t"..frame.abilityName
-			if IsInRaid() then
-				SendAddonMessage(private.DBMPrefix, fullname .. "\t" .. private.DBMSyncProtocol .. "\tNS\t" .. msg, "RAID")
-				DBM:AddMsg(L.NOTESHARED)
-			elseif IsInGroup(1) then
-				SendAddonMessage(private.DBMPrefix, fullname .. "\t" .. private.DBMSyncProtocol .. "\tNS\t" .. msg, "PARTY")
-				DBM:AddMsg(L.NOTESHARED)
-			else--Solo
-				DBM:AddMsg(L.NOTESHAREERRORSOLO)
-			end
-		end
+	button3:SetScript("OnClick", function()
+		DBM:ShareNote(frame.mod, frame.modvar, frame.abilityName, editBox:GetText() or "")
 	end)
 	applyButtonLayout()
 end
 
 function DBM:ShowNoteEditor(mod, modvar, abilityName, syncText, sender)
+	if syncText and ((frame and frame:IsShown()) or (DBM_GUI and DBM_GUI:IsEditingModNote())) then
+		self:AddMsg(L.NOTESHAREERRORALREADYOPEN)
+		return
+	end
+	if mod.warnings then
+		local warning = mod:GetWarningByOption(modvar)
+		if warning then modvar = warning.option end
+	end
 	if not frame then
 		CreateOurFrame()
-	else
-		if frame:IsShown() and syncText then
-			self:AddMsg(L.NOTESHAREERRORALREADYOPEN)
-			return
-		end
 	end
 	frame:Show()
 	frame.customApply = nil

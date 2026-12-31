@@ -31,8 +31,8 @@ local function removeBlizzTargetSpecialWarningQueueEntry(queue, entry)
 	end
 end
 
----@param specWarnObject SpecialWarning
----@param count number?
+---@param specWarnObject SpecialWarning|DBMWarning
+---@param count number|string?
 ---@param voiceName string?
 ---@param expireOverride number?
 function DBM:QueueBlizzTargetSpecialWarning(specWarnObject, count, voiceName, expireOverride)
@@ -111,8 +111,8 @@ local function removeBlizzYouSpecialWarningQueueEntry(queue, entry)
 	end
 end
 
----@param specWarnObject SpecialWarning
----@param count number?
+---@param specWarnObject SpecialWarning|DBMWarning
+---@param count number|string?
 ---@param voiceName string?
 ---@param expireOverride number?
 ---@param matchSeverity number? Only consume encounter warnings with this public severity; nil matches any severity.
@@ -199,6 +199,10 @@ frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 
 local font1elapsed, font2elapsed, moving
 local font2Secret = false
+
+function private.IsMovingSpecialWarning()
+	return moving
+end
 
 local function fontHide1()
 	local duration = DBM.Options.SpecialWarningDuration2
@@ -326,7 +330,7 @@ function DBM:AddSpecialWarning(text, force, specWarnObject, number, customIcon, 
 	end
 	--DUPLICATE CODE
 	--This code is for special warnings that bypass normal "show" method of hard coded objects (such as midnight secrets)
-	if customIcon or force then
+	if customIcon or force and not (specWarnObject and specWarnObject.objClass == "Warning") then
 		if number and not noSound and not self.Options.DontPlaySpecialWarningSound then
 			self:PlaySpecialWarningSound(number, force, true)
 		end
@@ -464,6 +468,7 @@ local function getClassColoringFunction(r, g, b)
 	end
 	return func
 end
+private.GetWarningClassColoringFunction = getClassColoringFunction
 
 local function setText(announceType, spellId, stacks, customName)
 	local text, spellName

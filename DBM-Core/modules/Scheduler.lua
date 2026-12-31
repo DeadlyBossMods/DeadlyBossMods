@@ -4,6 +4,7 @@ local private = select(2, ...)
 local twipe, unpack = table.wipe, unpack
 local floor = math.floor
 local GetTime = GetTime
+local hasanysecretvalues = hasanysecretvalues
 local pairs = pairs
 local LastInstanceMapID = -1
 
@@ -133,7 +134,9 @@ do
 			match = (not f or v.func == f or v.loopFunc == f) and (not mod or v.mod == mod)
 			if match and argCount > 0 then
 				for j = 1, argCount do
-					if select(j, ...) ~= v[j] then
+					local filter = select(j, ...)
+					-- Opaque arguments can be cancelled by owner or public prefix, never by value.
+					if (hasanysecretvalues and hasanysecretvalues(filter, v[j])) or filter ~= v[j] then
 						match = false
 						break
 					end
@@ -165,6 +168,7 @@ do
 				private.debugReleaseDispatch(removedDispatchTasks[i])
 			end
 		end
+		return foundMatch
 	end
 end
 
@@ -304,7 +308,7 @@ end
 local function unschedule(f, mod, ...)
 	if not f and not mod then
 		--Dangerous to use, should only ever happen with a force disable
-		removeAllMatching()
+		return removeAllMatching()
 	end
 	return removeAllMatching(f, mod, ...)
 end
@@ -314,7 +318,7 @@ end
 ---@param numAnnounces number?
 ---@param func any
 ---@param mod DBMMod
----@param prototype Announce|SpecialWarning|Timer|Yell|EnrageTimer
+---@param prototype Announce|SpecialWarning|DBMWarning|Timer|Yell|EnrageTimer
 function module:ScheduleCountdown(time, numAnnounces, func, mod, prototype, ...)
 	time = time or 5
 	numAnnounces = numAnnounces or 3
@@ -331,7 +335,7 @@ do
 	---@param time number|table
 	---@param func any
 	---@param mod DBMMod
-	---@param prototype Announce|SpecialWarning|Timer|Yell|EnrageTimer
+	---@param prototype Announce|SpecialWarning|DBMWarning|Timer|Yell|EnrageTimer
 	---@param count number|string
 	---@param isTimer boolean?
 	---@param voiceString VPSound?
@@ -381,6 +385,7 @@ do
 		schedule(t, f, mod, ...)
 	end
 
+	---@return boolean matched
 	function module:Unschedule(f, mod, ...)
 		return unschedule(f, mod, ...)
 	end

@@ -655,7 +655,7 @@ local function getGTFOAbilityIcon(options, groupedSpellId)
 	end
 	for _, optionName in ipairs(options) do
 		if type(optionName) == "string" then
-			local originalSpellId = tonumber(optionName:match("^SpecWarn(%-?%d+)gtfo"))
+			local originalSpellId = tonumber(optionName:match("^SpecWarn(%-?%d+)gtfo") or optionName:match("^Warning(%-?%d+)gtfo"))
 			if originalSpellId and originalSpellId > 5 and originalSpellId ~= 123456 then
 				return DBM:GetSpellTexture(originalSpellId)
 			end
@@ -670,6 +670,7 @@ local function normalizeModOptions(mod, importedOptions)
 	if type(importedOptions) ~= "table" or type(mod.DefaultOptions) ~= "table" then
 		return nil
 	end
+	if mod.warnings then mod:MigrateWarningOptions(importedOptions) end
 	local normalizedOptions = {}
 	local importedOptionCount = 0
 	for optionName, defaultValue in pairs(mod.DefaultOptions) do
@@ -685,7 +686,11 @@ local function normalizeModOptions(mod, importedOptions)
 			local ending = type(optionName) == "string" and optionName:sub(-6):lower()
 			local isSoundOption = ending == "cvoice" or ending == "wsound"
 			local isColorOption = type(defaultValue) == "number" and type(optionName) == "string" and optionName:sub(-5) == "Color"
-			if isColorOption then
+			if ending == "swnote" then
+				if type(importedValue) ~= "string" and type(importedValue) ~= "boolean" then return nil end
+			elseif type(defaultValue) == "number" and type(optionName) == "string" and optionName:sub(-7) == "Special" then
+				if importedValue ~= 0 and importedValue ~= 1 and importedValue ~= 2 then return nil end
+			elseif isColorOption then
 				if type(importedValue) == "table" then
 					local colors = {importedValue}
 					if importedValue.endColor ~= nil then
@@ -759,7 +764,8 @@ local function importAfterSoundValidation(importTable, modIds, importFunc)
 		for _, importError in ipairs(errors) do
 			local mod = DBM:GetModByName(importError.modId)
 			if mod and mod.DefaultOptions then
-				importError.modOptions[importError.settingName] = mod.DefaultOptions[importError.settingName]
+				local default = mod.DefaultOptions[importError.settingName]
+				importError.modOptions[importError.settingName] = type(default) == "table" and default.value or default
 			end
 		end
 		importFunc()

@@ -190,6 +190,7 @@ optionsFrame:HookScript("OnSizeChanged", function(self)
 end)
 
 local UIGroupingOptions = coreoptions:CreateArea(L.UIGroupingOptions)
+UIGroupingOptions:CreateCheckButton(L.ShowModOptionsInline, true, nil, "ShowModOptionsInline")
 UIGroupingOptions:CreateCheckButton(L.AutoExpandSpellGroups2, true, nil, "AutoExpandSpellGroups2")
 UIGroupingOptions:CreateCheckButton(L.ShowWAKeys, true, nil, "ShowWAKeys")
 if not DBM:IsRestricted() then
