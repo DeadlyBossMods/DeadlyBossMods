@@ -380,7 +380,7 @@ local function enabled(self, special, audioOnly)
 	if self.type == "taunt" and not self.mod:IsTank() then return false end
 	if self.mod.isTrashMod and options.FilterTrashWarnings2 and (self.mod:IsEasyDungeon() or DBM:IsTrivial()) then return false end
 	if special then
-		return not private.IsMovingSpecialWarning() and (audioOnly or not (options.DontPlaySpecialWarningSound and options.DontShowSpecialWarningFlash and options.DontShowSpecialWarningText))
+		return audioOnly or (not private.IsMovingSpecialWarning() and not (options.DontPlaySpecialWarningSound and options.DontShowSpecialWarningFlash and options.DontShowSpecialWarningText))
 	end
 	if options.DontShowBossAnnounces then return false end
 	return not (options.DontShowTargetAnnouncements and not self.special and not self.noFilter and (self.type == "target" or self.type == "targetcount"))
@@ -513,7 +513,7 @@ local function publicCount(self, ...)
 	if not self.countIndex then return nil, false end
 	local count = select(self.countIndex, ...)
 	if DBM:issecretvalue(count) then return nil, true end
-	if type(count) == "string" then count = tonumber(count:match("^%d+")) end
+	if type(count) == "string" then count = tonumber(count) or tonumber(count:match("^(%d+)[/-]%d+$")) end
 	return count, false
 end
 
@@ -614,20 +614,25 @@ function warning:Show(...)
 	end
 end
 
+local function showPreview(self, ...)
+	show(self, false, true, self.voiceFile and self.voiceVersion, ...)
+	if self.voiceFile then self:Play() end
+end
+
 function warning:ShowPreview(...)
 	local kind = self.type
 	if select("#", ...) > 0 or kind == "gtfo" then
-		show(self, false, true, self.voiceVersion, ...)
+		showPreview(self, ...)
 	elseif kind == "stack" or kind == "interruptcount" then
-		show(self, false, true, self.voiceVersion, private.playerName, 1)
+		showPreview(self, private.playerName, 1)
 	elseif kind == "targetsource" then
-		show(self, false, true, self.voiceVersion, self.spellName, private.playerName)
+		showPreview(self, self.spellName, private.playerName)
 	elseif kind == "targetcount" or kind == "blizztarget" or kind == "youposcount" then
-		show(self, false, true, self.voiceVersion, 1, private.playerName)
+		showPreview(self, 1, private.playerName)
 	elseif self.countIndex or kind == "stackyou" or kind == "countdown" or kind == "addsleft" or kind == "stagechange" then
-		show(self, false, true, self.voiceVersion, 1)
+		showPreview(self, 1)
 	else
-		show(self, false, true, self.voiceVersion, private.playerName)
+		showPreview(self, private.playerName)
 	end
 end
 

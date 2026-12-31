@@ -1358,7 +1358,7 @@ local function findFirstTimerAndAnnounceForSpellKey(mod, spellKey, fallbackSpell
 	local announceObject
 	if mod.warnings then
 		for _, object in ipairs(mod.warnings) do
-			if matches(object.spellId) and object.type ~= "blizztarget" and object.type ~= "blizzyou" then
+			if matches(object.spellId) then
 				if object:IsSpecial() then return timerObject, object end
 				announceObject = announceObject or object
 			end
@@ -1379,7 +1379,7 @@ local function findFirstTimerAndAnnounceForSpellKey(mod, spellKey, fallbackSpell
 		local announceList = mod.announces
 		if type(announceList) == "table" then
 			for _, object in ipairs(announceList) do
-				if matches(getObjectSpellId(object)) then
+				if matches(getObjectSpellId(object)) and object.announceType ~= "blizztarget" and object.announceType ~= "blizzyou" then
 					announceObject = object
 					break
 				end
@@ -1405,7 +1405,7 @@ local function triggerAbilityTestAnnounce(object)
 		else
 			show(object, 1)
 		end
-		if object.voiceFile and object.Play then
+		if object.objClass ~= "Warning" and object.voiceFile and object.Play then
 			object:Play(object.voiceFile)
 		end
 		return true
