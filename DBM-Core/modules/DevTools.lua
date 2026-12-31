@@ -754,6 +754,12 @@ do
 		DBM:Debug("|c00D8B4FEUF|r fired for "..uId..": "..(UnitName(uId) or "?").." [IsFriend:"..tostring(UnitIsFriend("player", uId)).." Exists:"..tostring(UnitExists(uId)).." IsVisible:"..tostring(UnitIsVisible(uId)).."]"..unitDetails(uId), 3, nil, nil, true, true)
 	end
 
+	function module:UNIT_DIED(unitGUID)
+		if #private.getInCombat() == 0 then return end
+		if not DBM:IsCreatureGUID(unitGUID) then return end
+		DBM:Debug("|c00D8B4FEUNIT_DIED|r fired: "..unitGUID, 3, nil, nil, true, true, 2)
+	end
+
 	--function module:UNIT_COMBAT(uId, action, flagText, amount, schoolMask)
 	--	local inCombat = private.getInCombat()
 	--	if #inCombat == 0 then return end
@@ -786,6 +792,12 @@ do
 		if isDuplicateTarget(uId) then return end
 		local spellName = DBM:GetSpellName(spellId) or "?"
 		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_STOP|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 4, nil, nil, true, true, 2)
+	end
+
+	function module:UNIT_SPELLCAST_INTERRUPTED(uId, _, spellId)
+		if isDuplicateTarget(uId) then return end
+		local spellName = DBM:GetSpellName(spellId) or "?"
+		DBM:Debug("|c0069CCF0UNIT_SPELLCAST_INTERRUPTED|r fired for "..uId..": "..(UnitName(uId) or "?").."'s "..spellName.." ("..spellId..")"..unitDetails(uId), 4, nil, nil, true, true, 2)
 	end
 
 	function module:UNIT_SPELLCAST_SUCCEEDED(uId, _, spellId)
@@ -920,6 +932,7 @@ do
 				self:RegisterShortTermEvents(
 					"UNIT_SPELLCAST_START boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_SPELLCAST_STOP boss1 boss2 boss3 boss4 boss5 target",
+					"UNIT_SPELLCAST_INTERRUPTED boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_SPELLCAST_SUCCEEDED boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_SPELLCAST_CHANNEL_START boss1 boss2 boss3 boss4 boss5 target",
 					"UNIT_SPELLCAST_CHANNEL_STOP boss1 boss2 boss3 boss4 boss5 target",
@@ -1003,6 +1016,9 @@ do
 						if UnitExists(uId) then self:NAME_PLATE_UNIT_ADDED(uId, true) end
 					end
 				end
+			end
+			if isRetail or private.isForever then
+				self:RegisterShortTermEvents("UNIT_DIED_UNFILTERED")
 			end
 			eventsRegistered = true
 		elseif eventsRegistered then

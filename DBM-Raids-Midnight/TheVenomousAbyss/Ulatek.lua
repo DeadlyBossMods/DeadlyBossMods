@@ -52,6 +52,8 @@ local timerMephiticThrashCD				= mod:NewCDCountTimer(20.5, 1296301, nil, nil, ni
 local timerSubmergeCD					= mod:NewCDCountTimer(20.5, 1292999, nil, nil, nil, 6)
 local timerMaliceCD						= mod:NewCDTimer(14.5, 1290779, nil, nil, nil, 4)
 local timerGraspingFangsCD				= mod:NewCDTimer(26.5, 1301117, nil, nil, nil, 3)
+local shadowMoltDelay = 51.5
+local timerShadowMoltCD					= mod:NewCDTimer(shadowMoltDelay, 1301213, nil, nil, nil, 3)
 
 --local timerBerserkCD					= mod:NewBerserkTimer(600)
 
@@ -92,6 +94,7 @@ local mythicStage1OneCount = 0
 local mythicStage1FiftySevenCount = 0
 local mythicStage1SeventyCount = 0
 local mythicWardenTimersStarted = false
+local wardenFrame, wardenNameplate
 local stage2Pending = false--Opening Rage completion arms the boss1 targetability-loss transition into stage 2
 local mephiticThrashScheduledEvents = {}
 local spectralCoilsScheduledEvents = {}
@@ -109,6 +112,36 @@ local resetStage3ScheduledEvents
 local resetMephiticThrashScheduledEvents
 local resetSpectralCoilsScheduledEvents
 local resetMythicScheduledEvents
+
+local function stopWardenTracking()
+	if wardenFrame then
+		wardenFrame:UnregisterAllEvents()
+		mod:Unschedule(stopWardenTracking)
+	end
+	wardenNameplate = nil
+end
+
+local function startWardenTracking()
+	if not wardenFrame then
+		wardenFrame = CreateFrame("Frame")
+		wardenFrame:SetScript("OnEvent", function(frame, event, unit)
+			if event == "NAME_PLATE_UNIT_ADDED" then
+				-- The first hostile level-92 nameplate after Spit was the local Warden in the recorded pulls.
+				if UnitLevel(unit) == 92 and UnitCanAttack("player", unit) then
+					wardenNameplate = unit
+					frame:UnregisterEvent("NAME_PLATE_UNIT_ADDED")
+					frame:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
+				end
+			elseif unit == wardenNameplate then
+				timerShadowMoltCD:Stop()
+				stopWardenTracking()
+			end
+		end)
+	end
+	wardenFrame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+	mod:Schedule(shadowMoltDelay, stopWardenTracking)
+end
+
 local storyStage3BatchTimers = {
 	[5] = true,
 	[20] = true,
@@ -229,6 +262,7 @@ function mod:OnLimitedCombatStart()
 	mythicStage1FiftySevenCount = 0
 	mythicStage1SeventyCount = 0
 	mythicWardenTimersStarted = false
+	stopWardenTracking()
 	stage2Pending = false
 	resetMythicScheduledEvents(self)
 	resetMephiticThrashScheduledEvents(self)
@@ -286,6 +320,7 @@ function mod:OnCombatEnd()
 	mythicStage1OneCount = 0
 	mythicStage1FiftySevenCount = 0
 	mythicStage1SeventyCount = 0
+	stopWardenTracking()
 	stage2Pending = false
 	resetMythicScheduledEvents(self)
 	resetMephiticThrashScheduledEvents(self)
@@ -375,6 +410,9 @@ do
 	local function finishMythicScheduledEvent(self, eventID)
 		local entry = mythicScheduledEvents[eventID]
 		if not entry then return end
+		if entry.timerObj == timerVirulentSpitCD and entry.count == 1 and not wardenNameplate then
+			stopWardenTracking()
+		end
 		mythicScheduledEvents[eventID] = nil
 		entry.timerObj:Stop(entry.count)
 		entry.timerObj:UnsetBuggedEventID(eventID)
@@ -440,6 +478,7 @@ do
 
 	local function hardcodeFailed(self)
 		badStateDetected = true
+		stopWardenTracking()
 		resetMythicScheduledEvents(self)
 		self:Stop()
 		self:TLCountReset()
@@ -471,6 +510,7 @@ do
 
 	local function mythicUnsupportedFallback(self)
 		stage2Pending = false
+		stopWardenTracking()
 		resetMythicScheduledEvents(self)
 		self:Stop()
 		self:TLCountReset()
@@ -1077,6 +1117,10 @@ do
 					mythicWardenTimersStarted = true
 					timerMaliceCD:Start()
 					timerGraspingFangsCD:Start()
+					timerShadowMoltCD:Start()
+					if (not timerShadowMoltCD.option or self.Options[timerShadowMoltCD.option]) and not DBM.Options.DontShowBossTimers and (not DBM.Options.HideDBMBars or DBM.Options.TextTimersEnabled) then
+						startWardenTracking()
+					end
 				end
 			elseif timer == 10 then
 				--The intermission is not covered by the Mythic captures yet.
@@ -1171,6 +1215,9 @@ do
 		if mythicScheduledEvents[eventID] then
 			local entry = mythicScheduledEvents[eventID]
 			if entry.timerObj == timerVirulentSpitCD and (eventState == 2 or eventState == 3) then
+				if entry.count == 1 and not wardenNameplate then
+					stopWardenTracking()
+				end
 				mythicScheduledEvents[eventID] = nil
 				self:Unschedule(finishMythicScheduledEvent, self, eventID)
 				entry.timerObj:Stop(entry.count)
