@@ -710,7 +710,7 @@ local function normalizeModOptions(mod, importedOptions)
 				return nil
 			end
 			normalizedOptions[optionName] = importedValue
-			importedOptionCount = importedOptionCount + 1
+			if optionName ~= "WarningSoundsMigrated" then importedOptionCount = importedOptionCount + 1 end
 		end
 	end
 	for optionName, importedValue in pairs(importedOptions) do

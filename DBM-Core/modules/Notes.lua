@@ -28,6 +28,10 @@ function DBM:ShareNote(mod, modvar, abilityName, text)
 		end
 		local playerName, _, playerRealm = self:GetMyPlayerInfo()
 		local fullname = private.isForever and playerName or (playerName .. "-" .. playerRealm)
+		local warning = mod.warnings and mod:GetWarningByOption(modvar)
+		if warning and warning.legacyOption and mod:GetWarningByOption(warning.legacyOption) == warning then
+			modvar = warning.legacyOption
+		end
 		local msg = mod.id .. "\t" .. modvar .. "\t" .. text .. "\t" .. abilityName
 		SendAddonMessage(private.DBMPrefix, fullname .. "\t" .. private.DBMSyncProtocol .. "\tNS\t" .. msg, channel)
 		self:AddMsg(L.NOTESHARED)

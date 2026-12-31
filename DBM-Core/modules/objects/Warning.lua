@@ -107,6 +107,7 @@ local checkEntry = private:GetPrototype("TableUtils").checkEntry
 ---@field announceType DBMWarningType
 ---@field special boolean
 ---@field color DBMWarningColor
+---@field defaultSound number|"None" Authored sound used when the saved selection is Auto (0)
 ---@field option? string
 ---@field legacyOption? string
 ---@field spellId? number|string
@@ -118,7 +119,6 @@ local checkEntry = private:GetPrototype("TableUtils").checkEntry
 ---@field voiceFile? VPSound
 ---@field countIndex? integer
 ---@field combinedtext? string[]
----@field combinedcount integer
 local warning = private:GetPrototype("DBMWarning")
 local mt = {__index = warning}
 
@@ -164,6 +164,7 @@ end
 ---@param color DBMWarningColor
 function warning:UpdateColor(color)
 	self.color = color
+	if self.defaultSound ~= "None" then self.defaultSound = math.max(1, color) end
 end
 
 ---@param mode? number
@@ -228,10 +229,14 @@ function warning:UpdateIcon(altSpellId)
 	self.icon = DBM:ParseSpellIcon(altSpellId, self.type, self.icon)
 end
 
+local function isStage(kind)
+	return kind == "stage" or kind == "prestage" or kind == "stagechange"
+end
+
 ---@param altSpellId number|string
 function warning:UpdateKey(altSpellId)
-	self.spellId = altSpellId
-	self:UpdateIcon(altSpellId)
+	self.spellId = not isStage(self.type) and tonumber(altSpellId) or altSpellId
+	self:UpdateIcon(self.spellId)
 	self:SetText()
 end
 
@@ -267,7 +272,8 @@ function bossModPrototype:Warning(args)
 	local color = args.color or 1
 	if color < 0 or color > 4 or color % 1 ~= 0 then error("Warning: color must be an integer from 0 to 4", 2) end
 	local silent = args.sound == false or (kind == "countdown" and args.sound == nil)
-	local stage = kind == "stage" or kind == "prestage" or kind == "stagechange"
+	local stage = isStage(kind)
+	local spellId = not stage and tonumber(id) or id
 	---@class DBMWarning
 	local obj = setmetatable({
 		objClass = "Warning",
@@ -277,8 +283,8 @@ function bossModPrototype:Warning(args)
 		color = color,
 		special = args.special == true,
 		noFilter = args.noFilter,
-		spellId = kind == "gtfo" and 123456 or id,
-		icon = args.iconOverride or DBM:ParseSpellIcon(args.icon or (stage and "136116") or id),
+		spellId = kind == "gtfo" and 123456 or spellId,
+		icon = args.iconOverride or DBM:ParseSpellIcon(args.icon or (stage and "136116") or spellId),
 		voiceFile = args.voice,
 		voiceVersion = args.voiceVersion or (args.voice and 1),
 		defaultSound = silent and "None" or math.max(1, color),
@@ -286,7 +292,6 @@ function bossModPrototype:Warning(args)
 		preWarnTime = args.preWarnTime,
 		difficulty = args.difficulty,
 		text = kind == "text" and self.localization.warnings[args.text] or "",
-		combinedcount = 0,
 	}, mt)
 	if kind == "interruptcount" then
 		obj.countIndex = 2
@@ -300,11 +305,9 @@ function bossModPrototype:Warning(args)
 		if not args.optionName and kind ~= "text" then
 			self.localization.options[option] = optionText(args)
 		end
-		self:AddSpecialWarningOption(option, args.optionDefault, obj.defaultSound, "announce", obj.spellId, kind, args.waCustomName)
-		if silent then
-			-- Bare string defaults are role flags during profile load.
-			self.DefaultOptions[option .. "SWSound"] = {value = obj.defaultSound}
-		end
+		self:AddSpecialWarningOption(option, args.optionDefault, 0, "announce", obj.spellId, kind, args.waCustomName)
+		self.Options.WarningSoundsMigrated = true
+		self.DefaultOptions.WarningSoundsMigrated = true
 		self.Options[option .. "Special"] = 0
 		self.DefaultOptions[option .. "Special"] = 0
 	end
@@ -318,11 +321,15 @@ end
 ---@return DBMWarning?
 function bossModPrototype:GetWarningByOption(option)
 	if not self.warnings then return end
+	local legacyMatch
 	for _, object in ipairs(self.warnings) do
-		if object.option == option or (object.legacyOption == option and self.DefaultOptions[option] == nil) then
-			return object
+		if object.option == option then return object end
+		if object.legacyOption == option and self.DefaultOptions[option] == nil then
+			if legacyMatch then return end
+			legacyMatch = object
 		end
 	end
+	return legacyMatch
 end
 
 local optionSuffixes = {"", "Color", "SWSound", "SWNote", "Special"}
@@ -331,17 +338,23 @@ local optionSuffixes = {"", "Color", "SWSound", "SWNote", "Special"}
 ---@param options table
 ---@param fillDefaults? boolean Profile copies otherwise fill missing keys from the destination's overrides.
 function bossModPrototype:MigrateWarningOptions(options, fillDefaults)
+	local oldSoundDefaults = not options.WarningSoundsMigrated
 	for _, object in ipairs(self.warnings) do
 		local option, legacy = object.option, object.legacyOption
 		if option then
 			for _, suffix in ipairs(optionSuffixes) do
 				local key = option .. suffix
+				local missing = options[key] == nil
 				if legacy then
 					local oldKey = legacy .. suffix
 					if self.DefaultOptions[oldKey] == nil and options[oldKey] ~= nil then
-						if options[key] == nil then options[key] = options[oldKey] end
+						if missing then options[key] = options[oldKey] end
 						options[oldKey] = nil
 					end
+				end
+				-- Old defaults were saved as SA tiers. Don't unpin a later explicit pick of that same tier.
+				if suffix == "SWSound" and (oldSoundDefaults or missing) and type(object.defaultSound) == "number" and options[key] == object.defaultSound then
+					options[key] = 0
 				end
 				if fillDefaults and options[key] == nil then
 					local default = self.DefaultOptions[key]
@@ -355,6 +368,7 @@ function bossModPrototype:MigrateWarningOptions(options, fillDefaults)
 			end
 		end
 	end
+	options.WarningSoundsMigrated = self.DefaultOptions.WarningSoundsMigrated
 end
 
 ---@param self DBMWarning
@@ -376,9 +390,20 @@ local function builtin(sound)
 	return type(sound) == "number" and sound >= 1 and sound <= 4
 end
 
+---A numbered override is dormant in Regular mode, not erased by a presentation change.
+---@param special boolean
+---@param sound? number|string Draft selection for previews and menus
+---@return number|string
+function warning:GetSoundOption(special, sound)
+	sound = sound or self.option and self.mod.Options[self.option .. "SWSound"] or 0
+	if not special and builtin(sound) then return 0 end
+	return sound
+end
+
 ---@param self DBMWarning
-local function configuredSound(self)
-	return self.option and self.mod.Options[self.option .. "SWSound"] or self.defaultSound
+local function configuredSound(self, special, sound)
+	local selected = self:GetSoundOption(special, sound)
+	return selected == 0 and self.defaultSound or selected
 end
 
 local function canVoiceReplace(special, sound, version)
@@ -428,7 +453,7 @@ function warning:SetAlert(encounterEventId, voice, voiceVersion, color, override
 	local special = self:IsSpecial()
 	if not self.option or not enabled(self, special, true) then return end
 	if not self.spellId then error("Warning:SetAlert requires a spellId", 2) end
-	local media = resolveMedia(self, special, configuredSound(self), voice, voiceVersion, false)
+	local media = resolveMedia(self, special, configuredSound(self, special), voice, voiceVersion, false)
 	if not media then return end
 	self.mod:EnableAlertOptions(self.spellId, encounterEventId, voice, voiceVersion, color, overrideType, self.option, not special, media)
 end
@@ -436,19 +461,20 @@ end
 ---@param sound number|string
 ---@param mode number
 function warning:PreviewSound(sound, mode)
-	local media = resolveMedia(self, self:IsSpecial(mode), sound, self.voiceFile, self.voiceVersion, true)
+	local special = self:IsSpecial(mode)
+	local media = resolveMedia(self, special, configuredSound(self, special, sound), self.voiceFile, self.voiceVersion, true)
 	if media then DBM:PlaySoundFile(media, nil, true) end
 end
 
 ---@param self DBMWarning
-local function playSound(self, special, emphasis, preview)
+local function playSound(self, special, emphasis, suppressTrivial)
 	if special and DBM.Options.DontPlaySpecialWarningSound then return end
-	local sound = configuredSound(self)
+	local sound = configuredSound(self, special)
 	if DBM:IsNoneValue(sound) then return end
 	if emphasis and builtin(sound) then sound = 5 end
 	local override = gtfoOverride(self, sound)
 	if not override and canVoiceReplace(special, sound, self.voiceVersion) then return end
-	if special and not preview and DBM.Options.DontPlayTrivialSpecialWarningSound and DBM:IsTrivial() then
+	if suppressTrivial then
 		DBM:PlaySoundFile(DBM.Options.RaidWarningSound, nil, true)
 	else
 		DBM:PlaySoundFile(override or soundFile(special, sound), nil, true)
@@ -459,7 +485,7 @@ end
 ---@param customPath? string|number
 function warning:Play(name, customPath)
 	local special = self:IsSpecial()
-	local sound = configuredSound(self)
+	local sound = configuredSound(self, special)
 	if not canVoiceReplace(special, sound, self.voiceVersion) or not enabled(self, special, true) then return end
 	if not (special and DBM.Options.DontPlaySpecialWarningSound) and gtfoOverride(self, sound) then return end
 	name = name or self.voiceFile
@@ -467,10 +493,10 @@ function warning:Play(name, customPath)
 	if name or customPath then DBM:PlaySoundFile(customPath or voicePath(name)) end
 end
 
-local function flash(tier)
+local function flash(tier, suppressTrivial)
 	if UnitIsDeadOrGhost("player") then return end
 	local options = DBM.Options
-	if not options.DontShowSpecialWarningFlash and options["SpecialWarningFlash" .. tier] then
+	if not suppressTrivial and not options.DontShowSpecialWarningFlash and options["SpecialWarningFlash" .. tier] then
 		local color = options["SpecialWarningFlashCol" .. tier]
 		local repeats = options["SpecialWarningFlashCount" .. tier] or 1
 		DBM.Flash:Show(color[1], color[2], color[3], options["SpecialWarningFlashDura" .. tier], options["SpecialWarningFlashAlph" .. tier], repeats - 1)
@@ -508,34 +534,23 @@ local function targetIndex(kind)
 end
 
 ---@param self DBMWarning
-local function formatMessage(self, secret, special, targets, extra, ...)
+local function formatMessage(self, secret, ...)
 	local first = ...
+	if self.type == "blizzyou" and not DBM:issecretvalue(first) and first == nil then
+		return L.AUTO_WARNING_TEXTS.you:format(self.spellName)
+	end
 	if self.type == "gtfo" and not DBM:issecretvalue(first) and type(first) ~= "string" then
 		first = self.spellName or L.BAD
 		if secret then return stringUtils.secretFormat(self.text, first, select(2, ...)) end
 		return stringUtils.pformat(self.text, first, select(2, ...))
 	end
 	if secret then return stringUtils.secretFormat(self.text, ...) end
-	if not targets then return stringUtils.pformat(self.text, ...) end
-	if (special and DBM.Options.SWarningAlphabetical) or (not special and DBM.Options.WarningAlphabetical) then
-		table.sort(targets)
-	end
-	local joined = table.concat(targets, "<, >")
-	if extra == 1 then
-		joined = joined .. " " .. L.GENERIC_WARNING_OTHERS
-	elseif extra > 1 then
-		joined = joined .. " " .. L.GENERIC_WARNING_OTHERS2:format(extra)
-	end
-	local args = {...}
-	args[targetIndex(self.type)] = joined
-	return stringUtils.pformat(self.text, unpack(args))
+	return stringUtils.pformat(self.text, ...)
 end
 
 ---@param self DBMWarning
 local function show(self, forcedSecret, preview, ...)
 	local special = self:IsSpecial()
-	local targets, extra = self.combinedtext, self.combinedcount
-	self.combinedtext, self.combinedcount = nil, 0
 	if not enabled(self, special) then return end
 	if self.type == "gtfo" and DBM:UnitBuff("player", 27827) then return end
 	if self.renameRevision ~= DBM:GetSpellRenameRevision() or self.shortText ~= useShortText(special) then
@@ -546,8 +561,9 @@ local function show(self, forcedSecret, preview, ...)
 	local note, emphasis, filtered
 	if not secretCount then note, emphasis, filtered = noteFor(self, count) end
 	if filtered then return end
-	local message = formatMessage(self, secret, special, targets, extra, ...)
+	local message = formatMessage(self, secret, ...)
 	local options = DBM.Options
+	local suppressTrivial = special and not preview and options.DontPlayTrivialSpecialWarningSound and DBM:IsTrivial()
 	local r, g, b = self:GetColor()
 	local color = ("|cff%.2x%.2x%.2x"):format(r * 255, g * 255, b * 255)
 	local icon = self.icon and (" |T%s:12:12|t "):format(self.icon) or ""
@@ -563,7 +579,7 @@ local function show(self, forcedSecret, preview, ...)
 				self.mod:AddMsg(("%s[%s] %s|r"):format(color, L.MOVE_SPECIAL_WARNING_TEXT, text))
 			end
 		end
-		flash(emphasis and 5 or math.max(1, self.color))
+		flash(emphasis and 5 or math.max(1, self.color), suppressTrivial)
 	else
 		local body = ("%s%s|r"):format(color, text)
 		text = ("%s%s%s"):format(options.WarningIconLeft and icon or "", body, options.WarningIconRight and icon or "")
@@ -578,16 +594,22 @@ local function show(self, forcedSecret, preview, ...)
 	if options.IgnoreBlizzAPI and self.spellId and self.spellName then
 		DBM:Debug("|cff00ff00Showing hardcoded warning for |r spellID |cff69ccf0" .. self.spellId .. "|r spellName |cff69ccf0" .. self.spellName .. (count and " (" .. count .. ")" or "") .. "|r", 3, nil, nil, true, true)
 	end
-	playSound(self, special, emphasis, preview)
+	playSound(self, special, emphasis, suppressTrivial)
 end
 
 function warning:Show(...)
 	-- Interception owns voice playback, even if the player changes presentation while queued.
 	if self.type == "blizztarget" then
-		if not private.blizzTargetConsuming then return DBM:QueueBlizzTargetSpecialWarning(self, ...) end
+		if not private.blizzTargetConsuming then
+			local count, voice, expireOverride = ...
+			return DBM:QueueBlizzTargetSpecialWarning(self, count, voice or self.voiceFile, expireOverride)
+		end
 		show(self, true, false, ...)
 	elseif self.type == "blizzyou" then
-		if not private.blizzYouConsuming then return DBM:QueueBlizzYouSpecialWarning(self, ...) end
+		if not private.blizzYouConsuming then
+			local count, voice, expireOverride, matchSeverity = ...
+			return DBM:QueueBlizzYouSpecialWarning(self, count, voice or self.voiceFile, expireOverride, matchSeverity)
+		end
 		show(self, true, false, ...)
 	else
 		show(self, false, false, ...)
@@ -648,40 +670,69 @@ function warning:ScheduleSecret(delay, unit, ...)
 end
 
 ---@param self DBMWarning
+local function showCombined(self, ...)
+	local targets = self.combinedtext
+	self.combinedtext = nil
+	if not targets then return self:Show(...) end
+	local special = self:IsSpecial()
+	local limit = special and 6 or 7
+	local extra = #targets - limit
+	-- Keep every distinct name until dispatch, then sort only the visible recipients.
+	for i = #targets, limit + 1, -1 do targets[i] = nil end
+	if (special and DBM.Options.SWarningAlphabetical) or (not special and DBM.Options.WarningAlphabetical) then
+		table.sort(targets)
+	end
+	local joined = table.concat(targets, "<, >")
+	if extra == 1 then
+		joined = joined .. " " .. L.GENERIC_WARNING_OTHERS
+	elseif extra > 1 then
+		joined = joined .. " " .. L.GENERIC_WARNING_OTHERS2:format(extra)
+	end
+	local args = {...}
+	args[targetIndex(self.type)] = joined
+	self:Show(unpack(args, 1, select("#", ...)))
+end
+
+---@param self DBMWarning
+local function cancelShows(self, ...)
+	local combined = false
+	if select("#", ...) == 0 then
+		self.combinedtext = nil
+	elseif self.combinedtext then
+		combined = scheduler:Unschedule(showCombined, self.mod, self, ...)
+		if combined then self.combinedtext = nil end
+	end
+	local ordinary = scheduler:Unschedule(self.Show, self.mod, self, ...)
+	return ordinary or combined
+end
+
+---@param self DBMWarning
 local function aggregate(self, delay, maxTotal, ...)
-	scheduler:Unschedule(self.Show, self.mod, self)
 	if DBM:hasanysecretvalues(...) then
-		self.combinedtext, self.combinedcount = nil, 0
+		cancelShows(self)
 		self:Show(...)
 		return
 	end
-	local special = self:IsSpecial()
-	if not enabled(self, special) then
-		self.combinedtext, self.combinedcount = nil, 0
+	local pending = scheduler:Unschedule(showCombined, self.mod, self)
+	if not pending then self.combinedtext = nil end
+	if not enabled(self, self:IsSpecial()) then
+		self.combinedtext = nil
 		return
 	end
 	local index = targetIndex(self.type)
 	local target = select(index, ...)
-	if index ~= self.countIndex and type(target) == "string" then
+	if index ~= self.countIndex and self.type ~= "blizztarget" and type(target) == "string" then
 		local targets = self.combinedtext or {}
 		self.combinedtext = targets
 		if not checkEntry(targets, target) then
-			if #targets < (special and 6 or 7) then
-				targets[#targets + 1] = target
-			else
-				self.combinedcount = self.combinedcount + 1
-			end
+			targets[#targets + 1] = target
 		end
-		if maxTotal then
-			local alive = DBM:NumRealAlivePlayers()
-			local total = #targets + self.combinedcount
-			if (special and (#targets == maxTotal or #targets == alive)) or (not special and (total >= maxTotal or total >= alive)) then
-				self:Show(...)
-				return
-			end
+		if maxTotal and (#targets >= maxTotal or #targets >= DBM:NumRealAlivePlayers()) then
+			showCombined(self, ...)
+			return
 		end
 	end
-	self:Schedule(delay, ...)
+	scheduler:ScheduleWrapped(delay, self.Show, showCombined, self.mod, self, ...)
 end
 
 ---@param delay number?
@@ -697,9 +748,9 @@ end
 ---@param delay number?
 function warning:DelayedShow(delay, ...)
 	if DBM:hasanysecretvalues(...) then
-		self:Cancel()
+		cancelShows(self)
 	else
-		self:Cancel(...)
+		cancelShows(self, ...)
 	end
 	return self:Schedule(delay or 0.5, ...)
 end
@@ -722,9 +773,9 @@ function warning:Loop(time, count)
 end
 
 function warning:Cancel(...)
-	local cancelled = scheduler:Unschedule(self.Show, self.mod, self, ...)
-	if cancelled or select("#", ...) == 0 then self.combinedtext, self.combinedcount = nil, 0 end
-	return cancelled
+	local cancelled = cancelShows(self, ...)
+	local secret = scheduler:Unschedule(self.SecretShowByUnit, self.mod, self, ...)
+	return cancelled or secret
 end
 
 ---@param delay number
@@ -739,7 +790,8 @@ end
 ---@param name VPSound?
 ---@param customPath? string|number
 function warning:ScheduleVoiceOverLap(delay, name, customPath)
-	if not canVoiceReplace(self:IsSpecial(), configuredSound(self), self.voiceVersion) then return end
+	local special = self:IsSpecial()
+	if not canVoiceReplace(special, configuredSound(self, special), self.voiceVersion) then return end
 	return scheduler:Schedule(delay, self.Play, self.mod, self, name, customPath)
 end
 
@@ -747,7 +799,9 @@ end
 ---@param count number
 ---@param name VPSound?
 function warning:LoopVoice(time, count, name)
-	scheduler:ScheduleLoop(time, self.Play, self.mod, self, count, nil, name or self.voiceFile)
+	name = name or self.voiceFile
+	if not name then return end
+	scheduler:ScheduleLoop(time, self.Play, self.mod, self, count, nil, name)
 end
 
 function warning:CancelVoice(...)
@@ -770,7 +824,7 @@ end
 -- Stop unschedules the callbacks; the public aggregation buffers and native interceptions live separately.
 function bossModPrototype:ClearPendingWarnings()
 	for _, object in ipairs(self.warnings) do
-		object.combinedtext, object.combinedcount = nil, 0
+		object.combinedtext = nil
 	end
 	clearInterceptions(private.blizzTargetSpecialWarningQueue, self)
 	clearInterceptions(private.blizzYouSpecialWarningQueue, self)

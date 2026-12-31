@@ -131,7 +131,7 @@ do
 		local argCount = select("#", ...)
 		for i = 1, firstFree - 1 do
 			v = heap[i]
-			match = (not f or v.func == f or v.loopFunc == f) and (not mod or v.mod == mod)
+			match = (not f or v.func == f or v.publicFunc == f) and (not mod or v.mod == mod)
 			if match and argCount > 0 then
 				for j = 1, argCount do
 					local filter = select(j, ...)
@@ -332,6 +332,14 @@ function module:ScheduleCountdown(time, numAnnounces, func, mod, prototype, ...)
 end
 
 do
+	-- Keep the original callback and argument filters matchable when dispatch needs a wrapper.
+	---@param func function
+	---@param wrapper function
+	function module:ScheduleWrapped(t, func, wrapper, mod, ...)
+		local task = schedule(t, wrapper, mod, ...)
+		task.publicFunc = func
+	end
+
 	---@param time number|table
 	---@param func any
 	---@param mod DBMMod
@@ -359,14 +367,11 @@ do
 			end
 			local repeatScheduleLoop
 			local function queueNext(delay, nextCount)
-				local task
 				if isTimer then
-					task = schedule(delay, repeatScheduleLoop, mod, prototype, time, nextCount)
+					module:ScheduleWrapped(delay, func, repeatScheduleLoop, mod, prototype, time, nextCount)
 				else
-					task = schedule(delay, repeatScheduleLoop, mod, prototype, voiceString or nextCount)
+					module:ScheduleWrapped(delay, func, repeatScheduleLoop, mod, prototype, voiceString or nextCount)
 				end
-				--Keep the public callback and arguments matchable by Unschedule.
-				task.loopFunc = func
 			end
 			repeatScheduleLoop = function(...)
 				if count or isTimer then count = (count or 0) + 1 end

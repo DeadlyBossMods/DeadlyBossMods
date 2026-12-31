@@ -73,7 +73,7 @@ end
 
 ---@param name any
 ---@param default SpecFlags|boolean?
----@param defaultSound number|string? Can be number for built in spec warn sound 1-4 or string for custom sound path
+---@param defaultSound number|string? 0 for unified warning Auto, 1-4 for built-in special sounds, or a custom sound path
 ---@param cat string? category type: ie "timer", "announce", "misc", "sound", etc
 ---@param spellId any? spellId to group with other options for same spell
 ---@param optionType string?

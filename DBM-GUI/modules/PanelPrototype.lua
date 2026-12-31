@@ -721,29 +721,30 @@ do
 		end
 	end
 
-	local function specialWarningSounds(regular)
-		local entries = {
-			{ text = L.None, value = "None" },
-			{ text = L.SAOne, value = 1 },
-			{ text = L.SATwo, value = 2 },
-			{ text = L.SAThree, value = 3 },
-			{ text = L.SAFour, value = 4 },
-			{ text = L.VoiceOverrideSounds, children = sounds },
-			DBM_GUI:GetVoicePackSoundEntry()
-		}
-		if regular then
-			for i = 1, 4 do
-				entries[i + 1].text = L.BossModRegularSound:format(i)
+	local specialSoundLabels = {L.SAOne, L.SATwo, L.SAThree, L.SAFour}
+	local function warningSounds(warning, mode)
+		local entries = {}
+		local special = not warning or warning:IsSpecial(mode)
+		if warning then
+			local label = warning.defaultSound == "None" and L.None or special and specialSoundLabels[warning.defaultSound] or L.BossModRegularSound
+			tinsert(entries, {text = L.BossModAutoShort .. " - " .. label, value = 0})
+		end
+		tinsert(entries, {text = L.None, value = "None"})
+		if special then
+			for tier, label in ipairs(specialSoundLabels) do
+				tinsert(entries, {text = label, value = tier})
 			end
 		end
+		tinsert(entries, {text = L.VoiceOverrideSounds, children = sounds})
+		tinsert(entries, DBM_GUI:GetVoicePackSoundEntry())
 		return entries
 	end
 
-	local function RGBPercToHex(r, g, b)
+	local function coloredText(text, r, g, b)
 		r = r <= 1 and r >= 0 and r or 0
 		g = g <= 1 and g >= 0 and g or 0
 		b = b <= 1 and b >= 0 and b or 0
-		return string.format("%02x%02x%02x", r*255, g*255, b*255)
+		return string.format("|cff%02x%02x%02x%s|r", r*255, g*255, b*255, text)
 	end
 
 	-- Inline controls always resolve the active profile. The shared dialog binds the same controls to a private draft.
@@ -768,7 +769,7 @@ do
 			return unpack(DBM.Options.SpecialWarningFontCol)
 		end
 		local function entry(text, value, r, g, b)
-			return {text = "|cff" .. RGBPercToHex(r, g, b) .. text .. "|r", value = value}
+			return {text = coloredText(text, r, g, b), value = value}
 		end
 		local function values()
 			local row = context.row
@@ -782,7 +783,7 @@ do
 					tinsert(entries, entry(label, i - 1, getRGB(i - 1)))
 				end
 			else
-				tinsert(entries, entry(DEFAULT, 0, getRGB(0)))
+				tinsert(entries, entry(row.warning and L.BossModAutoShort or DEFAULT, 0, getRGB(0)))
 				for i = 1, 4 do
 					tinsert(entries, entry(L["RaidWarnColor_" .. i], i, getRGB(i)))
 				end
@@ -800,8 +801,13 @@ do
 			return value
 		end
 		local function refreshSelection()
-			dropdown:SetSelectedValue(selectedValue())
+			local value = selectedValue()
+			dropdown:SetSelectedValue(value)
+			if title and context.row.warning then
+				dropdown:OverrideText(value == 0 and coloredText(title, getRGB(0)) or title)
+			end
 		end
+		if not isTimer then context.refreshColor = refreshSelection end
 		dropdown = panel:CreateDropdown(nil, values, nil, nil, function(value)
 			hideColorPicker(dropdown)
 			hideTimerColorEditor(dropdown)
@@ -895,16 +901,25 @@ do
 					{text = L.BossModSpecial, value = 2},
 				}
 			end
-			return specialWarningSounds(row.warning and not row.warning:IsSpecial(optionsFor(context)[row.key .. "Special"]))
+			return warningSounds(row.warning, row.warning and optionsFor(context)[row.key .. "Special"])
+		end
+		local function selectedValue()
+			local row, options = context.row, optionsFor(context)
+			local value = options[row.key .. suffix]
+			if suffix == "SWSound" and row.warning then
+				return row.warning:GetSoundOption(row.warning:IsSpecial(options[row.key .. "Special"]), value)
+			end
+			return value
 		end
 		local dropdown
 		local function refresh()
-			local value = optionsFor(context)[context.row.key .. suffix]
+			local value = selectedValue()
 			dropdown:SetSelectedValue(value)
 			if title and suffix == "Special" then
-				dropdown:OverrideText(value == 0 and (DEFAULT .. " - " .. authoredMode()) or value == 2 and L.BossModSpecial or L.BossModRegular)
+				dropdown:OverrideText(value == 0 and (L.BossModAutoShort .. " - " .. authoredMode()) or value == 2 and L.BossModSpecial or L.BossModRegular)
 			end
 		end
+		if suffix == "SWSound" then context.refreshSound = refresh end
 		dropdown = panel:CreateDropdown(nil, suffix == "CVoice" and cvoice or values, nil, nil, function(value)
 			local row, options = context.row, optionsFor(context)
 			if suffix == "SWSound" and not canChangeSound(row) then
@@ -914,10 +929,8 @@ do
 			options[row.key .. suffix] = value
 			if suffix == "Special" then
 				refresh()
-				for _, key in ipairs({"Color", "SWSound"}) do
-					local control = context.controls[key]
-					control:SetSelectedValue(control.value)
-				end
+				context.refreshColor()
+				context.refreshSound()
 			elseif suffix == "CVoice" then
 				if type(value) == "string" then
 					DBM:PlayCountSound(1, nil, value)
@@ -934,7 +947,7 @@ do
 		dropdown.noSoundOnSelect = true
 		dropdown.myheight = 0
 		dropdown:IsSelectedCallback(function(_, entry)
-			return entry.value == optionsFor(context)[context.row.key .. suffix]
+			return entry.value == selectedValue()
 		end)
 		dropdown:SetScript("OnShow", refresh)
 		if dropdown:IsVisible() then refresh() end
