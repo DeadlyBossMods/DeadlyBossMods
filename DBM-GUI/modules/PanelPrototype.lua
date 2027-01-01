@@ -1011,7 +1011,7 @@ do
 		dialog.share = panel:CreateCheckButton(L.ShareNoteOnSave, false)
 		dialog.share:SetPoint("TOPLEFT", dialog.note, "BOTTOMLEFT", -6, -4)
 		local cancel = panel:CreateButton(CANCEL, 105, 24, close)
-		cancel:SetPoint("BOTTOMRIGHT", -130, 16)
+		cancel:SetPoint("BOTTOMRIGHT", -18, 16)
 		local okay = panel:CreateButton(OKAY, 105, 24, function()
 			local row = context.row
 			if row.mod.Options ~= context.source or DBM.Options ~= context.globalOptions or DBT.Options ~= context.barOptions then
@@ -1034,7 +1034,7 @@ do
 			if refreshAura then row.mod:RefreshAuraSound(row.auraId) end
 			if share then DBM:ShareNote(row.mod, row.key, row.ability, text) end
 		end)
-		okay:SetPoint("BOTTOMRIGHT", -18, 16)
+		okay:SetPoint("BOTTOMRIGHT", -130, 16)
 		dialog:SetScript("OnHide", function()
 			dialog.note:ClearFocus()
 			dialog.note:SetText("")
