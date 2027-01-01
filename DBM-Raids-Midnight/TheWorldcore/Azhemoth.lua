@@ -9,15 +9,15 @@ mod:SetZone(3051)
 
 mod:RegisterCombat("combat")
 
---local warnCrystallineSling			= mod:NewCountAnnounce(1308551, 3)--Hardcode only
---local warnRupturingSpikes				= mod:NewCountAnnounce(1310958, 3)--Hardcode only
+--local warnCrystallineSling			= mod:Warning({type = "count", spellId = 1308551, color = 2})--Hardcode only
+--local warnRupturingSpikes				= mod:Warning({type = "count", spellId = 1310958, color = 2})--Hardcode only
 
---local specWarnCrystallineSling		= mod:NewSpecialWarningBlizzYou(1308551, nil, nil, nil, 1, 17, nil, nil, "lineyou")--To be used when hardcodes more polished. aura sound for now
-local specWarnEarthfractureStomp		= mod:NewSpecialWarningCount(1310265, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnBonecrumbleSlam			= mod:NewSpecialWarningDefensive(1313406, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnCrystallineRebound		= mod:NewSpecialWarningDodgeCount(1308615, nil, nil, nil, 2, 2, nil, nil, "farfromline")
-local specWarnRadiantDeluge				= mod:NewSpecialWarningCount(1311019, nil, nil, nil, 2, 2, nil, nil, "watchorb")
-local specWarnShatteringDescent			= mod:NewSpecialWarningCount(1311557, nil, nil, nil, 2, 2, nil, nil, "watchstep")
+--local specWarnCrystallineSling		= mod:Warning({type = "blizzyou", spellId = 1308551, color = 1, special = true, voiceVersion = 17, voice = "lineyou"})--To be used when hardcodes more polished. aura sound for now
+local specWarnEarthfractureStomp		= mod:Warning({type = "count", spellId = 1310265, color = 2, special = true, voiceVersion = 2, voice = "aesoon"})
+local specWarnBonecrumbleSlam			= mod:Warning({type = "defensive", spellId = 1313406, color = 1, special = true, voiceVersion = 2, voice = "defensive"})
+local specWarnCrystallineRebound		= mod:Warning({type = "dodgecount", spellId = 1308615, color = 2, special = true, voiceVersion = 2, voice = "farfromline"})
+local specWarnRadiantDeluge				= mod:Warning({type = "count", spellId = 1311019, color = 2, special = true, voiceVersion = 2, voice = "watchorb"})
+local specWarnShatteringDescent			= mod:Warning({type = "count", spellId = 1311557, color = 2, special = true, voiceVersion = 2, voice = "watchstep"})
 
 local timerCrystallineSlingCD			= mod:NewCDCountTimer(20.5, 1308551, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 local timerEarthfractureStompCD			= mod:NewCDCountTimer(20.5, 1310265, nil, nil, nil, 2, nil, DBM_COMMON_L.HEALER_ICON)

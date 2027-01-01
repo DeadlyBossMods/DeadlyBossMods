@@ -31,8 +31,8 @@ local function removeBlizzTargetSpecialWarningQueueEntry(queue, entry)
 	end
 end
 
----@param specWarnObject SpecialWarning
----@param count number?
+---@param specWarnObject SpecialWarning|DBMWarning
+---@param count number|string?
 ---@param voiceName string?
 ---@param expireOverride number?
 function DBM:QueueBlizzTargetSpecialWarning(specWarnObject, count, voiceName, expireOverride)
@@ -58,6 +58,22 @@ function DBM:QueueBlizzTargetSpecialWarning(specWarnObject, count, voiceName, ex
 	table.insert(queue.ordered, entry)
 end
 
+local function dispatchQueuedWarning(context, object, ...)
+	if private.debugDispatchQueued then
+		return xpcall(private.debugDispatchQueued, geterrorhandler(), context, object, ...)
+	end
+	return xpcall(object.Show, geterrorhandler(), object, ...)
+end
+
+local function showQueuedWarning(context, entry, ...)
+	if entry.specWarn.objClass == "Warning" then
+		-- Only the unified renderer needs to know whether this entry will play a voice.
+		local target = ...
+		return dispatchQueuedWarning(context, entry.specWarn, entry.count, target, entry.voiceName)
+	end
+	return dispatchQueuedWarning(context, entry.specWarn, entry.count, ...)
+end
+
 ---@param formattedTargetName string
 ---@return boolean
 function DBM:ConsumeBlizzTargetSpecialWarning(formattedTargetName)
@@ -79,12 +95,7 @@ function DBM:ConsumeBlizzTargetSpecialWarning(formattedTargetName)
 		end
 		if entry and entry.specWarn then
 			private.blizzTargetConsuming = true
-			local ok
-			if private.debugDispatchQueued then
-				ok = xpcall(private.debugDispatchQueued, geterrorhandler(), dispatchContext, entry.specWarn, entry.count, formattedTargetName)
-			else
-				ok = xpcall(entry.specWarn.Show, geterrorhandler(), entry.specWarn, entry.count, formattedTargetName)
-			end
+			local ok = showQueuedWarning(dispatchContext, entry, formattedTargetName)
 			private.blizzTargetConsuming = false
 			if ok and entry.voiceName then
 				entry.specWarn:Play(entry.voiceName)
@@ -111,8 +122,8 @@ local function removeBlizzYouSpecialWarningQueueEntry(queue, entry)
 	end
 end
 
----@param specWarnObject SpecialWarning
----@param count number?
+---@param specWarnObject SpecialWarning|DBMWarning
+---@param count number|string?
 ---@param voiceName string?
 ---@param expireOverride number?
 ---@param matchSeverity number? Only consume encounter warnings with this public severity; nil matches any severity.
@@ -156,12 +167,7 @@ function DBM:ConsumeBlizzYouSpecialWarning(severity)
 				removeBlizzYouSpecialWarningQueueEntry(queue, entry)
 				if entry.specWarn then
 					private.blizzYouConsuming = true
-					local ok
-					if private.debugDispatchQueued then
-						ok = xpcall(private.debugDispatchQueued, geterrorhandler(), dispatchContext, entry.specWarn, entry.count)
-					else
-						ok = xpcall(entry.specWarn.Show, geterrorhandler(), entry.specWarn, entry.count)
-					end
+					local ok = showQueuedWarning(dispatchContext, entry)
 					private.blizzYouConsuming = false
 					if ok and entry.voiceName then
 						entry.specWarn:Play(entry.voiceName)
@@ -199,6 +205,10 @@ frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 
 local font1elapsed, font2elapsed, moving
 local font2Secret = false
+
+function private.IsMovingSpecialWarning()
+	return moving
+end
 
 local function fontHide1()
 	local duration = DBM.Options.SpecialWarningDuration2
@@ -326,7 +336,7 @@ function DBM:AddSpecialWarning(text, force, specWarnObject, number, customIcon, 
 	end
 	--DUPLICATE CODE
 	--This code is for special warnings that bypass normal "show" method of hard coded objects (such as midnight secrets)
-	if customIcon or force then
+	if customIcon or force and not (specWarnObject and specWarnObject.objClass == "Warning") then
 		if number and not noSound and not self.Options.DontPlaySpecialWarningSound then
 			self:PlaySpecialWarningSound(number, force, true)
 		end
@@ -464,6 +474,7 @@ local function getClassColoringFunction(r, g, b)
 	end
 	return func
 end
+private.GetWarningClassColoringFunction = getClassColoringFunction
 
 local function setText(announceType, spellId, stacks, customName)
 	local text, spellName

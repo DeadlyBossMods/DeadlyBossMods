@@ -24,9 +24,9 @@ DBM:RegisterAltSpellName(1296878, DBM_COMMON_L.CIRCLES)
 --DBM:RegisterAltSpellName(1296878, DBM_COMMON_L.MATHPUZZLE)--Not sure what to give it yet
 
 --Both/Shared
-local warnVitriolicStasis				= mod:NewCountAnnounce(1284588, 2)--Hardcode only
+local warnVitriolicStasis				= mod:Warning({type = "count", spellId = 1284588, color = 1, legacyOption = "announce1284588count"})--Hardcode only
 
-local specWarnShiftingProtovenom		= mod:NewSpecialWarningCount(1296878, nil, nil, nil, 3, 2, 4, nil, "scatter")
+local specWarnShiftingProtovenom		= mod:Warning({type = "count", spellId = 1296878, color = 3, special = true, voiceVersion = 2, difficulty = 4, voice = "scatter", legacyOption = "SpecWarn1296878count"})
 
 local timerVitriolicStasisCD			= mod:NewCDCountTimer(20.5, 1284588, nil, nil, nil, 6)
 local timerShiftingProtovenomCD			= mod:NewCDCountTimer(20.5, 1296878, nil, nil, nil, 2, nil, DBM_COMMON_L.MYTHIC_ICON)
@@ -39,18 +39,18 @@ mod:AddAuraSoundOption(1284590, true, 1284588, 1, 1, "phasechange", 2, 0)--Helic
 mod:AddAuraSoundOption(1296880, true, 1296878, 1, 1, "movetopartner", 20, 0)--Shifting Protovenom
 --Breath of Ula'tek (boss1)
 mod:AddTimerLine(DBM:EJ_GetSectionInfo(34951))
-local specWarnVenomCoagulation			= mod:NewSpecialWarningCount(1284251, nil, nil, nil, 2, 2, nil, nil, "bigmob")
-local specWarnToxicDroplets				= mod:NewSpecialWarningCount(1284434, nil, nil, nil, 2, 2, nil, nil, "helpsoak")
-local specWarnEmpoweringSlam			= mod:NewSpecialWarningDefensive(1284458, nil, nil, nil, 1, 2, nil, nil, "defensive")
+local specWarnVenomCoagulation			= mod:Warning({type = "count", spellId = 1284251, color = 2, special = true, voiceVersion = 2, voice = "bigmob", legacyOption = "SpecWarn1284251count"})
+local specWarnToxicDroplets				= mod:Warning({type = "count", spellId = 1284434, color = 2, special = true, voiceVersion = 2, voice = "helpsoak", legacyOption = "SpecWarn1284434count"})
+local specWarnEmpoweringSlam			= mod:Warning({type = "defensive", spellId = 1284458, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1284458defensive"})
 
 local timerVenomCoagulationCD			= mod:NewCDCountTimer(20.5, 1284251, nil, nil, nil, 1, nil, DBM_COMMON_L.DAMAGE_ICON)
 local timerToxicDropletsCD				= mod:NewCDCountTimer(20.5, 1284434, nil, nil, nil, 5)
 local timerEmpoweringSlamCD				= mod:NewCDCountTimer(20.5, 1284458, nil, "Tank|Healer", nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 --Blood of Ula'tek (boss2)
 mod:AddTimerLine(DBM:EJ_GetSectionInfo(34953))
-local warnUnstableMiasma				= mod:NewCountAnnounce(1288232, 2)--Hardcode only
+local warnUnstableMiasma				= mod:Warning({type = "count", spellId = 1288232, color = 1, legacyOption = "announce1288232count"})--Hardcode only
 
-local specWarnBloodvenomInjection		= mod:NewSpecialWarningDefensive(1284487, nil, nil, nil, 1, 2, nil, nil, "defensive")
+local specWarnBloodvenomInjection		= mod:Warning({type = "defensive", spellId = 1284487, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1284487defensive"})
 
 local timerBloodvenomInjectionCD		= mod:NewCDCountTimer(20.5, 1284487, nil, "Tank|Healer", nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 local timerBlightedBloodCD				= mod:NewCDCountTimer(20.5, 1284483, nil, "Healer", nil, 3, nil, DBM_COMMON_L.MAGIC_ICON)

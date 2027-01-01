@@ -12,11 +12,11 @@ mod:RegisterCombat("combat")
 --TODO, tankswap in hardcode
 --TODO, maybe add extra soak warnings for 3 soaks after abyssal domain
 --TODO, stage 2 stuff, never saw it on PTR so can't confirm timers
---local warnPhantasmalEchoes			= mod:NewCountAnnounce(1307759, 2)--Hardcode Only
+--local warnPhantasmalEchoes			= mod:Warning({type = "count", spellId = 1307759, color = 1})--Hardcode Only
 
-local specWarnWrithingMadness		= mod:NewSpecialWarningCount(1306093, nil, nil, nil, 2, 19, nil, nil, "orbsincoming")
-local specWarnAbyssalDomain			= mod:NewSpecialWarningCount(1306640, nil, nil, nil, 2, 2, nil, nil, "gathershare")
---local specWarnAbyssalEnd			= mod:NewSpecialWarningCount(1308765, nil, nil, nil, 2, 2, nil, nil, "placeholder")
+local specWarnWrithingMadness		= mod:Warning({type = "count", spellId = 1306093, color = 2, special = true, voiceVersion = 19, voice = "orbsincoming"})
+local specWarnAbyssalDomain			= mod:Warning({type = "count", spellId = 1306640, color = 2, special = true, voiceVersion = 2, voice = "gathershare"})
+--local specWarnAbyssalEnd			= mod:Warning({type = "count", spellId = 1308765, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})
 
 local timerWrithingMadnessCD		= mod:NewCDCountTimer(20.5, 1306093, nil, nil, nil, 5, nil, DBM_COMMON_L.HEALER_ICON)
 local timerAbyssalDomainCD			= mod:NewCDCountTimer(20.5, 1306640, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)

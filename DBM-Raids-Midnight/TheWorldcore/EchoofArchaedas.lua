@@ -11,26 +11,25 @@ mod:RegisterCombat("combat")
 
 --Blizzard coded containment warnings to spam with no throttle, so using ENCOUNTER_WARNING for it is banned
 --Totality is phase change ability, but batch timer stops/starts should pick it up, otherwise meltdown expiring should
---local warnLockdown				= mod:NewCountAnnounce(1319949, 2)--Hardcode only
---local warnReverberatingSlams		= mod:NewCountAnnounce(1331541, 2)--Hardcode only
+--local warnLockdown				= mod:Warning({type = "count", spellId = 1319949, color = 1})--Hardcode only
 
-local specWarnLockdown				= mod:NewSpecialWarningBlizzYou(1319949, nil, nil, nil, 1, 2, nil, nil, "scatter")
-local specWarnDeployConstructs		= mod:NewSpecialWarningCount(1321060, nil, nil, nil, 1, 2, nil, nil, "killmob")
---local specWarnProjectGuardians		= mod:NewSpecialWarningCount(1321059, nil, nil, nil, 2, 2, nil, nil, "placeholder")
-local specWarnForgingStrike			= mod:NewSpecialWarningCount(1321857, nil, nil, nil, 2, 2, nil, nil, "defensive")
-local specWarnMeltdown				= mod:NewSpecialWarningSpell(1324565, nil, nil, nil, 2, 2, nil, nil, "phasechange")
-local specWarnEclipsedVerdict		= mod:NewSpecialWarningDefensive(1318047, nil, nil, nil, 1, 2, nil, nil, "defensive")
---local specWarnDirectiveConsume		= mod:NewSpecialWarningCount(1323999, nil, nil, nil, 2, 2, nil, nil, "placeholder")
-local specWarnDirectiveWhirlwind		= mod:NewSpecialWarningCount(1322074, nil, nil, nil, 2, 2, nil, nil, "watchstep")
---local specWarnDirectiveEradicate		= mod:NewSpecialWarningCount(1328684, nil, nil, nil, 2, 2, nil, nil, "placeholder")--Heroic+Mythic only
-local specWarnDarkenedCosmos		= mod:NewSpecialWarningBlizzYou(1330345, nil, nil, nil, 1, 2, nil, nil, "targetyou")
---local specWarnDyingStar			= mod:NewSpecialWarningCount(1329919, nil, nil, nil, 2, 2, nil, nil, "placeholder")
-local specWarnReverberatingSlams	= mod:NewSpecialWarningCount(1331541, nil, nil, nil, 2, 2, nil, nil, "aesoon")--Remove if it feels too spammy
---local specWarnTitanicCleave		= mod:NewSpecialWarningCount(1319743, nil, nil, nil, 2, 2, nil, nil, "placeholder")
---local specWarnContainment			= mod:NewSpecialWarningBlizzYou(1326854, nil, nil, nil, 1, 19, nil, nil, "fixateyou")--DO NOT USE, SPAMMY
-local specWarnDarkLightning			= mod:NewSpecialWarningBlizzYou(1325254, nil, nil, nil, 1, 2, nil, nil, "scatter")
---local specWarnParticleBeam		= mod:NewSpecialWarningCount(1327103, nil, nil, nil, 2, 2, nil, nil, "placeholder")
-local specWarnNeutralizingShield	= mod:NewSpecialWarningSwitchCount(1334568, "Dps", nil, nil, 2, 2, nil, nil, "attackshield")--Heroic+Mythic only
+local specWarnLockdown				= mod:Warning({type = "blizzyou", spellId = 1319949, color = 1, special = true, voiceVersion = 2, voice = "scatter"})
+local specWarnDeployConstructs		= mod:Warning({type = "count", spellId = 1321060, color = 1, special = true, voiceVersion = 2, voice = "killmob"})
+--local specWarnProjectGuardians		= mod:Warning({type = "count", spellId = 1321059, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})
+local specWarnForgingStrike			= mod:Warning({type = "count", spellId = 1321857, color = 2, special = true, voiceVersion = 2, voice = "defensive"})
+local specWarnMeltdown				= mod:Warning({type = "spell", spellId = 1324565, color = 2, special = true, voiceVersion = 2, voice = "phasechange"})
+local specWarnEclipsedVerdict		= mod:Warning({type = "defensive", spellId = 1318047, color = 1, special = true, voiceVersion = 2, voice = "defensive"})
+--local specWarnDirectiveConsume		= mod:Warning({type = "count", spellId = 1323999, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})
+local specWarnDirectiveWhirlwind		= mod:Warning({type = "count", spellId = 1322074, color = 2, special = true, voiceVersion = 2, voice = "watchstep"})
+--local specWarnDirectiveEradicate		= mod:Warning({type = "count", spellId = 1328684, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})--Heroic+Mythic only
+local specWarnDarkenedCosmos		= mod:Warning({type = "blizzyou", spellId = 1330345, color = 1, special = true, voiceVersion = 2, voice = "targetyou"})
+--local specWarnDyingStar			= mod:Warning({type = "count", spellId = 1329919, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})
+local specWarnReverberatingSlams	= mod:Warning({type = "count", spellId = 1331541, color = 2, special = true, voiceVersion = 2, voice = "aesoon"})--Remove if it feels too spammy
+--local specWarnTitanicCleave		= mod:Warning({type = "count", spellId = 1319743, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})
+--local specWarnContainment			= mod:Warning({type = "blizzyou", spellId = 1326854, color = 1, special = true, voiceVersion = 19, voice = "fixateyou"})--DO NOT USE, SPAMMY
+local specWarnDarkLightning			= mod:Warning({type = "blizzyou", spellId = 1325254, color = 1, special = true, voiceVersion = 2, voice = "scatter"})
+--local specWarnParticleBeam		= mod:Warning({type = "count", spellId = 1327103, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})
+local specWarnNeutralizingShield	= mod:Warning({type = "switchcount", spellId = 1334568, color = 2, special = true, optionDefault = "Dps", voiceVersion = 2, voice = "attackshield"})--Heroic+Mythic only
 
 --Likely primary timers
 local timerLockdownCD				= mod:NewCDCountTimer(20.5, 1319949, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)

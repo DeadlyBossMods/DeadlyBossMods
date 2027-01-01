@@ -10,14 +10,13 @@ mod:SetZone(3051)
 mod:RegisterCombat("combat")
 
 --NOTE: blizzard fires ENCOUNTER_WARNING for https://www.wowhead.com/ptr-2/spell=1312103/volatile-detonation when triggered by player
---local warnUnstableEnergy			= mod:NewCountAnnounce(1307616, 2)--Hardcode Only
+--local warnUnstableEnergy			= mod:Warning({type = "count", spellId = 1307616, color = 1})--Hardcode Only
 
-local specWarnVoidclawSlam			= mod:NewSpecialWarningDefensive(1307463, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnCosmicCollision		= mod:NewSpecialWarningCount(1308158, nil, nil, nil, 2, 2, nil, nil, "gathershare")
---local specWarnUnstableEnergy		= mod:NewSpecialWarningCount(1307616, nil, nil, nil, 2, 2, nil, nil, "poolyou")
-local specWarnOmegaBeam				= mod:NewSpecialWarningCount(1308392, nil, nil, nil, 3, 2, nil, nil, "stilldanger")
-local specWarnCannonPrimed			= mod:NewSpecialWarningCount(1308560, nil, nil, nil, 2, 21, nil, nil, "cannonsactive")
---local specWarnTheOracle			= mod:NewSpecialWarningCount(1327606, nil, nil, nil, 2, 2, nil, nil, "placeholder")
+local specWarnVoidclawSlam			= mod:Warning({type = "defensive", spellId = 1307463, color = 1, special = true, voiceVersion = 2, voice = "defensive"})
+local specWarnCosmicCollision		= mod:Warning({type = "count", spellId = 1308158, color = 2, special = true, voiceVersion = 2, voice = "gathershare"})
+local specWarnOmegaBeam				= mod:Warning({type = "count", spellId = 1308392, color = 3, special = true, voiceVersion = 2, voice = "stilldanger"})
+local specWarnCannonPrimed			= mod:Warning({type = "count", spellId = 1308560, color = 2, special = true, voiceVersion = 21, voice = "cannonsactive"})
+--local specWarnTheOracle			= mod:Warning({type = "count", spellId = 1327606, color = 2, special = true, voiceVersion = 2, voice = "placeholder"})
 
 local timerVoidclawSlamCD			= mod:NewCDCountTimer(20.5, 1307463, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 local timerCosmicCollisionCD		= mod:NewCDCountTimer(20.5, 1308158, nil, nil, nil, 3)
@@ -60,7 +59,6 @@ local function setFallback(self, dontSetAlerts)
 			specWarnVoidclawSlam:SetAlert(1033, "defensive", 2, 2)
 		end
 		specWarnCosmicCollision:SetAlert(1034, "gathershare", 2, 2)
-		--specWarnUnstableEnergy:SetAlert(1035, "placeholder", 2, 2)
 		specWarnOmegaBeam:SetAlert(1036, "stilldanger", 2, 2)
 		specWarnCannonPrimed:SetAlert(1037, "cannonsactive", 2, 2)
 		--specWarnBerserk:SetAlert(1039, "placeholder", 2, 2)

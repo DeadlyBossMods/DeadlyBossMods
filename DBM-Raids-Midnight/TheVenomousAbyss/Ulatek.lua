@@ -22,20 +22,20 @@ DBM:RegisterAltSpellName(1300751, 179450)--Call of the Serpent --> Hatch Eggs
 DBM:RegisterAltSpellName(1301510, DBM_COMMON_L.PLATFORM_BREAK)--Circling Prey --> Platform Break
 DBM:RegisterAltSpellName(1296301, DBM_COMMON_L.BIG_CIRCLE)--Mephitic Thrash --> Big Circle
 DBM:RegisterAltSpellName(1295905, DBM_COMMON_L.GROUPSOAKS)--Serpent's Bite --> Group Soaks
-local warnSerpentsBite					= mod:NewCountAnnounce(1295905, 2)--Hardcode only
-local warnSubmerge						= mod:NewCountAnnounce(1292999, 2)
+local warnSerpentsBite					= mod:Warning({type = "count", spellId = 1295905, color = 1, legacyOption = "announce1295905count"})--Hardcode only
+local warnSubmerge						= mod:Warning({type = "count", spellId = 1292999, color = 1, legacyOption = "announce1292999count"})
 
-local specWarnMothersWrath				= mod:NewSpecialWarningDefensive(1298367, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnRageoftheShackled			= mod:NewSpecialWarningCount(1286860, nil, nil, nil, 2, 16, nil, nil, "dpshard")
-local specWarnCausticWaves				= mod:NewSpecialWarningCount(1292188, nil, nil, nil, 2, 2, nil, nil, "watchwave")
-local specWarnFuryUnleashed				= mod:NewSpecialWarningCount(1286905, nil, nil, nil, 3, 2, nil, nil, "stilldanger")--Stage 3 berserk?
-local specWarnGoreRattle				= mod:NewSpecialWarningSwitchCount(1298559, nil, nil, nil, 1, 2, nil, nil, "bigmob")
-local specWarnToxicIncubation			= mod:NewSpecialWarningCount(1299757, nil, nil, nil, 2, 2, 4, nil, "helpsoak")--Is it a soak though?
-local specWarnSpectralCoils				= mod:NewSpecialWarningCount(1300530, nil, nil, nil, 2, 2, nil, nil, "helpsoak")--Used by Gore Rattle
-local specWarnCalloftheSerpent			= mod:NewSpecialWarningCount(1300751, nil, nil, nil, 1, 2, nil, nil, "mobsoon")
-local specWarnCirclingPrey				= mod:NewSpecialWarningRunCount(1301510, nil, nil, nil, 2, 2, nil, nil, "justrun")
-local specWarnVirulentSpit				= mod:NewSpecialWarningDodgeCount(1302982, nil, nil, nil, 2, 2, nil, nil, "watchstep")
-local specWarnMephiticThrash			= mod:NewSpecialWarningDodgeCount(1296301, nil, nil, nil, 2, 2, nil, nil, "aesoon")--Used by Gore Rattle
+local specWarnMothersWrath				= mod:Warning({type = "defensive", spellId = 1298367, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1298367defensive"})
+local specWarnRageoftheShackled			= mod:Warning({type = "count", spellId = 1286860, color = 2, special = true, voiceVersion = 16, voice = "dpshard", legacyOption = "SpecWarn1286860count"})
+local specWarnCausticWaves				= mod:Warning({type = "count", spellId = 1292188, color = 2, special = true, voiceVersion = 2, voice = "watchwave", legacyOption = "SpecWarn1292188count"})
+local specWarnFuryUnleashed				= mod:Warning({type = "count", spellId = 1286905, color = 3, special = true, voiceVersion = 2, voice = "stilldanger", legacyOption = "SpecWarn1286905count"})--Stage 3 berserk?
+local specWarnGoreRattle				= mod:Warning({type = "switchcount", spellId = 1298559, color = 1, special = true, voiceVersion = 2, voice = "bigmob", legacyOption = "SpecWarn1298559switchcount"})
+local specWarnToxicIncubation			= mod:Warning({type = "count", spellId = 1299757, color = 2, special = true, voiceVersion = 2, difficulty = 4, voice = "helpsoak", legacyOption = "SpecWarn1299757count"})--Is it a soak though?
+local specWarnSpectralCoils				= mod:Warning({type = "count", spellId = 1300530, color = 2, special = true, voiceVersion = 2, voice = "helpsoak", legacyOption = "SpecWarn1300530count"})--Used by Gore Rattle
+local specWarnCalloftheSerpent			= mod:Warning({type = "count", spellId = 1300751, color = 1, special = true, voiceVersion = 2, voice = "mobsoon", legacyOption = "SpecWarn1300751count"})
+local specWarnCirclingPrey				= mod:Warning({type = "runcount", spellId = 1301510, color = 2, special = true, voiceVersion = 2, voice = "justrun", legacyOption = "SpecWarn1301510runcount"})
+local specWarnVirulentSpit				= mod:Warning({type = "dodgecount", spellId = 1302982, color = 2, special = true, voiceVersion = 2, voice = "watchstep", legacyOption = "SpecWarn1302982dodgecount"})
+local specWarnMephiticThrash			= mod:Warning({type = "dodgecount", spellId = 1296301, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1296301dodgecount"})--Used by Gore Rattle
 
 local timerMothersWrathCD				= mod:NewCDCountTimer(20.5, 1298367, nil, nil, nil, 5, nil, DBM_COMMON_L.TANK_ICON)
 local timerRageoftheShackledCD			= mod:NewCDCountTimer(20.5, 1286860, nil, nil, nil, 2)
@@ -50,6 +50,10 @@ local timerCirclingPreyCD				= mod:NewCDCountTimer(20.5, 1301510, nil, nil, nil,
 local timerVirulentSpitCD				= mod:NewCDCountTimer(20.5, 1302982, nil, nil, nil, 3)
 local timerMephiticThrashCD				= mod:NewCDCountTimer(20.5, 1296301, nil, nil, nil, 2)
 local timerSubmergeCD					= mod:NewCDCountTimer(20.5, 1292999, nil, nil, nil, 6)
+local timerMaliceCD						= mod:NewCDTimer(14.5, 1290779, nil, nil, nil, 4)
+local timerGraspingFangsCD				= mod:NewCDTimer(26.5, 1301117, nil, nil, nil, 3)
+local shadowMoltDelay = 51.5
+local timerShadowMoltCD					= mod:NewCDTimer(shadowMoltDelay, 1301213, nil, nil, nil, 3)
 
 --local timerBerserkCD					= mod:NewBerserkTimer(600)
 
@@ -89,6 +93,8 @@ local heroicStage3SixtyCount = 0--Heroic stage 3: Call of the Serpent then Subme
 local mythicStage1OneCount = 0
 local mythicStage1FiftySevenCount = 0
 local mythicStage1SeventyCount = 0
+local mythicWardenTimersStarted = false
+local wardenFrame, wardenNameplate
 local stage2Pending = false--Opening Rage completion arms the boss1 targetability-loss transition into stage 2
 local mephiticThrashScheduledEvents = {}
 local spectralCoilsScheduledEvents = {}
@@ -106,6 +112,36 @@ local resetStage3ScheduledEvents
 local resetMephiticThrashScheduledEvents
 local resetSpectralCoilsScheduledEvents
 local resetMythicScheduledEvents
+
+local function stopWardenTracking()
+	if wardenFrame then
+		wardenFrame:UnregisterAllEvents()
+		mod:Unschedule(stopWardenTracking)
+	end
+	wardenNameplate = nil
+end
+
+local function startWardenTracking()
+	if not wardenFrame then
+		wardenFrame = CreateFrame("Frame")
+		wardenFrame:SetScript("OnEvent", function(frame, event, unit)
+			if event == "NAME_PLATE_UNIT_ADDED" then
+				-- The first hostile level-92 nameplate after Spit was the local Warden in the recorded pulls.
+				if UnitLevel(unit) == 92 and UnitCanAttack("player", unit) then
+					wardenNameplate = unit
+					frame:UnregisterEvent("NAME_PLATE_UNIT_ADDED")
+					frame:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
+				end
+			elseif unit == wardenNameplate then
+				timerShadowMoltCD:Stop()
+				stopWardenTracking()
+			end
+		end)
+	end
+	wardenFrame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+	mod:Schedule(shadowMoltDelay, stopWardenTracking)
+end
+
 local storyStage3BatchTimers = {
 	[5] = true,
 	[20] = true,
@@ -225,6 +261,8 @@ function mod:OnLimitedCombatStart()
 	mythicStage1OneCount = 0
 	mythicStage1FiftySevenCount = 0
 	mythicStage1SeventyCount = 0
+	mythicWardenTimersStarted = false
+	stopWardenTracking()
 	stage2Pending = false
 	resetMythicScheduledEvents(self)
 	resetMephiticThrashScheduledEvents(self)
@@ -282,6 +320,7 @@ function mod:OnCombatEnd()
 	mythicStage1OneCount = 0
 	mythicStage1FiftySevenCount = 0
 	mythicStage1SeventyCount = 0
+	stopWardenTracking()
 	stage2Pending = false
 	resetMythicScheduledEvents(self)
 	resetMephiticThrashScheduledEvents(self)
@@ -371,6 +410,9 @@ do
 	local function finishMythicScheduledEvent(self, eventID)
 		local entry = mythicScheduledEvents[eventID]
 		if not entry then return end
+		if entry.timerObj == timerVirulentSpitCD and entry.count == 1 and not wardenNameplate then
+			stopWardenTracking()
+		end
 		mythicScheduledEvents[eventID] = nil
 		entry.timerObj:Stop(entry.count)
 		entry.timerObj:UnsetBuggedEventID(eventID)
@@ -436,6 +478,7 @@ do
 
 	local function hardcodeFailed(self)
 		badStateDetected = true
+		stopWardenTracking()
 		resetMythicScheduledEvents(self)
 		self:Stop()
 		self:TLCountReset()
@@ -467,6 +510,7 @@ do
 
 	local function mythicUnsupportedFallback(self)
 		stage2Pending = false
+		stopWardenTracking()
 		resetMythicScheduledEvents(self)
 		self:Stop()
 		self:TLCountReset()
@@ -1069,6 +1113,15 @@ do
 				timerRageoftheShackledCD:TLStart(timerExact, eventID, self:TLCountStart(eventID, "rage", "rageCount"))
 			elseif timer == 30 or timer == 40 then
 				startMythicScheduledEvent(self, timerVirulentSpitCD, timerExact, eventID, "virulentSpit", "virulentSpitCount")
+				if timer == 30 and not mythicWardenTimersStarted then
+					mythicWardenTimersStarted = true
+					timerMaliceCD:Start()
+					timerGraspingFangsCD:Start()
+					timerShadowMoltCD:Start()
+					if (not timerShadowMoltCD.option or self.Options[timerShadowMoltCD.option]) and not DBM.Options.DontShowBossTimers and (not DBM.Options.HideDBMBars or DBM.Options.TextTimersEnabled) then
+						startWardenTracking()
+					end
+				end
 			elseif timer == 10 then
 				--The intermission is not covered by the Mythic captures yet.
 				DBM:Debug("Ula'tek Mythic: unsupported intermission timeline, falling back to Blizzard API", nil, true, nil, true)
@@ -1162,6 +1215,9 @@ do
 		if mythicScheduledEvents[eventID] then
 			local entry = mythicScheduledEvents[eventID]
 			if entry.timerObj == timerVirulentSpitCD and (eventState == 2 or eventState == 3) then
+				if entry.count == 1 and not wardenNameplate then
+					stopWardenTracking()
+				end
 				mythicScheduledEvents[eventID] = nil
 				self:Unschedule(finishMythicScheduledEvent, self, eventID)
 				entry.timerObj:Stop(entry.count)

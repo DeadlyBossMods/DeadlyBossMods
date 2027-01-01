@@ -11,25 +11,23 @@ mod:SetZone(2912)
 mod:RegisterCombat("combat")
 
 --NOTE: hardcode can probably combine cosmisis abilities into a single https://www.wowhead.com/ptr/spell=1263623/cosmosis timer
---local warnRadiantBarrier			= mod:NewCountAnnounce(1248847, 1)
-local warnGrabblingMaw				= mod:NewCountAnnounce(1280458, 2, nil, "Tank")
 DBM:RegisterAltSpellName(1244221, 17088)--Dread Breath -> Breath
 DBM:RegisterAltSpellName(1244917, DBM_COMMON_L.ORBS)--Void Howl -> Orbs
 DBM:RegisterAltSpellName(1249748, DBM_COMMON_L.AOEDAMAGE)--Midnight Flames -> AoE
+local warnGrabblingMaw				= mod:Warning({type = "count", spellId = 1280458, color = 1, optionDefault = "Tank", legacyOption = "announce1280458count"})
 
-local specWarnNullBeam				= mod:NewSpecialWarningCount(1262623, nil, nil, nil, 2, 2, nil, nil, "beamincoming")
-local specWarnVoidHowl				= mod:NewSpecialWarningCount(1244917, nil, nil, nil, 2, 2, nil, nil, "range5")
-local specWarnGloom					= mod:NewSpecialWarningBlizzTarget(1245391, nil, nil, nil, 2, 2, nil, nil, "gloomincoming")
-local specWarnDreadBreath			= mod:NewSpecialWarningBlizzTarget(1244221, nil, nil, nil, 2, 2, nil, nil, "breathsoon")
-local specWarnMidnightFlames		= mod:NewSpecialWarningCount(1249748, nil, nil, nil, 2, 2, nil, nil, "aesoon")
---local specWarnGrabblingMaw		= mod:NewSpecialWarningCount(1280458, nil, nil, nil, 1, 2)
-local specWarnRakfang				= mod:NewSpecialWarningDefensive(1245645, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnVaelwing				= mod:NewSpecialWarningDefensive(1265131, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnCosmosisGloom			= mod:NewSpecialWarningCount(1277470, nil, nil, nil, 2, 2, nil, nil, "gloomincoming")
-local specWarnCosmosisNullbeam		= mod:NewSpecialWarningCount(1277471, nil, nil, nil, 2, 2, nil, nil, "beamincoming")
-local specWarnCosmosisDreadBreath	= mod:NewSpecialWarningBlizzTarget(1277472, nil, nil, nil, 2, 2, nil, nil, "breathsoon")
-local specWarnCosmosisVoidHowl		= mod:NewSpecialWarningCount(1277473, nil, nil, nil, 2, 2, nil, nil, "range5")
-local specWarnRadiantBarrier		= mod:NewSpecialWarningCount(1248847, nil, nil, nil, 2, 2, nil, nil, "findshield")
+local specWarnNullBeam				= mod:Warning({type = "count", spellId = 1262623, color = 2, special = true, voiceVersion = 2, voice = "beamincoming", legacyOption = "SpecWarn1262623count"})
+local specWarnVoidHowl				= mod:Warning({type = "count", spellId = 1244917, color = 2, special = true, voiceVersion = 2, voice = "range5", legacyOption = "SpecWarn1244917count"})
+local specWarnGloom					= mod:Warning({type = "blizztarget", spellId = 1245391, color = 2, special = true, voiceVersion = 2, voice = "gloomincoming", legacyOption = "SpecWarn1245391blizztarget"})
+local specWarnDreadBreath			= mod:Warning({type = "blizztarget", spellId = 1244221, color = 2, special = true, voiceVersion = 2, voice = "breathsoon", legacyOption = "SpecWarn1244221blizztarget"})
+local specWarnMidnightFlames		= mod:Warning({type = "count", spellId = 1249748, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1249748count"})
+local specWarnRakfang				= mod:Warning({type = "defensive", spellId = 1245645, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1245645defensive"})
+local specWarnVaelwing				= mod:Warning({type = "defensive", spellId = 1265131, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1265131defensive"})
+local specWarnCosmosisGloom			= mod:Warning({type = "count", spellId = 1277470, color = 2, special = true, voiceVersion = 2, voice = "gloomincoming", legacyOption = "SpecWarn1277470count"})
+local specWarnCosmosisNullbeam		= mod:Warning({type = "count", spellId = 1277471, color = 2, special = true, voiceVersion = 2, voice = "beamincoming", legacyOption = "SpecWarn1277471count"})
+local specWarnCosmosisDreadBreath	= mod:Warning({type = "blizztarget", spellId = 1277472, color = 2, special = true, voiceVersion = 2, voice = "breathsoon", legacyOption = "SpecWarn1277472blizztarget"})
+local specWarnCosmosisVoidHowl		= mod:Warning({type = "count", spellId = 1277473, color = 2, special = true, voiceVersion = 2, voice = "range5", legacyOption = "SpecWarn1277473count"})
+local specWarnRadiantBarrier		= mod:Warning({type = "count", spellId = 1248847, color = 2, special = true, voiceVersion = 2, voice = "findshield", legacyOption = "SpecWarn1248847count"})
 
 local timerNullBeamCD				= mod:NewCDCountTimer(20.5, 1262623, nil, nil, nil, 3, nil, DBM_COMMON_L.IMPORTANT_ICON)
 local timerVoidHowlCD				= mod:NewCDCountTimer("d20.5", 1244917, nil, nil, nil, 2)

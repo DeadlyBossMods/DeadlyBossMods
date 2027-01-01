@@ -20,14 +20,14 @@ DBM:RegisterAltSpellName(1221622, DBM_COMMON_L.ADDS)--Awaken Fungi --> Adds
 DBM:RegisterAltSpellName(1221787, DBM_COMMON_L.AOEDAMAGE)--Bursting Pustules --> AOE Damage
 DBM:RegisterAltSpellName(1222088, DBM_COMMON_L.POOLS)--Festering Vines --> Pools
 DBM:RegisterAltSpellName(1221781, DBM_COMMON_L.TANKBUSTER)--Putrid Fist --> Tank Buster
-local specWarnFungalBloom					= mod:NewSpecialWarningCount(1221637, nil, nil, nil, 2, 2, nil, nil, "carefly")
-local specWarnAwakenFungi					= mod:NewSpecialWarningCount(1221622, nil, nil, nil, 2, 2, nil, nil, "mobsoon")
-local specWarnBurstingPustules				= mod:NewSpecialWarningCount(1221787, nil, nil, nil, 2, 2, nil, nil, "aesoon")
-local specWarnPutridFist					= mod:NewSpecialWarningDefensive(1221781, nil, nil, nil, 1, 2, nil, nil, "defensive")
-local specWarnPutridFistTaunt				= mod:NewSpecialWarningTaunt(1221781, nil, nil, nil, 1, 2, nil, nil, "tauntboss")
-local specWarnFesteringVines				= mod:NewSpecialWarningBlizzYou(1222088, nil, nil, nil, 2, 2, nil, nil, "poolyou")
---local specWarnFunglingFixate				= mod:NewSpecialWarningYou(1299508, nil, nil, nil, 1, 2)
---local specWarnShroomingFixate				= mod:NewSpecialWarningYou(1221639, nil, nil, nil, 1, 2)
+local specWarnFungalBloom					= mod:Warning({type = "count", spellId = 1221637, color = 2, special = true, voiceVersion = 2, voice = "carefly", legacyOption = "SpecWarn1221637count"})
+local specWarnAwakenFungi					= mod:Warning({type = "count", spellId = 1221622, color = 2, special = true, voiceVersion = 2, voice = "mobsoon", legacyOption = "SpecWarn1221622count"})
+local specWarnBurstingPustules				= mod:Warning({type = "count", spellId = 1221787, color = 2, special = true, voiceVersion = 2, voice = "aesoon", legacyOption = "SpecWarn1221787count"})
+local specWarnPutridFist					= mod:Warning({type = "defensive", spellId = 1221781, color = 1, special = true, voiceVersion = 2, voice = "defensive", legacyOption = "SpecWarn1221781defensive"})
+local specWarnPutridFistTaunt				= mod:Warning({type = "taunt", spellId = 1221781, color = 1, special = true, voiceVersion = 2, voice = "tauntboss", legacyOption = "SpecWarn1221781taunt"})
+local specWarnFesteringVines				= mod:Warning({type = "blizzyou", spellId = 1222088, color = 2, special = true, voiceVersion = 2, voice = "poolyou", legacyOption = "SpecWarn1222088blizzyou"})
+--local specWarnFunglingFixate				= mod:Warning({type = "you", spellId = 1299508, color = 1, special = true, voiceVersion = 2, legacyOption = "SpecWarn1299508you"})
+--local specWarnShroomingFixate				= mod:Warning({type = "you", spellId = 1221639, color = 1, special = true, voiceVersion = 2, legacyOption = "SpecWarn1221639you"})
 
 local timerFungalBloomCD					= mod:NewCDCountTimer(20.5, 1221637, nil, nil, nil, 2)
 local timerAwakenFungiCD					= mod:NewCDCountTimer(20.5, 1221622, nil, nil, nil, 1)
